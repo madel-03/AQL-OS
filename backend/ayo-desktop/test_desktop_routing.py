@@ -1,11 +1,26 @@
 import unittest
+from email.message import Message
+from types import SimpleNamespace
 from unittest.mock import patch
 
-from local_bridge import allowed_action, valid_origin
+from local_bridge import BridgeHandler, allowed_action, valid_origin
 from local_reply import FULL_LOCAL, HYBRID, OFFLINE, desktop_answer
 
 
 class LocalBridgePolicyTests(unittest.TestCase):
+    def test_bridge_rejects_untrusted_origin_even_with_valid_key(self):
+        handler = object.__new__(BridgeHandler)
+        handler.server = SimpleNamespace(origin="https://aql-os-orcin.vercel.app", server_port=8765)
+        handler.path = "/v1/action"
+        handler.headers = Message()
+        handler.headers["Host"] = "127.0.0.1:8765"
+        handler.headers["Origin"] = "https://untrusted.example"
+        self.assertFalse(handler.trusted_request())
+        handler.headers.replace_header("Origin", "https://aql-os-orcin.vercel.app")
+        self.assertTrue(handler.trusted_request())
+        handler.headers["Origin"] = "https://untrusted.example"
+        self.assertFalse(handler.trusted_request())
+
     def test_only_fixed_actions_allow_known_arguments(self):
         self.assertEqual(allowed_action({"action": "open_folder", "folder": "downloads"}),
                          ("open_folder", "downloads"))
