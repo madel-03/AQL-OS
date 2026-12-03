@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { executeToolCalls } from './agent-execution.js';
-import { runAgentTool } from './agent-tools.js';
+import { agentToolCatalog, runAgentTool, validateAgentTool } from './agent-tools.js';
 
 test('executes all calls sequentially with matching responses', async () => {
   const actions = [], seen = [];
@@ -34,4 +34,31 @@ test('tool failures are not marked completed and Gemini calls are supported', as
 test('missing required fields cannot create default database records', async () => {
   const result = await runAgentTool('user', 'add_expense', {}, { supabase: { from() { throw new Error('database touched'); } } });
   assert.match(result, /missing required argument amount/);
+});
+
+test('catalog assigns a risk and executable validation to each listed tool', () => {
+  assert.equal(new Set(agentToolCatalog.map(tool => tool.name)).size, agentToolCatalog.length);
+  for (const tool of agentToolCatalog) {
+    assert.ok(['read', 'write'].includes(tool.risk));
+    assert.ok(tool.parameters.properties);
+  }
+  assert.equal(validateAgentTool('web_search', { query: 'Steam' }).risk, 'read');
+  assert.equal(validateAgentTool('add_home_task', { title: 'مراجعة' }).risk, 'write');
+});
+
+test('invalid types, ranges, extra arguments and wildcard writes never reach the database', async () => {
+  let touched = false;
+  const context = { supabase: { from() { touched = true; throw new Error('database touched'); } } };
+  for (const [name, args] of [
+    ['add_expense', { amount: '100' }],
+    ['add_expense', { amount: -1 }],
+    ['add_commitment', { title: 'study', hours_per_week: 169 }],
+    ['add_home_task', { title: 'task', priority: 'unknown' }],
+    ['archive_commitment', { title: '%' }],
+    ['create_goal', { title: 'goal', unexpected: true }],
+  ]) {
+    assert.match(await runAgentTool('user', name, args, context), /no operation was performed/);
+  }
+  assert.equal(touched, false);
+  assert.match((await runAgentTool('user', 'not_a_tool', {}, context)), /unknown tool/);
 });

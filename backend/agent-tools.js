@@ -182,6 +182,55 @@ export const toolsRegistry = [
   },
 ];
 
+// Metadata is kept alongside the actual executable tools. A model's schema is
+// advisory; every invocation is checked again before executing server code.
+const toolPolicies = {
+  web_search: { risk: 'read', fields: { query: { maxLength: 500 } } },
+  find_software: { risk: 'read', fields: { purpose: { maxLength: 500 }, platform: { enum: ['windows', 'mac', 'android', 'ios', 'web', 'any'] } } },
+  add_commitment: { risk: 'write', fields: { title: { maxLength: 200 }, hours_per_week: { min: 0.01, max: 168 }, type: { enum: ['study', 'work', 'health', 'personal', 'sleep'] }, intensity: { enum: ['low', 'medium', 'high'] }, time_slot: { enum: ['morning', 'afternoon', 'evening', 'late_night', 'mixed'] } } },
+  reduce_hours: { risk: 'write', fields: { title: { maxLength: 200, literalMatch: true }, new_hours: { min: 0, max: 168 } } },
+  archive_commitment: { risk: 'write', fields: { title: { maxLength: 200, literalMatch: true } } },
+  create_goal: { risk: 'write', fields: { title: { maxLength: 200 } } },
+  add_expense: { risk: 'write', fields: { amount: { min: 0.01, max: 100000000 }, kind: { enum: ['expense', 'income'] }, category: { maxLength: 200 } } },
+  add_home_task: { risk: 'write', fields: { title: { maxLength: 200 }, priority: { enum: ['low', 'medium', 'high', 'urgent'] } } },
+  log_study: { risk: 'write', fields: { subject: { maxLength: 200 }, duration_minutes: { min: 1, max: 1440 } } },
+  mark_contact: { risk: 'write', fields: { person_name: { maxLength: 200, literalMatch: true } } },
+};
+
+export function validateAgentTool(name, args) {
+  const tool = toolsRegistry.find(item => item.declaration.name === name);
+  const policy = toolPolicies[name];
+  if (!tool || !policy) return { error: `unknown tool ${name}` };
+  if (!args || typeof args !== 'object' || Array.isArray(args)) return { error: `tool ${name} failed: invalid arguments; no operation was performed` };
+  const { properties, required = [] } = tool.declaration.parameters;
+  for (const key of required) {
+    const value = args[key];
+    if (value === undefined || value === null || (typeof value === 'string' && !value.trim())) {
+      return { error: `tool ${name} failed: missing required argument ${key}; no operation was performed` };
+    }
+  }
+  for (const [key, value] of Object.entries(args)) {
+    const schema = properties[key];
+    const rule = policy.fields[key];
+    if (!Object.hasOwn(properties, key) || !rule) return { error: `tool ${name} failed: invalid argument ${key}; no operation was performed` };
+    if (schema.type === 'STRING' && (typeof value !== 'string' || !value.trim() || value.length > (rule.maxLength || 200) || /[\u0000-\u001f\u007f]/.test(value) || (rule.literalMatch && /[%_\\]/.test(value)))) {
+      return { error: `tool ${name} failed: invalid argument ${key}; no operation was performed` };
+    }
+    if (schema.type === 'NUMBER' && (typeof value !== 'number' || !Number.isFinite(value) || value < rule.min || value > rule.max)) {
+      return { error: `tool ${name} failed: invalid argument ${key}; no operation was performed` };
+    }
+    if (rule.enum && !rule.enum.includes(value)) return { error: `tool ${name} failed: invalid argument ${key}; no operation was performed` };
+  }
+  return { tool, risk: policy.risk };
+}
+
+export const agentToolCatalog = toolsRegistry.map(tool => ({
+  name: tool.declaration.name,
+  description: tool.declaration.description,
+  parameters: tool.declaration.parameters,
+  risk: toolPolicies[tool.declaration.name].risk,
+}));
+
 export const AGENT_TOOLS = toolsRegistry.map((t) => t.declaration);
 
 const lowerSchema = (s) => {
@@ -205,17 +254,8 @@ export const getOpenAITools = () => toolsRegistry.map(tool => ({
 }));
 
 export const runAgentTool = async (userId, name, args, context) => {
-  const tool = toolsRegistry.find((t) => t.declaration.name === name);
-  if (!tool) {
-    console.warn(`Tool ${name} called but not found.`);
-    return `unknown tool ${name}`;
-  }
-  for (const key of tool.declaration.parameters.required || []) {
-    const value = args?.[key];
-    if (value === undefined || value === null || (typeof value === 'string' && !value.trim())) {
-      return `tool ${name} failed: missing required argument ${key}; no operation was performed`;
-    }
-  }
+  const { tool, error } = validateAgentTool(name, args);
+  if (error) return error;
   try {
     return await tool.execute(userId, args, context);
   } catch (e) {
