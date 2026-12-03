@@ -16,8 +16,15 @@ export async function executeToolCalls(calls, execute, actions) {
       const action = { tool: name, status: 'running', result: '' };
       actions.push(action);
       try {
-        result = String(await execute(name, args));
-        action.status = /^(tool .* failed:|unknown tool )/.test(result) ? 'failed' : 'completed';
+        const outcome = await execute(name, args);
+        if (outcome?.status === 'pending') {
+          action.status = 'pending';
+          action.proposal = outcome.proposal;
+          result = outcome.result;
+        } else {
+          result = String(outcome);
+          action.status = /^(tool .* failed:|unknown tool )/.test(result) ? 'failed' : 'completed';
+        }
       } catch (error) {
         result = `tool ${name} failed: ${error.message}`;
         action.status = 'uncertain';

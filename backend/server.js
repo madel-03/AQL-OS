@@ -16,6 +16,7 @@ import { synthesizeSpeech } from './edge-speech.js';
 import { createResearchRouter } from './research.js';
 import { memoryContext } from './user-memory.js';
 import { executeToolCalls } from './agent-execution.js';
+import { agentConfirmationStore, confirmAgentAction } from './agent-confirmations.js';
 import { createDevicePlanRouter } from './device-plan.js';
 import { createScreenRequestRouter } from './screen-requests.js';
 import { companionRouter } from './companion.js';
@@ -63,6 +64,7 @@ app.use((error, _req, res, next) => {
 });
 
 const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_KEY);
+const confirmations = agentConfirmationStore(supabase);
 
 // 1️⃣ المفاتيح والموديلات مرتبة حسب الأولوية
 const CEREBRAS_API_KEY = process.env.CEREBRAS_API_KEY || '';
@@ -772,6 +774,18 @@ app.post('/api/tts', requireAuth, async (req, res) => {
 });
 
 // 🤖 مسار الوكيل التفاعلي (Cerebras ← Groq ← Gemini) تنفيذ أدوات بنسبة 100% بدون قواعد تقليدية
+app.post('/api/agent/confirm', requireAuth, async (req, res) => {
+  const id = req.body?.id;
+  if (typeof id !== 'string' || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id) ||
+      Object.keys(req.body).length !== 1) return res.status(400).json({ error: 'invalid_confirmation' });
+  try {
+    const outcome = await confirmAgentAction(req.user.id, id, { confirmations, supabase });
+    return res.status(outcome.status === 'unavailable' ? 410 : 200).json(outcome);
+  } catch {
+    return res.status(503).json({ error: 'confirmation_unavailable' });
+  }
+});
+
 app.post('/api/agent', requireAuth, async (req, res) => {
   const body = req.body || {};
   const message = (body.message || '').trim();
@@ -789,8 +803,11 @@ app.post('/api/agent', requireAuth, async (req, res) => {
 
   const openAiTools = getOpenAITools();
   const actions = [];
+  const handleTool = (name, args) => runAgentTool(req.user.id, name, args, { supabase, confirmations, lang });
+  const awaitingConfirmation = () => actions.some(action => action.status === 'pending');
 let reply = '';
 const summarize = () => {
+  if (awaitingConfirmation()) return lang === 'en' ? 'Review each proposed change and confirm the ones you want.' : 'راجع تفاصيل كل تغيير مقترح وأكّد اللي تبي تنفّذه.';
   if (reply) return reply;
   if (!actions.length) return lang === 'en' ? 'Done, sir.' : 'تم التنفيذ يا سيدي.';
   if (actions.length > 1 || actions.some(action => action.status !== 'completed')) {
@@ -818,8 +835,8 @@ const summarize = () => {
         const msg = data.choices?.[0]?.message;
         if (msg?.tool_calls?.length) {
           messages.push({ role: 'assistant', content: null, tool_calls: msg.tool_calls });
-          const results = await executeToolCalls(msg.tool_calls,
-            (name, args) => runAgentTool(req.user.id, name, args, { supabase }), actions);
+          const results = await executeToolCalls(msg.tool_calls, handleTool, actions);
+          if (awaitingConfirmation()) break;
           for (const { call, result } of results) messages.push({ role: 'tool', tool_call_id: call.id, content: result });
           continue;
         }
@@ -846,8 +863,8 @@ const summarize = () => {
         const msg = data.choices?.[0]?.message;
         if (msg?.tool_calls?.length) {
           messages.push({ role: 'assistant', content: null, tool_calls: msg.tool_calls });
-          const results = await executeToolCalls(msg.tool_calls,
-            (name, args) => runAgentTool(req.user.id, name, args, { supabase }), actions);
+          const results = await executeToolCalls(msg.tool_calls, handleTool, actions);
+          if (awaitingConfirmation()) break;
           for (const { call, result } of results) messages.push({ role: 'tool', tool_call_id: call.id, content: result });
           continue;
         }
@@ -877,8 +894,8 @@ const summarize = () => {
       const parts = data.candidates?.[0]?.content?.parts || [];
       const calls = parts.filter(part => part.functionCall).map(part => part.functionCall);
       if (calls.length) {
-        const results = await executeToolCalls(calls,
-          (name, args) => runAgentTool(req.user.id, name, args, { supabase }), actions);
+        const results = await executeToolCalls(calls, handleTool, actions);
+        if (awaitingConfirmation()) break;
         contents.push({ role: 'model', parts });
         contents.push({ role: 'user', parts: results.map(({ call, result }) => ({ functionResponse: { name: call.name, response: { result } } })) });
         continue;

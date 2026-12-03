@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { executeToolCalls } from './agent-execution.js';
 import { agentToolCatalog, runAgentTool, validateAgentTool } from './agent-tools.js';
+import { confirmAgentAction } from './agent-confirmations.js';
 
 test('executes all calls sequentially with matching responses', async () => {
   const actions = [], seen = [];
@@ -61,4 +62,65 @@ test('invalid types, ranges, extra arguments and wildcard writes never reach the
   }
   assert.equal(touched, false);
   assert.match((await runAgentTool('user', 'not_a_tool', {}, context)), /unknown tool/);
+});
+
+function confirmationFixture() {
+  let now = 0;
+  let row;
+  const writes = [];
+  const confirmations = {
+    async propose(userId, tool, args) {
+      row = { id: 'proposal', userId, tool, args: structuredClone(args), status: 'pending', expires_at: now + 300000 };
+      return row;
+    },
+    async claim(userId, id) {
+      if (row?.userId !== userId || row.id !== id || row.status !== 'pending' || row.expires_at <= now) return null;
+      row.status = 'executing';
+      return row;
+    },
+    async lookup(userId, id) { return row?.userId === userId && row.id === id ? row : null; },
+    async finish(userId, id, status, result) { Object.assign(row, { status, result }); },
+  };
+  const supabase = { from(table) {
+    assert.equal(table, 'goals');
+    return { insert(data) {
+      writes.push(data);
+      return { select: () => ({ single: async () => ({ data }) }) };
+    } };
+  } };
+  return { context: { confirmations, supabase }, writes, advance: ms => { now += ms; } };
+}
+
+test('writes only after owner confirmation using stored arguments, including concurrent retries', async () => {
+  const { context, writes } = confirmationFixture();
+  const actions = [];
+  const args = { title: 'Practice Arabic' };
+  await executeToolCalls([{ name: 'create_goal', args }], (name, input) => runAgentTool('owner', name, input, context), actions);
+  assert.equal(actions[0].status, 'pending');
+  const { id } = actions[0].proposal;
+  args.title = 'changed';
+  assert.equal((await confirmAgentAction('other', id, context)).status, 'unavailable');
+  assert.deepEqual(writes, []);
+  await Promise.all([confirmAgentAction('owner', id, context), confirmAgentAction('owner', id, context)]);
+  assert.equal((await confirmAgentAction('owner', id, context)).status, 'completed');
+  assert.deepEqual(writes, [{ user_id: 'owner', title: 'Practice Arabic' }]);
+});
+
+test('expiration and proposal storage failure both prevent writes', async () => {
+  const { context, advance, writes } = confirmationFixture();
+  const { proposal } = await runAgentTool('owner', 'create_goal', { title: 'Practice' }, context);
+  advance(300000);
+  assert.equal((await confirmAgentAction('owner', proposal.id, context)).status, 'unavailable');
+  context.confirmations.propose = async () => { throw new Error('storage unavailable'); };
+  assert.match(await runAgentTool('owner', 'create_goal', { title: 'Practice' }, context), /no operation was performed/);
+  assert.equal(writes.length, 0);
+});
+
+test('lost downstream response leaves the approved action consumed', async () => {
+  const { context } = confirmationFixture();
+  const { proposal } = await runAgentTool('owner', 'create_goal', { title: 'Practice' }, context);
+  let attempts = 0;
+  context.supabase.from = () => { attempts++; throw new Error('Connection lost'); };
+  for (let i = 0; i < 2; i++) assert.equal((await confirmAgentAction('owner', proposal.id, context)).status, 'uncertain');
+  assert.equal(attempts, 1);
 });

@@ -1,6 +1,7 @@
 import { speechLanguage, speechVoice } from './lib/speech-voice';
 import AssistantDocuments from './components/AssistantDocuments';
 import AssistantAttachment from './components/AssistantAttachment';
+import AgentConfirmation from './components/AgentConfirmation';
 import AuthChallenge from './components/AuthChallenge';
 import { ComposerImage, ImageConsent } from './components/ComposerImage';
 import { pastedImage, productSearchQuery, productSearchReply, searchProducts, shoppingLink, wantsProduct } from './lib/composer-image';
@@ -946,7 +947,13 @@ useEffect(() => {
         {actions.length > 0 && (
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
             {actions.map((a, i) => (
-              <span key={i} className="mono" style={{ fontSize: '0.72rem', padding: '4px 10px', borderRadius: 999, border: '1px solid rgba(0,229,255,0.35)', background: 'rgba(0,229,255,0.07)', color: '#9fe8ff' }}>⚙️ {a.result}</span>
+              a.status === 'pending' && a.proposal
+                ? <AgentConfirmation key={a.proposal.id} proposal={a.proposal} en={lang === 'en'} confirm={async id => {
+                  const response = await fetch(`${API_URL}/api/agent/confirm`, { method: 'POST', headers: await getAuthHeaders(), body: JSON.stringify({ id }) });
+                  if (!response.ok && response.status !== 410) throw new Error('Confirmation unavailable');
+                  return response.json();
+                }} />
+                : <span key={i} className="mono" style={{ fontSize: '0.72rem', padding: '4px 10px', borderRadius: 999, border: '1px solid rgba(0,229,255,0.35)', background: 'rgba(0,229,255,0.07)', color: '#9fe8ff' }}>⚙️ {a.result}</span>
             ))}
           </div>
         )}

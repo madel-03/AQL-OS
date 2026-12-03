@@ -28,7 +28,23 @@ async function duckSearch(query) {
   return out;
 }
 
+async function braveSearch(query, lang) {
+  const key = process.env.BRAVE_API_KEY;
+  if (!key) return [];
+  const params = new URLSearchParams({ q: query, count: '5', search_lang: lang === 'ar' ? 'ar' : 'en', text_decorations: 'false' });
+  const response = await fetch(`https://api.search.brave.com/res/v1/web/search?${params}`, {
+    headers: { 'X-Subscription-Token': key, Accept: 'application/json' },
+    signal: AbortSignal.timeout(5000),
+  });
+  if (!response.ok) return [];
+  const data = await response.json();
+  return (data.web?.results || []).filter(item => item.title && /^https?:\/\//i.test(item.url)).slice(0, 5)
+    .map(item => ({ source: 'Brave', title: item.title, snippet: String(item.description || '').slice(0, 300), url: item.url }));
+}
+
 async function gatherWebResults(query, lang = 'ar') {
+  const primary = await braveSearch(query, lang).catch(() => []);
+  if (primary.length) return primary;
   const [wiki, duck] = await Promise.allSettled([wikipediaSearch(query, lang), duckSearch(query)]);
   return [
     ...(wiki.status === 'fulfilled' ? wiki.value : []),
@@ -57,9 +73,9 @@ export const toolsRegistry = [
       description: 'Search the live web for real-time information, news, people, topics. Use when the user asks to search or find something online.',
       parameters: { type: 'OBJECT', properties: { query: { type: 'STRING', description: 'what to search for' } }, required: ['query'] },
     },
-    execute: async (userId, args) => {
+    execute: async (userId, args, context) => {
       const q = String(args.query || '');
-      const results = await gatherWebResults(q, 'ar');
+      const results = await gatherWebResults(q, context?.lang);
       if (!results.length) return `no web results found for "${q}"`;
       return 'LIVE WEB RESULTS: ' + JSON.stringify(results);
     },
@@ -97,8 +113,9 @@ export const toolsRegistry = [
       parameters: { type: 'OBJECT', properties: { title: { type: 'STRING' }, new_hours: { type: 'NUMBER' } }, required: ['title', 'new_hours'] },
     },
     execute: async (userId, args, { supabase }) => {
-      const { data: row } = await supabase.from('commitments').select('*').eq('user_id', userId).eq('status', 'active').ilike('title', `%${String(args.title || '')}%`).maybeSingle();
-      if (!row) return `commitment "${args.title}" not found`;
+      const { data: row, error: lookupError } = await supabase.from('commitments').select('*').eq('user_id', userId).eq('status', 'active').ilike('title', `%${String(args.title || '')}%`).maybeSingle();
+      if (lookupError) throw lookupError;
+      if (!row) return { status: 'failed', result: `commitment "${args.title}" not found` };
       const { error } = await supabase.from('commitments').update({ hours_per_week: Number(args.new_hours) }).eq('id', row.id);
       if (error) throw error;
       return `reduced "${row.title}" to ${args.new_hours}h/week`;
@@ -111,8 +128,9 @@ export const toolsRegistry = [
       parameters: { type: 'OBJECT', properties: { title: { type: 'STRING' } }, required: ['title'] },
     },
     execute: async (userId, args, { supabase }) => {
-      const { data: row } = await supabase.from('commitments').select('*').eq('user_id', userId).eq('status', 'active').ilike('title', `%${String(args.title || '')}%`).maybeSingle();
-      if (!row) return `commitment "${args.title}" not found`;
+      const { data: row, error: lookupError } = await supabase.from('commitments').select('*').eq('user_id', userId).eq('status', 'active').ilike('title', `%${String(args.title || '')}%`).maybeSingle();
+      if (lookupError) throw lookupError;
+      if (!row) return { status: 'failed', result: `commitment "${args.title}" not found` };
       const { error } = await supabase.from('commitments').update({ status: 'archived' }).eq('id', row.id);
       if (error) throw error;
       return `archived "${row.title}"`;
@@ -173,8 +191,9 @@ export const toolsRegistry = [
       parameters: { type: 'OBJECT', properties: { person_name: { type: 'STRING' } }, required: ['person_name'] },
     },
     execute: async (userId, args, { supabase }) => {
-      const { data: row } = await supabase.from('relationships').select('id').eq('user_id', userId).ilike('person_name', `%${String(args.person_name || '')}%`).maybeSingle();
-      if (!row) return `person "${args.person_name}" not found in relationships`;
+      const { data: row, error: lookupError } = await supabase.from('relationships').select('id').eq('user_id', userId).ilike('person_name', `%${String(args.person_name || '')}%`).maybeSingle();
+      if (lookupError) throw lookupError;
+      if (!row) return { status: 'failed', result: `person "${args.person_name}" not found in relationships` };
       const { error } = await supabase.from('relationships').update({ last_contact: new Date().toISOString().slice(0, 10) }).eq('id', row.id);
       if (error) throw error;
       return `marked contact with "${args.person_name}" today`;
@@ -254,8 +273,16 @@ export const getOpenAITools = () => toolsRegistry.map(tool => ({
 }));
 
 export const runAgentTool = async (userId, name, args, context) => {
-  const { tool, error } = validateAgentTool(name, args);
+  const { tool, risk, error } = validateAgentTool(name, args);
   if (error) return error;
+  if (risk === 'write') {
+    try {
+      const proposal = await context.confirmations.propose(userId, name, args);
+      return { status: 'pending', proposal, result: 'Awaiting user confirmation' };
+    } catch {
+      return `tool ${name} failed: could not save the proposal; no operation was performed`;
+    }
+  }
   try {
     return await tool.execute(userId, args, context);
   } catch (e) {
