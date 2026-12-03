@@ -5,8 +5,8 @@ frontend/node_modules/
 
 # Environment variables (المفاتيح السرية)
 .env
-.env.local
-.env.production
+.env.*
+!.env.example
 backend/.env
 frontend/.env
 
