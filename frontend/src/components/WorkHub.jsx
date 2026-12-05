@@ -3,7 +3,6 @@ import AssistantAttachment from './AssistantAttachment';
 import { ComposerImage, ImageConsent } from './ComposerImage';
 import { pastedImage } from '../lib/composer-image';
 import { requestDocument } from '../lib/assistant-documents';
-import { requestAssistantTool } from '../lib/assistant-tools';
 import { TodayCard } from './ProductivityTools';
 import { useEffect, useRef, useState } from 'react';
 import { useLang } from '../lib/lang';
@@ -82,7 +81,7 @@ export function CompletionNotice() {
   return <div className="completion-notice" role="status" data-skip-i18n="1"><span className="completion-check">✓</span><div><strong>{en ? 'Your next step is ready.' : 'جاهزة، وباقي خطوتك.'}</strong><button onClick={() => { openTask(celebration.id); dismissCelebration(); }}>{celebration.topic} ↗</button></div><button className="icon-button" onClick={dismissCelebration} aria-label={en ? 'Dismiss notification' : 'إغلاق الإشعار'}>×</button></div>;
 }
 
-export default function WorkHub({ displayName, onCompose, onNavigate, compact = false }) {
+export default function WorkHub({ displayName, onCompose, onAsk, conversation, onNavigate, compact = false }) {
   const { lang } = useLang(); const en = lang === 'en';
   const { tasks, active, loading, error, creating, startTask, refresh } = useResearch();
   const [command, setCommand] = useState('');
@@ -117,16 +116,15 @@ export default function WorkHub({ displayName, onCompose, onNavigate, compact = 
       <div className="hero-copy">
         <p className="personal-greeting">{en ? 'Hey' : 'أهلًا'} <bdi>{displayName?.split('@')[0]}</bdi></p>
         <h1 id="home-assistant-title">{en ? 'What shall we do' : 'وش ننجز'} <em>{en ? 'today?' : 'اليوم؟'}</em></h1>
-        <form className="task-launcher" onPaste={paste} onSubmit={async event => {
+        {!conversation && <form className="task-launcher" onPaste={paste} onSubmit={event => {
           event.preventDefault();
           const text = command.trim();
           if (image) {
-            if (imageConsent) onCompose(text, image);
+            if (imageConsent) onAsk(text, image);
             return;
           }
           if (!text) return;
-          setCommand('');
-          if (!await requestAssistantTool(text, en)) onCompose(text);
+          onAsk(text);
         }}>
           <label className="sr-only" htmlFor="home-assistant-input">{en ? 'Ask AQL' : 'اطلب من عقل'}</label>
           <textarea id="home-assistant-input" maxLength={1500} value={command} onChange={event => setCommand(event.target.value)} placeholder={en ? 'Try: show my daily report…' : 'جرّب: طلع لي تقرير اليوم…'} />
@@ -136,10 +134,11 @@ export default function WorkHub({ displayName, onCompose, onNavigate, compact = 
           </div>}
           {imageError && <p role="alert">{imageError}</p>}
           <div className="launcher-bottom"><AssistantAttachment draft={command} /><button className="launch-button" disabled={image ? !imageConsent : !command.trim()}>{en ? 'Ask AQL' : 'اطلب من عقل'} ↗</button></div>
-        </form>
+        </form>}
       </div>
       <div id="aql-voice-stage" className="voice-stage-slot" />
     </section>}
+    {conversation}
     {!compact && <section id="home-day" className="home-day" aria-label={en ? 'My day' : 'يومي'}>
       <TodayCard onNavigate={(id, taskId) => window.dispatchEvent(new CustomEvent('aql-navigate', { detail: { id, taskId } }))} />
       <button className="secondary-action" onClick={() => void requestDocument(en ? 'show my daily report' : 'طلع لي تقرير اليوم', en)}>{en ? 'Open daily report' : 'طلع لي تقرير اليوم'} ↗</button>

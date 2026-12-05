@@ -1249,7 +1249,7 @@ function ProfilePage({ displayName, email, onLogout }) {
 }
 
 /* ========== اتصال مباشر ========== */
-function ChatPage({ initialDraft = '', initialImage = null, onConsumeImage }) {
+function ChatPage({ initialDraft = '', initialImage = null, onConsumeImage, inline = false, onConsumeQuestion }) {
   const messageList = useRef(null);
   const { memoryForChat, saveMemory } = useStudio();
   const { lang } = useLang();
@@ -1260,6 +1260,8 @@ function ChatPage({ initialDraft = '', initialImage = null, onConsumeImage }) {
   const [imageConsent, setImageConsent] = useState(Boolean(initialImage));
   const imageRun = useRef(null);
   const sentInitialImage = useRef(false);
+  const sentInitialQuestion = useRef(false);
+  const chatPanel = useRef(null);
   useEffect(() => () => imageRun.current?.abort(), []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -1418,6 +1420,22 @@ function ChatPage({ initialDraft = '', initialImage = null, onConsumeImage }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialDraft, initialImage]);
 
+  useEffect(() => {
+    if (!inline) return;
+    chatPanel.current?.scrollIntoView({ block: 'center' });
+  }, [inline]);
+
+  useEffect(() => {
+    if (!inline || initialImage || !initialDraft.trim() || sentInitialQuestion.current) return;
+    const start = setTimeout(() => {
+      sentInitialQuestion.current = true;
+      onConsumeQuestion();
+      void sendText(initialDraft.trim());
+    }, 0);
+    return () => clearTimeout(start);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inline, initialDraft, initialImage]);
+
   const send = (e) => {
     e.preventDefault();
     if (busy || (image && !imageConsent)) return;
@@ -1429,8 +1447,8 @@ function ChatPage({ initialDraft = '', initialImage = null, onConsumeImage }) {
 
   return (
     <>
-    <ResearchPanel onCompose={(text) => { setInput(text); requestAnimationFrame(() => document.getElementById('chat-compose')?.focus()); }} />
-    <div className="glass-panel hud-panel chat-shell" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', height: '70vh' }}>
+    {!inline && <ResearchPanel onCompose={(text) => { setInput(text); requestAnimationFrame(() => document.getElementById('chat-compose')?.focus()); }} />}
+    <div ref={chatPanel} className="glass-panel hud-panel chat-shell" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', height: '70vh' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '1rem', flexWrap: 'wrap' }}>
         <div className="baseer-avatar" style={{ width: '44px', height: '44px' }}><span style={{ fontSize: '1.2rem' }}>🧠</span></div>
         <div style={{ flex: 1 }}>
@@ -2178,6 +2196,7 @@ function App() {
 function AccountApp({ session }) {
   const { lang } = useLang();
   const [chatDraft, setChatDraft] = useState({ text: '', image: null, key: 0 });
+  const [homeQuestion, setHomeQuestion] = useState(null);
   const [showBalance, setShowBalance] = useState(false);
   const [page, setPage] = useState('dashboard');
   const [commitments, setCommitments] = useState([]);
@@ -2210,7 +2229,12 @@ function AccountApp({ session }) {
     <ResearchProvider userId={session.user.id}>
     <StudioProvider userId={session.user.id}>
     <Layout page={page} setPage={setPage} displayName={displayName} onLogout={handleLogout} onCompose={compose}>
-      {page === 'dashboard' && <><WorkHub displayName={displayName} onCompose={compose} onNavigate={setPage} /><details className="balance-disclosure" onToggle={(event) => setShowBalance(event.currentTarget.open)}><summary>{lang === 'ar' ? 'توازن حياتك ومؤشراتك' : 'Your life balance & metrics'}</summary>{showBalance && <MindChamber commitments={commitments} />}</details></>}
+      {page === 'dashboard' && <><WorkHub displayName={displayName} onCompose={compose} onNavigate={setPage}
+        onAsk={(text, image = null) => setHomeQuestion({ text, image })}
+        conversation={homeQuestion && <ChatPage inline initialDraft={homeQuestion.text} initialImage={homeQuestion.image}
+          onConsumeQuestion={() => setHomeQuestion({ text: '', image: null })}
+          onConsumeImage={() => setHomeQuestion({ text: '', image: null })} />} />
+        <details className="balance-disclosure" onToggle={(event) => setShowBalance(event.currentTarget.open)}><summary>{lang === 'ar' ? 'توازن حياتك ومؤشراتك' : 'Your life balance & metrics'}</summary>{showBalance && <MindChamber commitments={commitments} />}</details></>}
       {page === 'investigate' && <InvestigatePage commitments={commitments} onSaved={fetchCommitments} />}
       {page === 'commitments' && <CommitmentsPage commitments={commitments} refresh={fetchCommitments} />}
       {page === 'history' && <HistoryPage />}
