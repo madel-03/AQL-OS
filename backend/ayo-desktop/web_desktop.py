@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
 
 from local_bridge import LocalBridge
 from local_reply import FULL_LOCAL, HYBRID, OFFLINE
+from notepad_control import NotepadSession
 from screen_crop import crop_frame
 from voice_assistant import VoiceAssistant, encode_frame
 
@@ -96,6 +97,7 @@ class DesktopWindow(QMainWindow):
         self.tray.setToolTip("عقل | AQL")
         self.menu = QMenu(self)
         self.menu.addAction("افتح عقل", self.restore)
+        self.menu.addAction("التحكم المرئي · المفكرة", self.open_notepad_preview)
         self.overlay = self.menu.addAction("أظهر الجزيرة عند التصغير")
         self.overlay.setCheckable(True)
         self.overlay.setChecked(self.settings.value("showIsland", True, type=bool))
@@ -445,6 +447,10 @@ class DesktopWindow(QMainWindow):
         if self.voice.busy:
             self.quick_status.setText("جارفس يرد على طلب آخر. أرسل بعد ما يخلص.")
             return
+        if not product and self.quick_frame is None and self.offer_notepad_request(text):
+            self.quick_input.clear()
+            self.quick_status.setText("راجع نافذة التحكم المرئي وأكّد الكتابة.")
+            return
         if self.quick_frame is not None and re.search(
             r"[اأ]بحث|دور لي|[اأ]شتري|شراء|سعر|رابط|\b(?:buy|shop|price|find)\b", text, re.I
         ):
@@ -494,6 +500,29 @@ class DesktopWindow(QMainWindow):
         if not self.quick_chat.isVisible():
             self.show_voice_status(text)
 
+    def open_notepad_preview(self, draft=""):
+        current = getattr(self, "notepad_session", None)
+        if current and current.isVisible():
+            current.raise_()
+            current.activateWindow()
+            return
+        if current:
+            current.deleteLater()
+        self.notepad_session = NotepadSession(self, draft)
+        self.notepad_session.show()
+        self.notepad_session.raise_()
+        self.notepad_session.activateWindow()
+
+    def offer_notepad_request(self, request):
+        match = re.fullmatch(r"(?:افتح المفكرة و(?:اكتب|أكتب)(?: لي)?|open notepad and (?:write|type))\s*[:：]?\s+(.+)", request.strip(), re.IGNORECASE | re.DOTALL)
+        if not match:
+            return False
+        draft = match[1]
+        if draft.rstrip(" .؟!،") == "قائمة مشتريات":
+            draft = "قائمة مشتريات\n- خبز\n- حليب\n- بيض\n- فواكه"
+        self.open_notepad_preview(draft)
+        return True
+
     def build_web_shell(self):
         shell = QWidget(self)
         shell.setStyleSheet(
@@ -518,6 +547,9 @@ class DesktopWindow(QMainWindow):
         self.mic_meter.hide()
         self.mic_label = QLabel("المايك متوقف")
         self.mic_button = QPushButton("شغّل المايك")
+        control = QPushButton("التحكم المرئي")
+        control.clicked.connect(lambda: self.open_notepad_preview())
+        toolbar.addWidget(control)
         for item in (self.mic_meter, self.mic_label, self.mic_button):
             toolbar.addWidget(item)
         layout.addLayout(toolbar)

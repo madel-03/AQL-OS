@@ -166,6 +166,8 @@ class VoiceAssistant(QObject):
     def ask(self, request, *, frame=None, typed=False):
         if self.busy:
             return False
+        if not typed and frame is None and self.parent().offer_notepad_request(request):
+            return True
         image = ocr_image = None
         mode = self.parent().analysis_mode
         sees_screen = frame is not None or (not typed and bool(SCREEN.search(request)))
