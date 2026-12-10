@@ -9,7 +9,7 @@ from pathlib import Path
 from PySide6.QtCore import QEvent, QLockFile, QSettings, QStandardPaths, QUrl, Qt, QTimer, Signal
 from PySide6.QtGui import QActionGroup, QCursor, QDesktopServices, QIcon, QKeySequence, QPixmap
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
-from PySide6.QtWebEngineCore import QWebEnginePage, QWebEngineProfile
+from PySide6.QtWebEngineCore import QWebEnginePage, QWebEngineProfile, QWebEngineScript
 from PySide6.QtWebEngineWidgets import QWebEngineView
 from PySide6.QtWidgets import (
     QApplication, QDialog, QHBoxLayout, QLabel, QLineEdit, QMainWindow, QMenu, QMessageBox, QProgressBar,
@@ -65,6 +65,8 @@ class DesktopWindow(QMainWindow):
         self.profile = QWebEngineProfile("AQL", self)
         self.web = QWebEngineView(self)
         self.web.setPage(QWebEnginePage(self.profile, self.web))
+        self.install_voice_guidance()
+        self.renderer_retries = 0
         self.build_web_shell()
 
         self.island = QPushButton("عقل", self)
@@ -523,6 +525,33 @@ class DesktopWindow(QMainWindow):
         self.open_notepad_preview(draft)
         return True
 
+    def install_voice_guidance(self):
+        script = QWebEngineScript()
+        script.setName("AQL desktop microphone guidance")
+        script.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)
+        script.setWorldId(QWebEngineScript.ScriptWorldId.ApplicationWorld)
+        script.setRunsOnSubFrames(False)
+        script.setSourceCode("""
+            if (location.origin === __ORIGIN__) {
+                window.addEventListener('click', event => {
+                    const button = event.target instanceof Element &&
+                        event.target.closest('.voice-presence .voice-main-toggle');
+                    if (!button) return;
+                    event.preventDefault();
+                    event.stopImmediatePropagation();
+                    let notice = button.parentElement.querySelector('[data-aql-desktop-mic]');
+                    if (!notice) {
+                        notice = document.createElement('p');
+                        notice.dataset.aqlDesktopMic = 'true';
+                        notice.setAttribute('role', 'status');
+                        button.after(notice);
+                    }
+                    notice.textContent = 'استخدم زر «شغّل المايك» أعلى نافذة عقل، ثم قل «يا جارفس».';
+                }, true);
+            }
+        """.replace("__ORIGIN__", json.dumps(SITE_ORIGIN)))
+        self.web.page().scripts().insert(script)
+
     def build_web_shell(self):
         shell = QWidget(self)
         shell.setStyleSheet(
@@ -565,7 +594,7 @@ class DesktopWindow(QMainWindow):
         self.web_status.setMaximumWidth(420)
         center.addWidget(self.web_status)
         self.retry_button = QPushButton("أعد تحميل الموقع")
-        self.retry_button.clicked.connect(self.load_site)
+        self.retry_button.clicked.connect(self.retry_site)
         center.addWidget(self.retry_button)
         browser = QPushButton("افتح في المتصفح")
         browser.clicked.connect(lambda: QDesktopServices.openUrl(SITE))
@@ -578,9 +607,17 @@ class DesktopWindow(QMainWindow):
         self.load_timer.setSingleShot(True)
         self.load_timer.timeout.connect(self.website_timed_out)
         self.web.loadFinished.connect(self.website_loaded)
-        self.web.renderProcessTerminated.connect(
-            lambda *_: self.website_problem("توقفت صفحة عقل عن العرض.")
-        )
+        self.web.renderProcessTerminated.connect(self.renderer_terminated)
+
+    def retry_site(self):
+        self.renderer_retries = 0
+        self.load_site()
+
+    def renderer_terminated(self, _status, _exit_code):
+        self.website_problem("توقفت صفحة عقل عن العرض.")
+        if self.renderer_retries == 0:
+            self.renderer_retries += 1
+            QTimer.singleShot(0, self.load_site)
 
     def load_site(self):
         self.web_status.setText("يفتح موقع عقل…")
