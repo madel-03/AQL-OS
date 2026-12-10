@@ -47,7 +47,10 @@ def listen(model_path, check=False):
                 continue
             audio = np.concatenate(utterance)
             utterance.clear()
-            segments, _ = model.transcribe(audio, language="ar", beam_size=1, vad_filter=True, condition_on_previous_text=False)
+            segments, _ = model.transcribe(
+                audio, language="ar", beam_size=5, vad_filter=True,
+                condition_on_previous_text=False, hotwords="جارفس، افتح المفكرة واكتب، مشتريات",
+            )
             phrase = " ".join(segment.text.strip() for segment in segments).strip()
             if phrase:
                 emit(text=phrase)
