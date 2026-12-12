@@ -1,6 +1,6 @@
 import { useLang } from '../lib/lang';
-import { useResearch } from '../lib/research-context';
-import { useStudio } from '../lib/studio-context';
+import { useResearch } from '../features/research/research-context';
+import { useStudio } from '../features/studio/studio-context';
 
 export default function AssistantCompanion({ compact = false }) {
   const { lang } = useLang(); const en = lang === 'en';

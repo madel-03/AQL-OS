@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import assert from 'node:assert/strict';
-import { createModelChat } from '../chat-models.js';
-import { planCalendarRequest } from '../calendar-planning.js';
+import { createModelChat } from '../services/chat-models.js';
+import { planCalendarRequest } from '../services/calendar-planning.js';
 const chat=createModelChat();
 await Promise.all(['cerebras','groq'].map(async provider=>{
  try {

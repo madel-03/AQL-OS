@@ -5,8 +5,8 @@ import { promisify } from 'node:util';
 import { createInterface } from 'node:readline/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
-import { validStep } from './companion.js';
-import { createLocalQwen } from './local-qwen.js';
+import { validStep } from './routes/companion.js';
+import { createLocalQwen } from './services/local-qwen.js';
 
 const localAnswer = createLocalQwen({ config: { AQL_LOCAL_QWEN_MODEL: 'qwen3:0.6b' } });
 

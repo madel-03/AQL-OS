@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { accentColors, defaultAppearance, normalizeAppearance, prepareWallpaper } from '../src/lib/appearance-settings.js';
+import { accentColors, defaultAppearance, normalizeAppearance, prepareWallpaper } from '../src/features/appearance/appearance-settings.js';
 
 test('missing or corrupted saved preferences restore a complete appearance', () => {
   for (const value of [null, undefined, 'invalid', 12, []]) assert.deepEqual(normalizeAppearance(value), defaultAppearance);

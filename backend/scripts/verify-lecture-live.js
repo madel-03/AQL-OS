@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import express from 'express';
 import { zipSync, strToU8 } from 'fflate';
-import { createLecturesRouter } from '../lectures.js';
+import { createLecturesRouter } from '../routes/lectures.js';
 const app = express();
 app.use('/lecture', createLecturesRouter({requireAuth:(req,res,next)=>{req.user={id:'synthetic-lecture-qa'};next();}}));
 const server=app.listen(0,'127.0.0.1'); await new Promise(r=>server.once('listening',r));

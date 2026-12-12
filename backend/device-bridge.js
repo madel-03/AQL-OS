@@ -5,8 +5,8 @@ import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
-import { validateDevicePlan } from './device-plan.js';
-import { createProcessJobs, npmInvocation, PROCESS_TYPES } from './device-processes.js';
+import { validateDevicePlan } from './routes/device-plan.js';
+import { createProcessJobs, npmInvocation, PROCESS_TYPES } from './device/device-processes.js';
 
 const executeFile = promisify(execFile);
 const hash = value => createHash('sha256').update(value).digest('hex');

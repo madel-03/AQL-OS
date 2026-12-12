@@ -1,7 +1,7 @@
 // Real AI only; this script never calls Google Calendar or creates an appointment.
 import 'dotenv/config';
 import assert from 'node:assert/strict';
-import { planCalendarRequest } from '../calendar-planning.js';
+import { planCalendarRequest } from '../services/calendar-planning.js';
 const generate = async (system, user) => {
   const response = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST', headers: { Authorization: `Bearer ${process.env.GROQ_API_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'openai/gpt-oss-120b', temperature: .2, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }), signal: AbortSignal.timeout(45000) });
   assert.equal(response.status, 200, `AI HTTP ${response.status}`);

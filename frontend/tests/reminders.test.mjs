@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dueReminders, reminderRecord, reminderSettings } from '../src/lib/reminders.js';
+import { dueReminders, reminderRecord, reminderSettings } from '../src/features/reminders/reminders.js';
 const now = new Date(2026, 10, 14, 9, 0).getTime();
 const settings = reminderSettings({ enabled: true });
 test('reminders default off and validate scheduling preferences', () => {

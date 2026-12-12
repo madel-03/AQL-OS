@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSpeechCapture } from '../src/lib/speech-capture.js';
+import { createSpeechCapture } from '../src/features/voice/speech-capture.js';
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 function fixture(options = {}) {
   const states = [], errors = []; let opens = 0, stopped = 0;

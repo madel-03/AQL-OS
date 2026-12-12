@@ -1,8 +1,8 @@
-import { requestDocument } from './assistant-documents.js';
-import { normalizeVoice, wakeMatch } from './wake-listener.js';
-import { companionCommand } from './companion';
-import { screenIntent } from './screen-intent.js';
-import { hasLocalDevice, localDeviceAction, localFolderIntent } from './local-device.js';
+import { requestDocument } from '../features/documents/assistant-documents.js';
+import { normalizeVoice, wakeMatch } from '../features/voice/wake-listener.js';
+import { companionCommand } from '../features/device/companion';
+import { screenIntent } from '../features/device/screen-intent.js';
+import { hasLocalDevice, localDeviceAction, localFolderIntent } from '../features/device/local-device.js';
 
 export function requestAssistantTool(text, en, signal) {
   const local = text.trim().match(/^(?:(?:يا جارفس|hey jarvis)[،,]?\s+)?(?:اسأل|اسال|ask)\s+(?:ollama|[أا]و\s?ل[اأ]م[اةه])[\s:،,]+(.+)$/isu);

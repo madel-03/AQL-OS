@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { unlockSpeechAudio, speechAudioElement } from '../src/lib/speech-audio.js';
+import { unlockSpeechAudio, speechAudioElement } from '../src/features/voice/speech-audio.js';
 test('audio unlock retries a denied attempt, primes a valid silent WAV once and reuses the same element', async t => {
   const original = globalThis.Audio; const create = URL.createObjectURL; const revoke = URL.revokeObjectURL;
   let instances = 0, plays = 0, pauses = 0; const blobs = [], revoked = [];

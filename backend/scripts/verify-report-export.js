@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import assert from 'node:assert/strict';
-import { exportDocx, exportPdf, reportHtml } from '../report-export.js';
+import { exportDocx, exportPdf, reportHtml } from '../services/report-export.js';
 
 const sources = [{ id: 1, url: 'https://www.energy.gov/', title: 'Department of Energy' }];
 const paragraph = 'الطاقة الشمسية مصدر متجدد، وتختلف جدواها بحسب الموقع والتكلفة. نراجع الأدلة المتاحة ونوضّح حدود المقارنة قبل اتخاذ القرار. تدعم هذه الفقرة اختبار اتصال الحروف العربية واتجاه النص المختلط مع English والأرقام 123. [1]';

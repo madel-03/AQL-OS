@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createWakeListener, wakeMatch, validWakeName } from '../src/lib/wake-listener.js';
-import { spokenToday, voiceIntent } from '../src/lib/voice-commands.js';
-import { calendarConversation } from '../src/lib/calendar-conversation.js';
+import { createWakeListener, wakeMatch, validWakeName } from '../src/features/voice/wake-listener.js';
+import { spokenToday, voiceIntent } from '../src/features/voice/voice-commands.js';
+import { calendarConversation } from '../src/features/calendar/calendar-conversation.js';
 const tick = (ms = 12) => new Promise(resolve => setTimeout(resolve, ms));
 test('a stable interim-only wake name receives a spoken acknowledgement, including immediate service end', async () => {
   const calls = []; const f = fixture(async (text, meta) => calls.push({ text, wakeOnly: meta.wakeOnly }), { wakeDelay: 12 });

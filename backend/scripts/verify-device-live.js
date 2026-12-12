@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import express from 'express';
 import assert from 'node:assert/strict';
-import { createDevicePlanRouter } from '../device-plan.js';
+import { createDevicePlanRouter } from '../routes/device-plan.js';
 import { createDeviceBridge } from '../device-bridge.js';
 
 const app = express(); app.use(express.json());

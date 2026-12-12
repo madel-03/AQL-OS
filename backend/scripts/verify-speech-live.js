@@ -2,7 +2,7 @@
 import 'dotenv/config';
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
-import { synthesizeSpeech } from '../edge-speech.js';
+import { synthesizeSpeech } from '../services/voice/edge-speech.js';
 const key = process.env.GROQ_API_KEY?.trim();
 if (!key) throw new Error('GROQ_API_KEY is missing');
 const bytes = await readFile('data/speech-qa/synthetic-request.wav');

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { defaultStudio, finishSession, ideaEdges, normalizeStudio, projectProgress, remainingSeconds, reorderPins, studioKey, suggestionsFor, visibleMemories } from '../src/lib/studio-model.js';
+import { defaultStudio, finishSession, ideaEdges, normalizeStudio, projectProgress, remainingSeconds, reorderPins, studioKey, suggestionsFor, visibleMemories } from '../src/features/studio/studio-model.js';
 
 test('focus uses elapsed wall clock time, pauses honestly and survives an expired reload', () => {
   const now = 1000000; const focus = { id: 'focus-1', label: 'Read', duration: 1500, remaining: 1500, deadline: now + 1500000, phase: 'running' };

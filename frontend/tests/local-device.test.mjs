@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { connectLocalDevice, disconnectLocalDevice, hasLocalDevice } from '../src/lib/local-device.js';
+import { connectLocalDevice, disconnectLocalDevice, hasLocalDevice } from '../src/features/device/local-device.js';
 
 test('disconnect during pairing keeps the local device unpaired', async t => {
   let respond;

@@ -14,4 +14,4 @@ Add the selected voice to your ElevenLabs account. Voice Library voices may requ
 
 Text is sent to ElevenLabs only for Arabic speech requests when enabled. No API key is sent to browsers. Audio is cached in server memory for up to 24 distinct text/model/voice requests; no audio files are saved. Speed 1.03, stability 0.5, similarity 0.75 are initial settings, not a guarantee of perceived quality.
 
-Validation: node --test eleven-speech.test.js verifies request configuration, server-side key, caching and safe errors with a mocked provider. Real selected-voice synthesis was not tested because no ElevenLabs key is configured for this task.
+Validation: node --test tests/eleven-speech.test.js verifies request configuration, server-side key, caching and safe errors with a mocked provider. Real selected-voice synthesis was not tested because no ElevenLabs key is configured for this task.
