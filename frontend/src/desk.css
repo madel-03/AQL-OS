@@ -1,0 +1,201 @@
+/* The same arched window frames the entry and the voice companion. */
+.appearance-root {
+  --desk-ink: #162822;
+  --desk-paper: #f2eddb;
+  --desk-rule: #aab7a243;
+}
+.entry-layout {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: clamp(24px, 5vw, 80px);
+  box-sizing: border-box;
+  background: #172923;
+}
+.entry-spread {
+  width: min(100%, 1050px);
+  display: grid;
+  grid-template-columns: 1.12fr 1fr;
+  background: #1e302a;
+  border: 1px solid #98aa975c;
+  box-shadow: 0 30px 85px #09150f55;
+}
+.entry-cover {
+  position: relative;
+  background: var(--desk-paper);
+  color: var(--desk-ink);
+  padding: clamp(24px, 4vw, 60px);
+  display: grid;
+  align-content: space-between;
+  gap: 26px;
+}
+.entry-wordmark {
+  font: 800 clamp(44px, 6vw, 88px)/.85 Arial, sans-serif;
+  letter-spacing: -.09em;
+  justify-self: start;
+}
+.entry-window {
+  min-height: clamp(235px, 30vw, 415px);
+  border-radius: 55% 55% 2px 2px / 60% 60% 2px 2px;
+  background: url('/backgrounds/warm-room.webp') center / cover;
+  outline: 1px solid #34463c69;
+  outline-offset: 7px;
+}
+.entry-form {
+  width: 100%;
+  box-sizing: border-box;
+  align-self: center;
+  padding: clamp(24px, 4vw, 60px);
+  min-width: 0;
+}
+.entry-heading h1, .work-hub .hero-copy h1 {
+  font-family: Georgia, 'Tajawal', serif;
+  font-weight: 500;
+  line-height: 1.12;
+}
+.entry-heading h1 { font-size: clamp(32px, 3.6vw, 52px); margin: 0; color: var(--desk-paper); }
+.entry-heading p { color: #ccd4c4; margin: 12px 0 30px; }
+.entry-form form input { background: #16241e !important; border-color: #697c6e !important; min-height: 45px; }
+.entry-form form label { color: #d3dccc !important; }
+.entry-form button[type="submit"] { background: #d8e8a4 !important; color: #18281e !important; min-height: 46px; }
+.entry-form button:disabled { opacity: .52; }
+.entry-form p button { color: #d8e8a4 !important; }
+.appearance-root .aql-navigation {
+  background: #192a24f5;
+  border-color: var(--desk-rule);
+  border-radius: 5px;
+}
+.navigation-brand { border-bottom: 1px solid var(--desk-rule); margin-bottom: 12px; }
+.aql-navigation .navigation-link.active { border-inline-start: 3px solid var(--appearance-accent); border-radius: 3px; }
+.appearance-root[data-surface] .page-heading { border-radius: 5px; }
+.appearance-root .work-hub .home-assistant {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(245px, .8fr);
+  align-items: center;
+  gap: clamp(24px, 4vw, 70px);
+  background: var(--desk-paper);
+  border: 1px solid #bcbba1;
+  border-radius: 5px;
+  padding: clamp(24px, 4vw, 64px);
+  margin-block: 20px 28px;
+}
+.appearance-root .home-assistant .hero-copy { min-width: 0; }
+.appearance-root .home-assistant .personal-greeting { color: #52624e; text-shadow: none; }
+.appearance-root .home-assistant .hero-copy h1 {
+  color: var(--desk-ink);
+  text-shadow: none;
+  font-size: clamp(38px, 5vw, 78px);
+  letter-spacing: -.045em;
+  margin-block: 14px 25px;
+}
+.appearance-root .home-assistant .hero-copy h1 em { color: #516842; }
+.appearance-root .home-assistant .hero-copy h1 em::after { display: none; }
+[dir="rtl"] .entry-heading h1, .app-layout[style*="rtl"] .home-assistant .hero-copy h1 { letter-spacing: 0; line-height: 1.35; }
+.appearance-root[data-surface] .home-assistant .task-launcher {
+  background: #21342d !important;
+  border-radius: 8px;
+  border: 1px solid #3e5447;
+  box-shadow: 0 5px 0 #c9ceb9;
+}
+.desk-index { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 20px; }
+.desk-index a { display: inline-flex; gap: 8px; align-items: center; min-height: 40px; color: #304a39; text-decoration: underline; text-underline-offset: 4px; }
+.desk-index a:hover { color: #13271a; }
+.appearance-root .home-assistant .voice-stage-slot {
+  background: linear-gradient(180deg,#13232188,#12251eee 69%), url('/backgrounds/warm-room.webp') center / cover;
+  border-radius: 150px 150px 5px 5px;
+  padding-block: 24px 12px;
+  outline: 1px solid #76846a;
+  outline-offset: 5px;
+  box-sizing: border-box;
+}
+.voice-stage-slot:empty { display: none; }
+.home-assistant:has(.voice-stage-slot:empty) .hero-copy { grid-column: 1 / -1; }
+.appearance-root .work-hub .workspace-section, .appearance-root .living-space {
+  border-block-start: 1px solid var(--desk-rule);
+  padding-block-start: 26px;
+}
+#library-title { scroll-margin-top: 90px; }
+.appearance-root .app-layout {
+  --glass-panel: rgb(23 40 33 / calc(.48 + var(--appearance-opacity) * .48));
+}
+.appearance-root .app-layout :is(.today-card, .living-space, .workspace-section, .balance-disclosure) {
+  background: var(--glass-panel);
+  border: 1px solid var(--desk-rule);
+  border-radius: 8px;
+  padding: clamp(16px, 2.3vw, 32px);
+  margin-block: 16px;
+}
+.appearance-root .app-layout .page-content .hud-panel {
+  border-block-start: 2px solid #89a08a;
+}
+.appearance-root .app-layout .chat-shell {
+  background: #1c3028 !important;
+  border-radius: 12px;
+  min-height: 370px;
+  max-height: 850px;
+  box-sizing: border-box;
+  margin-block-end: 20px;
+}
+.dialogue-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-block-end: 12px;
+  border-bottom: 1px solid var(--desk-rule);
+}
+.dialogue-header h2, .dialogue-prompt {
+  font-family: Georgia, Tajawal, serif;
+  color: var(--desk-paper);
+  font-weight: 500;
+}
+.dialogue-header h2 { margin: 0; font-size: clamp(22px, 2.6vw, 36px); }
+.dialogue-prompt { margin: auto; text-align: center; font-size: clamp(23px, 3vw, 40px); }
+.dialogue-settings { position: relative; }
+.dialogue-settings summary { cursor: pointer; padding: 8px; color: #d6e4c7; }
+.dialogue-settings > div {
+  position: absolute;
+  inset-inline-end: 0;
+  z-index: 4;
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--desk-rule);
+  border-radius: 8px;
+  background: #15261f;
+}
+.dialogue-settings select { width: 100% !important; }
+.page-tools-switch { display: none; }
+.chat-shell .chat-bubble { overflow-wrap: anywhere; }
+.appearance-root .chat-shell .chat-bubble-assistant { background: #293f34; color: #f4f1df; }
+.appearance-root .chat-shell .chat-bubble-user { background: #424e35; color: #f4f1df; }
+.chat-shell .chat-composer { flex-wrap: wrap; border-top: 1px solid var(--desk-rule); padding-block-start: 12px; }
+.chat-shell .chat-composer #chat-compose { flex: 1 1 220px; min-width: 0; }
+.chat-shell .chat-composer button[type="submit"]:last-child { background: #d8e8a4 !important; color: #192820 !important; }
+@media (max-width: 760px) {
+  .page-tools-switch {
+    display: inline-flex; align-items: center; min-height: 40px; padding: 6px 14px;
+    background: #20372d; border: 1px solid var(--desk-rule); border-radius: 6px; color: var(--desk-paper); cursor: pointer;
+  }
+  #page-tools { flex-basis: 100%; }
+  #page-tools[data-expanded="false"]:not(:has(dialog[open])) { display: none !important; }
+  .appearance-root[data-surface] .app-layout .app-content { width: 100%; box-sizing: border-box; padding: 12px 12px calc(88px + env(safe-area-inset-bottom)) !important; }
+  .appearance-root .page-heading > div { max-width: 100%; flex-wrap: wrap; }
+  .appearance-root .app-layout .chat-shell { padding: 14px !important; height: calc(100dvh - 250px) !important; }
+  .chat-shell .chat-composer #chat-compose { flex-basis: 100%; }
+  .chat-shell .chat-composer { gap: 6px; }
+  .chat-shell .chat-composer button { min-height: 40px; }
+}
+@media (max-width: 800px) {
+  .appearance-root .work-hub .home-assistant { grid-template-columns: minmax(0, 1fr); }
+  .appearance-root .home-assistant .voice-stage-slot { grid-row: auto; max-width: 420px; justify-self: center; }
+}
+@media (max-width: 660px) {
+  .entry-layout { padding: 44px 14px 20px; }
+  .entry-spread { grid-template-columns: minmax(0, 1fr); }
+  .entry-cover { grid-template-columns: 1fr 1.6fr; align-items: end; padding: 20px 26px; }
+  .entry-window { min-height: 88px; border-radius: 100px 100px 2px 2px; outline-offset: 3px; }
+  .entry-form { padding: 28px 20px; }
+  .appearance-root .work-hub .home-assistant { padding: 24px 16px; }
+}

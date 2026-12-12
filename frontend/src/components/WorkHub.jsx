@@ -135,6 +135,11 @@ export default function WorkHub({ displayName, onCompose, onAsk, conversation, o
           {imageError && <p role="alert">{imageError}</p>}
           <div className="launcher-bottom"><AssistantAttachment draft={command} /><button className="launch-button" disabled={image ? !imageConsent : !command.trim()}>{en ? 'Ask AQL' : 'اطلب من عقل'} ↗</button></div>
         </form>}
+        <nav className="desk-index" aria-label={en ? 'On this page' : 'في هذه الصفحة'}>
+          <a href="#home-day">{en ? 'My day' : 'يومي'} <span aria-hidden="true">↓</span></a>
+          <a href="#home-tools">{en ? 'Research' : 'البحث'} <span aria-hidden="true">↓</span></a>
+          <a href="#library-title">{en ? 'Library' : 'المكتبة'} <span aria-hidden="true">↓</span></a>
+        </nav>
       </div>
       <div id="aql-voice-stage" className="voice-stage-slot" />
     </section>}
@@ -145,10 +150,9 @@ export default function WorkHub({ displayName, onCompose, onAsk, conversation, o
     </section>}
     <section id={compact ? undefined : 'home-tools'} className={compact ? 'workspace-hero' : 'workspace-section home-tools'}>
       {!compact && <div className="home-tools-heading"><h2>{en ? 'My tools' : 'أدواتي'}</h2><LectureStudio /></div>}
-      <div className="hero-copy"><div className="workspace-eyebrow"><span />{en ? 'A LITTLE LESS BUSY. A LITTLE MORE DONE.' : 'زحمة أقل. إنجاز أكثر.'}</div>
+      <div className="hero-copy">
         {compact && <p className="personal-greeting">{en ? 'Hey' : 'أهلًا'} <bdi>{displayName?.split('@')[0]}</bdi> ✧</p>}
         {compact ? <h1>{en ? 'What shall we' : 'وش ننجز'} <em>{en ? 'make happen?' : 'اليوم؟'}</em></h1> : <h3>{en ? 'Research and reports' : 'البحث والتقارير'}</h3>}
-        <p className="hero-subtitle">{en ? 'Bring the idea. I’ll help with the next step.' : 'هات الفكرة، ونرتّب الخطوة اللي بعدها سوا.'}</p>
         <form className="task-launcher" onPaste={paste} onSubmit={submit}><label htmlFor={compact ? 'chat-task-prompt' : 'home-task-prompt'} className="sr-only">{en ? 'What would you like to accomplish?' : 'ماذا تريد إنجازه؟'}</label><textarea id={compact ? 'chat-task-prompt' : 'home-task-prompt'} maxLength={500} minLength={3} required value={draft} onChange={(event) => setDraft(event.target.value)} placeholder={mode === 'plan' ? (en ? 'A goal you want to turn into a real plan…' : 'هدف تبغى تحوّله لخطة واضحة…') : mode === 'file' ? (en ? 'What should your PDF or Word report cover?' : 'وش موضوع تقرير PDF أو Word اللي تحتاجه؟') : (en ? 'A question to research, a comparison to explore…' : 'سؤال نبحثه، أو خيارات محتار بينها…')} /><div className="launcher-bottom"><span>{mode === 'plan' ? (en ? 'We’ll plan together in chat' : 'نرتّب الخطة سوا في المحادثة') : (en ? 'Web research → cited PDF & Word' : 'بحث ومصادر ← تقرير PDF وWord')}</span><button className="launch-button" disabled={creating || (mode !== 'plan' && !!active.length) || draft.trim().length < 3}>{creating ? (en ? 'Starting…' : 'أبدأ…') : (en ? 'Let’s do it' : 'يلا نبدأ')} <span aria-hidden="true">↗</span></button></div></form>
         <div className="quick-modes" role="group" aria-label={en ? 'Task type' : 'نوع المهمة'}>{quickModes.map(([id, icon, label]) => <button key={id} aria-pressed={mode === id} className={mode === id ? 'mode-active' : ''} onClick={() => setMode(id)}><span aria-hidden="true">{icon}</span>{label}</button>)}</div>
         {!!active.length && <p className="launcher-hint">{en ? 'AQL is already researching. You can view progress below or plan something in chat.' : 'عقل يبحث الآن. تابع التقدم تحت، أو خطّط لشيء ثاني في المحادثة.'}</p>}

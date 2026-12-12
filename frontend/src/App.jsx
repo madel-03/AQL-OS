@@ -294,6 +294,18 @@ function FloatingLangButton() {
 }
 
 /* ========== شاشة الدخول ========== */
+function AuthLayout({ dir, children }) {
+  return <main className="entry-layout" dir={dir}>
+    <div className="entry-spread">
+      <div className="entry-cover" aria-hidden="true">
+        <span className="entry-wordmark" dir="ltr">aql.</span>
+        <div className="entry-window" />
+      </div>
+      <section className="entry-form">{children}</section>
+    </div>
+  </main>;
+}
+
 function AuthScreen() {
   const { lang, t } = useLang();
   const en = lang === 'en';
@@ -396,10 +408,8 @@ function AuthScreen() {
 
   if (otpStep) {
     return (
-      <div className="app-shell" style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1.5rem', direction: dir }}>
-        <div className="glass-panel hud-panel" style={{ padding: '2.2rem', width: '100%', maxWidth: '430px' }}>
+      <AuthLayout dir={dir}>
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px', marginBottom: '1.4rem' }}>
-            <div className="baseer-avatar"><span className="baseer-icon">📬</span></div>
             <h2 style={{ margin: 0, color: '#f8fafc' }}>{t('أدخل رمز التفعيل')}</h2>
             <p style={{ margin: 0, color: '#94a3b8', fontSize: '0.9rem' }}>{t('أرسلنا رمزًا مكونًا من 6 أرقام إلى بريدك')}</p>
           </div>
@@ -417,21 +427,16 @@ function AuthScreen() {
             <button onClick={resendOtp} disabled={busy || challengePending} style={{ background: 'none', border: 'none', color: '#38bdf8', cursor: 'pointer', fontWeight: '700', fontSize: '0.9rem', padding: 0 }}>{t('📬 إعادة إرسال الرمز')}</button>
             <button disabled={busy} onClick={() => { setOtpStep(false); setOtp(''); setError(''); setMessage(''); resetChallenge(); }} style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', fontWeight: '700', fontSize: '0.9rem', padding: 0 }}>{t('← رجوع')}</button>
           </div>
-        </div>
-      </div>
+      </AuthLayout>
     );
   }
 
   return (
-    <div className="app-shell" style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1.5rem', direction: dir }}>
-      <div className="glass-panel hud-panel" style={{ padding: '2.2rem', width: '100%', maxWidth: '430px' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px', marginBottom: '1.4rem' }}>
-          <div className="baseer-avatar"><span className="baseer-icon">🧠</span></div>
-          <h2 style={{ margin: 0, color: '#f8fafc', fontFamily: 'Orbitron, Tajawal' }}>عَقْل | AQL-OS</h2>
-          <p style={{ margin: 0, color: '#94a3b8', fontSize: '0.9rem' }}>
-            {mode === 'login' ? t('سجّل دخولك لفتح ملف القضية الخاص بك') : t('أنشئ حسابك وابدأ تحقيقك الأول')}
-          </p>
-        </div>
+    <AuthLayout dir={dir}>
+        <header className="entry-heading" data-skip-i18n="1">
+          <h1>{mode === 'login' ? (en ? 'Welcome back.' : 'حيّاك في عقل.') : (en ? 'Create an account.' : 'أنشئ حسابك.')}</h1>
+          <p>{mode === 'login' ? (en ? 'Sign in to your workspace.' : 'سجّل دخولك لمساحة عملك.') : (en ? 'Use your email to get started.' : 'استخدم بريدك الإلكتروني للبدء.')}</p>
+        </header>
         {error && <div style={box('err')}>⚠️ {error}</div>}
         {message && <div style={box('ok')}>{message}</div>}
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
@@ -445,7 +450,7 @@ function AuthScreen() {
             <input id="auth-password" type="password" required minLength={6} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} style={fieldStyle} placeholder="••••••••" /></div>
           {challengeWidget}
           <button type="submit" disabled={busy || challengePending} style={{ padding: '13px', background: 'linear-gradient(90deg,#0284c7,#6366f1)', color: 'white', border: 'none', borderRadius: '10px', fontSize: '1rem', fontWeight: '700', cursor: busy || challengePending ? 'not-allowed' : 'pointer' }}>
-            {busy ? t('⏳ لحظة...') : mode === 'login' ? t('🔓 تسجيل الدخول') : t('🧾 إنشاء حساب')}
+            {busy ? t('⏳ لحظة...') : mode === 'login' ? (en ? 'Sign in' : 'تسجيل الدخول') : (en ? 'Create account' : 'إنشاء حساب')}
           </button>
         </form>
         <p style={{ color: '#94a3b8', fontSize: '0.9rem', textAlign: 'center', marginTop: '1.2rem', marginBottom: 0 }}>
@@ -455,8 +460,7 @@ function AuthScreen() {
             {mode === 'login' ? t('أنشئ حسابًا') : t('سجّل الدخول')}
           </button>
         </p>
-      </div>
-    </div>
+    </AuthLayout>
   );
 }
 
@@ -468,6 +472,7 @@ function NavIcon({ id }) { return <AppIcon name={id} />; }
 function Layout(props) { return <ProductivityProvider><CalendarActionsProvider><LayoutBody {...props} /></CalendarActionsProvider></ProductivityProvider>; }
 function LayoutBody({ page, setPage, displayName, onLogout, onCompose, children }) {
   const { lang, setLang, t } = useLang();
+  const [toolsOpen, setToolsOpen] = useState(false);
   const heading = pageNames[page]?.[lang === 'en' ? 1 : 0] || ''; 
   return (
     // 👈 أضفنا كلاسات background-grid و scan-line هنا
@@ -478,7 +483,10 @@ function LayoutBody({ page, setPage, displayName, onLogout, onCompose, children 
           <h2 style={{ margin: 0, color: '#f8fafc', fontSize: '1.6rem', fontWeight: 800 }}>
             <span className="title-icon"><NavIcon id={page} /></span> {heading}
           </h2>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <button className="page-tools-switch" type="button" aria-expanded={toolsOpen} aria-controls="page-tools" onClick={() => setToolsOpen(!toolsOpen)}>
+            {lang === 'ar' ? 'أدوات الصفحة' : 'Page tools'} {toolsOpen ? '−' : '+'}
+          </button>
+          <div id="page-tools" data-expanded={toolsOpen} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <QuickSearch onNavigate={(id, taskId) => window.dispatchEvent(new CustomEvent('aql-navigate', { detail: { id, taskId } }))} />
             <ActivityStatus />
             <ReminderCenter />
@@ -492,7 +500,7 @@ function LayoutBody({ page, setPage, displayName, onLogout, onCompose, children 
           </div>
         </div>
         <ContextReminder />
-        <div className="page-content" key={page}>{children}</div>
+        <div className="page-content" data-page={page} key={page}>{children}</div>
         <ComputerResult /><ScreenRequestDialog /><AssistantDocuments /><TaskPreview onContinue={onCompose} />
         <CompletionNotice />
         <StudioDock onReturn={() => setPage('dashboard')} />
@@ -1447,15 +1455,14 @@ function ChatPage({ initialDraft = '', initialImage = null, onConsumeImage, inli
 
   return (
     <>
-    {!inline && <ResearchPanel onCompose={(text) => { setInput(text); requestAnimationFrame(() => document.getElementById('chat-compose')?.focus()); }} />}
     <div ref={chatPanel} className="glass-panel hud-panel chat-shell" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', height: '70vh' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '1rem', flexWrap: 'wrap' }}>
-        <div className="baseer-avatar" style={{ width: '44px', height: '44px' }}><span style={{ fontSize: '1.2rem' }}>🧠</span></div>
-        <div style={{ flex: 1 }}>
-          <div style={{ color: '#f8fafc', fontWeight: 800 }}>قناة اتصال مباشرة</div>
-          <div style={{ color: '#64748b', fontSize: '0.8rem' }}>تكلّم معه أو اكتب — وهو يرد عليك صوتيًا</div>
-        </div>
+      <header className="dialogue-header">
+        <h2>{lang === 'ar' ? 'حديث مع عقل' : 'Talk to AQL'}</h2>
+        <details className="dialogue-settings">
+          <summary>{lang === 'ar' ? 'إعدادات الصوت' : 'Voice settings'}</summary>
+          <div>
         <select
+          aria-label={lang === 'ar' ? 'صوت المساعد' : 'Assistant voice'}
           value={voiceName}
           onChange={(e) => { stopSpeaking(); setError(''); setVoiceName(e.target.value); localStorage.setItem('aql-voice', e.target.value); localStorage.setItem(e.target.value.startsWith('ar-') ? 'aql-voice-ar' : 'aql-voice-en', e.target.value); }}
           style={{ ...fieldStyle, width: '170px' }}
@@ -1476,13 +1483,15 @@ function ChatPage({ initialDraft = '', initialImage = null, onConsumeImage, inli
           style={{ padding: '7px 14px', borderRadius: '999px', fontSize: '0.8rem', fontWeight: 800, cursor: 'pointer', border: autoSpeak ? '1px solid rgba(16,185,129,0.4)' : '1px solid rgba(148,163,184,0.25)', background: autoSpeak ? 'rgba(16,185,129,0.12)' : 'rgba(148,163,184,0.08)', color: autoSpeak ? '#6ee7b7' : '#94a3b8' }}>
           {autoSpeak ? '🔊 الصوت: مفعّل' : '🔇 الصوت: مطفأ'}
         </button>
-      </div>
+          </div>
+        </details>
+      </header>
 
       <div ref={messageList} style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.8rem', padding: '0.5rem' }}>
         <VoiceCalendarCard actions={calendarActions} />
         {messages.length === 0 && (
-          <p style={{ color: '#94a3b8', textAlign: 'center', marginTop: '2rem', lineHeight: 1.8 }}>
-            🕵️ عَقْل: "ملفك مفتوح أمامي... اضغط المايك وتكلم، أو اكتب سؤالك، وسأرد عليك صوتيًا."
+          <p className="dialogue-prompt">
+            {lang === 'ar' ? 'وش في بالك؟' : 'What’s on your mind?'}
           </p>
         )}
         {messages.map((m, i) => {
@@ -1540,6 +1549,7 @@ function ChatPage({ initialDraft = '', initialImage = null, onConsumeImage, inli
         </button>
       </form>
     </div>
+    {!inline && <ResearchPanel onCompose={(text) => { setInput(text); requestAnimationFrame(() => document.getElementById('chat-compose')?.focus()); }} />}
     </>
   );
 }
