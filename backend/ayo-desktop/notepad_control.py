@@ -7,11 +7,13 @@ import tempfile
 from ctypes import wintypes
 from pathlib import Path
 
-from PySide6.QtCore import QElapsedTimer, QTimer
+from PySide6.QtCore import QElapsedTimer, QTimer, Signal
 from PySide6.QtWidgets import QDialog, QDialogButtonBox, QLabel, QPlainTextEdit, QVBoxLayout
 
 
 class NotepadSession(QDialog):
+    activity_changed = Signal()
+
     def __init__(self, parent, draft=""):
         super().__init__(parent)
         self.setWindowTitle("التحكم المرئي · المفكرة")
@@ -32,6 +34,10 @@ class NotepadSession(QDialog):
         self.editor = QPlainTextEdit(draft)
         self.buttons = QDialogButtonBox()
         self.run_button = self.buttons.addButton("افتح المفكرة واكتب", QDialogButtonBox.AcceptRole)
+        self.run_button.setAutoDefault(False)
+        self.expiry = QTimer(self, singleShot=True)
+        self.expiry.timeout.connect(self.expire)
+        self.expiry.start(300000)
         self.close_button = self.buttons.addButton("إغلاق", QDialogButtonBox.RejectRole)
         self.run_button.clicked.connect(self.start)
         self.close_button.clicked.connect(self.reject)
@@ -43,11 +49,19 @@ class NotepadSession(QDialog):
         self.poll.timeout.connect(self.step)
         self.finished.connect(self.poll.stop)
 
+    def expire(self):
+        self.run_button.setEnabled(False)
+        self.status.setText("انتهت مهلة المراجعة. اطلب مسودة جديدة.")
+        self.activity_changed.emit()
+
     def start(self):
+        if not self.run_button.isEnabled() or not self.expiry.isActive():
+            return
         self.text = self.editor.toPlainText()
         if not self.text.strip() or len(self.text) > 4000 or "\x00" in self.text:
             self.status.setText("اكتب نصًا صالحًا من ١ إلى ٤٠٠٠ حرف.")
             return
+        self.expiry.stop()
         self.run_button.setEnabled(False)
         self.editor.setReadOnly(True)
         self.close_button.setText("إيقاف")
@@ -61,6 +75,7 @@ class NotepadSession(QDialog):
             return
         self.clock.start()
         self.poll.start()
+        self.activity_changed.emit()
 
     def step(self):
         if self.clock.elapsed() >= 12000:
@@ -146,5 +161,6 @@ class NotepadSession(QDialog):
 
     def finish(self, text):
         self.poll.stop()
+        self.activity_changed.emit()
         self.close_button.setText("إغلاق")
         self.status.setText(text)

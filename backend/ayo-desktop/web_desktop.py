@@ -17,9 +17,12 @@ from PySide6.QtWidgets import (
 )
 
 
+from desktop_commands import notepad_draft
+from control_session import ControlSession
 from local_bridge import LocalBridge
 from local_reply import FULL_LOCAL, HYBRID, OFFLINE
 from notepad_control import NotepadSession
+from orb import DesktopOrb
 from screen_crop import crop_frame
 from voice_assistant import VoiceAssistant, encode_frame
 
@@ -67,29 +70,24 @@ class DesktopWindow(QMainWindow):
         self.web.setPage(QWebEnginePage(self.profile, self.web))
         self.install_voice_guidance()
         self.renderer_retries = 0
+        self.site_started = False
         self.build_web_shell()
 
-        self.island = QPushButton("عقل", self)
-        self.island.setWindowFlags(Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint)
-        self.island.setAttribute(Qt.WA_ShowWithoutActivating)
-        self.island.setAccessibleName("افتح نافذة عقل")
-        self.island.setIcon(icon)
-        self.island.setFixedSize(116, 42)
-        self.island.setStyleSheet(
-            "QPushButton { background: #191a29; color: #eeedf9; border: 1px solid #9b8aff;"
-            " border-radius: 20px; font: bold 15px 'Segoe UI'; }"
-            " QPushButton:hover { background: #32294d; }"
-        )
+        self.island = DesktopOrb()
+        self.island.place(self.settings.value("orbPosition", None))
         self.island.clicked.connect(self.toggle_quick_chat)
-        self.voice_card = QLabel(self)
-        self.voice_card.setWindowFlags(Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint)
+        self.island.moved.connect(self.orb_moved)
+        QApplication.instance().screenRemoved.connect(self.relocate_orb)
+        self.voice_card = QLabel()
+        self.voice_card.setWindowFlags(Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint |
+                                       Qt.WindowDoesNotAcceptFocus | Qt.WindowTransparentForInput)
         self.voice_card.setAttribute(Qt.WA_ShowWithoutActivating)
         self.voice_card.setTextFormat(Qt.PlainText)
         self.voice_card.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
         self.voice_card.setWordWrap(True)
         self.voice_card.setStyleSheet(
-            "QLabel { background: #191a29; color: #eeedf9; border: 1px solid #9b8aff;"
-            " border-radius: 18px; padding: 12px 16px; font: 16px 'Segoe UI'; }"
+            "QLabel { background: #19161c; color: #fff5ec; border: 1px solid #994037;"
+            " border-right: 3px solid #ff7159; padding: 10px 15px; font: 15px 'Segoe UI'; }"
         )
         self.voice_card_timer = QTimer(self)
         self.voice_card_timer.setSingleShot(True)
@@ -98,9 +96,14 @@ class DesktopWindow(QMainWindow):
         self.tray = QSystemTrayIcon(icon, self)
         self.tray.setToolTip("عقل | AQL")
         self.menu = QMenu(self)
+        self.menu.setLayoutDirection(Qt.RightToLeft)
+        self.island.menu_requested.connect(lambda pos: self.menu.popup(pos))
         self.menu.addAction("افتح عقل", self.restore)
+        self.menu.addAction("اسأل جارفس", self.show_quick_chat)
+        self.control = None
+        self.menu.addAction("جلسة تحكم", self.open_control)
         self.menu.addAction("التحكم المرئي · المفكرة", self.open_notepad_preview)
-        self.overlay = self.menu.addAction("أظهر الجزيرة عند التصغير")
+        self.overlay = self.menu.addAction("أظهر كرة عقل على سطح المكتب")
         self.overlay.setCheckable(True)
         self.overlay.setChecked(self.settings.value("showIsland", True, type=bool))
         self.overlay.toggled.connect(self.set_overlay)
@@ -114,6 +117,8 @@ class DesktopWindow(QMainWindow):
         self.voice.status.connect(self.show_voice_status)
         self.voice.mic_state.connect(self.update_microphone_label)
         self.voice.mic_level.connect(self.mic_meter.setValue)
+        self.voice.mic_level.connect(self.island.set_level)
+        self.voice.activity.connect(self.update_orb_state)
         self.voice.stopped.connect(self.clear_voice_toggle)
         self.voice.answered.connect(self.save_last_reply)
         self.build_quick_chat()
@@ -133,7 +138,54 @@ class DesktopWindow(QMainWindow):
         self.idle_timer = QTimer(self)
         self.idle_timer.setSingleShot(True)
         self.idle_timer.timeout.connect(self.freeze_idle_website)
-        self.load_site()
+
+    def launch(self):
+        if not self.overlay.isChecked():
+            self.restore()
+            return
+        self.update_island()
+        self.show_voice_status("اضغط على الكرة للسؤال وتشغيل المايك. اسحبها لتغيير مكانها.")
+
+    def orb_moved(self, point):
+        self.settings.setValue("orbPosition", point)
+        for widget in (self.quick_chat, self.voice_card):
+            if widget.isVisible():
+                widget.move(self.island.beside(widget))
+
+    def relocate_orb(self, _screen):
+        self.island.place(self.island.pos())
+        self.orb_moved(self.island.pos())
+
+    def update_orb_state(self, state):
+        session = getattr(self, "notepad_session", None)
+        if session and session.isVisible() and session.poll.isActive():
+            state = "tool"
+        elif session and session.isVisible() and session.run_button.isEnabled():
+            state = "approval"
+        elif self.quick_frame is not None:
+            state = "approval"
+        elif self.control and self.control.isVisible():
+            if self.control.pending:
+                state = "approval"
+            elif self.control.busy:
+                state = self.control.phase
+        self.island.set_state(state)
+
+    def open_control(self):
+        if self.voice.busy or self.quick_capturing:
+            self.show_voice_status("انتظر حتى ينتهي الطلب الحالي.")
+            return
+        editor = getattr(self, "notepad_session", None)
+        if editor and editor.isVisible():
+            editor.raise_()
+            return
+        self.quick_chat.reject()
+        self.voice_card.hide()
+        if self.control is None:
+            self.control = ControlSession(self)
+        if not self.control.isVisible():
+            self.control.move(self.island.beside(self.control))
+        self.control.start()
 
     def copy_bridge_key(self):
         prompt = ("يسمح المفتاح لموقع عقل على هذا الكمبيوتر بفتح المجلدات المحددة وطلب لقطة شاشة. "
@@ -215,6 +267,8 @@ class DesktopWindow(QMainWindow):
             action.triggered.connect(lambda _checked, choice=mode: self.set_analysis_mode(choice))
 
     def set_analysis_mode(self, mode):
+        if self.control and self.control.isVisible() and self.analysis_mode != mode:
+            self.control.reject()
         self.analysis_mode = mode
         self.settings.setValue("analysisMode", mode)
         title, detail = ANALYSIS_MODES[mode]
@@ -223,6 +277,18 @@ class DesktopWindow(QMainWindow):
         self.quick_privacy.setText(detail)
 
     def get_cloud_token(self, callback):
+        if not self.site_started:
+            self.load_site()
+        if self.load_timer.isActive():
+            def loaded(ok):
+                self.web.loadFinished.disconnect(loaded)
+                if not self.exiting:
+                    if ok:
+                        self.get_cloud_token(callback)
+                    else:
+                        callback("")
+            self.web.loadFinished.connect(loaded)
+            return
         url = self.web.url()
         if (url.scheme(), url.host(), url.port(443)) != (SITE.scheme(), SITE.host(), SITE.port(443)):
             callback("")
@@ -242,23 +308,58 @@ class DesktopWindow(QMainWindow):
 
     def build_quick_chat(self):
         self.quick_frame = None
+        self.voice_preview = False
+        self.speak_quick_reply = False
         self.quick_capturing = False
         self.quick_waiting = False
         self.quick_product_waiting = False
         self.quick_product_query = ''
-        self.quick_chat = QDialog(self, Qt.Tool | Qt.WindowStaysOnTopHint)
+        self.quick_chat = QDialog(None, Qt.Tool | Qt.WindowStaysOnTopHint | Qt.FramelessWindowHint)
         self.quick_chat.setWindowTitle("اسأل جارفس")
-        self.quick_chat.setFixedWidth(392)
+        self.quick_chat.setFixedWidth(396)
         self.quick_chat.setLayoutDirection(Qt.RightToLeft)
         self.quick_chat.setStyleSheet(
-            "QDialog { background: #191a29; }"
-            "QLabel { color: #d9d0f0; }"
-            "QLineEdit, QTextEdit { color: #f2edff; background: #222337; border: 1px solid #50466f;"
-            " border-radius: 8px; padding: 8px; }"
-            "QPushButton { background: #302846; color: #f2edff; padding: 6px 10px; border-radius: 8px; }"
-            "QPushButton:hover { background: #483a65; } QPushButton:disabled { color: #a8a0b5; }"
+            "QDialog { background: #161419; border: 1px solid #69403c; }"
+            "QWidget { font: 14px 'Segoe UI'; color: #fff4ef; }"
+            "QLabel { color: #cbc1c0; font-size: 13px; }"
+            "QLineEdit, QTextEdit { background: #211e25; border: 1px solid #49414a;"
+            " border-radius: 9px; padding: 10px; selection-background-color: #85382b; }"
+            "QLineEdit:focus { border-color: #ff8b6d; }"
+            "QPushButton { background: #312a32; padding: 7px 10px; border-radius: 7px; }"
+            "QPushButton:hover { background: #503638; } QPushButton:disabled { color: #ada2aa; }"
+            "QPushButton#send { background: #ff8669; color: #20100c; font-weight: bold; }"
+            "QPushButton#send:disabled { background: #754335; color: #ffe3d8; }"
+            "QPushButton#mic { background: #452725; color: #ffb5a3; }"
+            "QPushButton#close { background: transparent; font-size: 20px; padding: 0 6px; }"
         )
         layout = QVBoxLayout(self.quick_chat)
+        layout.setContentsMargins(16, 14, 16, 16)
+        layout.setSpacing(10)
+        header = QHBoxLayout()
+        title = QLabel("عقل   /   جارفس")
+        title.setStyleSheet("font: bold 16px 'Segoe UI'; color: #fff4ed;")
+        header.addWidget(title)
+        header.addStretch()
+        self.quick_mic = QPushButton("شغّل المايك")
+        self.quick_mic.setObjectName("mic")
+        self.quick_mic.setAutoDefault(False)
+        self.quick_mic.clicked.connect(self.toggle_quick_mic)
+        header.addWidget(self.quick_mic)
+        close = QPushButton("×")
+        close.setAccessibleName("إغلاق")
+        close.setObjectName("close")
+        close.setAutoDefault(False)
+        close.clicked.connect(self.quick_chat.reject)
+        header.addWidget(close)
+        layout.addLayout(header)
+        live = QPushButton("جلسة تحكم  ·  اختر نافذة ووجّه عقل")
+        live.setAutoDefault(False)
+        live.clicked.connect(self.open_control)
+        layout.addWidget(live)
+        self.quick_listening = QLabel("شغّل المايك ثم قل «يا جارفس» أو اكتب طلبك.")
+        self.quick_listening.setTextFormat(Qt.PlainText)
+        self.quick_listening.setWordWrap(True)
+        layout.addWidget(self.quick_listening)
         self.quick_input = QLineEdit()
         self.quick_input.setPlaceholderText("اكتب سؤالك أو الصق صورة…")
         self.quick_input.installEventFilter(self)
@@ -305,6 +406,7 @@ class DesktopWindow(QMainWindow):
         controls.addWidget(self.quick_crop)
         controls.addStretch()
         self.quick_send = QPushButton("إرسال")
+        self.quick_send.setObjectName("send")
         self.quick_send.setAutoDefault(False)
         self.quick_send.clicked.connect(lambda: self.send_quick_request())
         controls.addWidget(self.quick_send)
@@ -313,19 +415,24 @@ class DesktopWindow(QMainWindow):
         self.quick_mode.setAutoDefault(False)
         self.quick_mode.setToolTip(ANALYSIS_MODES[self.analysis_mode][1])
         self.quick_mode.clicked.connect(self.open_analysis_menu)
-        layout.addWidget(self.quick_mode)
+        footer = QHBoxLayout()
+        footer.addWidget(self.quick_mode)
         product = QPushButton("ابحث عن منتج")
         product.setAutoDefault(False)
         product.clicked.connect(self.open_product_search)
-        layout.addWidget(product)
+        footer.addWidget(product)
         main = QPushButton("افتح عقل")
         main.setAutoDefault(False)
         main.clicked.connect(self.restore)
-        layout.addWidget(main)
+        footer.addWidget(main)
+        layout.addLayout(footer)
+        self.quick_chat.installEventFilter(self)
         self.quick_chat.finished.connect(lambda _: self.clear_quick_frame())
         self.voice.typed_answered.connect(self.show_quick_reply)
 
     def eventFilter(self, watched, event):
+        if watched is getattr(self, "quick_chat", None) and event.type() == QEvent.Resize:
+            self.quick_chat.move(self.island.beside(self.quick_chat))
         if (watched is getattr(self, "quick_input", None) and event.type() == QEvent.Type.KeyPress
                 and event.matches(QKeySequence.StandardKey.Paste) and not self.quick_waiting):
             image = QApplication.clipboard().image()
@@ -367,6 +474,7 @@ class DesktopWindow(QMainWindow):
 
     def preview_quick_frame(self, frame, status):
         self.quick_frame = frame
+        self.voice.update_activity()
         self.quick_preview.setPixmap(frame.scaled(300, 135, Qt.KeepAspectRatio, Qt.SmoothTransformation))
         self.quick_preview.show()
         self.quick_remove.show()
@@ -376,16 +484,25 @@ class DesktopWindow(QMainWindow):
         self.quick_chat.adjustSize()
 
     def show_quick_chat(self):
-        screen = self.island.screen() or self.screen()
-        area = screen.availableGeometry()
+        self.voice_card.hide()
         self.quick_chat.adjustSize()
-        self.quick_chat.move(area.center().x() - self.quick_chat.width() // 2, area.top() + 62)
+        self.quick_chat.move(self.island.beside(self.quick_chat))
         self.quick_chat.show()
         self.quick_chat.raise_()
         self.quick_chat.activateWindow()
         self.quick_input.setFocus()
 
+    def toggle_quick_mic(self):
+        if not self.voice_toggle.isChecked() and not self.quick_frame and not self.quick_input.text():
+            self.quick_chat.reject()
+        self.voice_toggle.toggle()
+
     def toggle_quick_chat(self):
+        if self.control and self.control.isVisible():
+            self.control.showNormal()
+            self.control.raise_()
+            self.control.activateWindow()
+            return
         if self.quick_chat.isVisible():
             self.quick_chat.reject()
         else:
@@ -393,6 +510,8 @@ class DesktopWindow(QMainWindow):
 
     def clear_quick_frame(self):
         self.quick_frame = None
+        self.voice_preview = False
+        self.voice.update_activity()
         self.quick_preview.clear()
         self.quick_preview.hide()
         self.quick_remove.hide()
@@ -420,6 +539,15 @@ class DesktopWindow(QMainWindow):
         if selected is not None:
             self.capture_quick_frame(choices[selected])
 
+    def preview_voice_screen(self, request):
+        if self.quick_capturing or self.quick_frame is not None or self.quick_input.text().strip():
+            self.show_voice_status("عندك طلب مفتوح. أرسله أو امسحه قبل أخذ لقطة جديدة.")
+            return False
+        self.voice_preview = True
+        self.quick_input.setText(request)
+        self.capture_quick_frame(QApplication.screenAt(QCursor.pos()) or QApplication.primaryScreen())
+        return True
+
     def capture_quick_frame(self, screen):
         self.quick_capturing = True
         self.quick_chat.hide()
@@ -438,7 +566,7 @@ class DesktopWindow(QMainWindow):
             self.clear_quick_frame()
             self.quick_status.setText("تعذّر أخذ لقطة للشاشة.")
         else:
-            self.preview_quick_frame(frame, "اللقطة جاهزة. أرسلها مع سؤالك أو اضغط إرسال لوصف الشاشة.")
+            self.preview_quick_frame(frame, "راجع اللقطة وقصّ أي معلومات خاصة قبل الإرسال.")
         self.update_island()
         self.show_quick_chat()
 
@@ -470,6 +598,7 @@ class DesktopWindow(QMainWindow):
             self.quick_status.setText("تعذّر تجهيز الطلب. جرّب مرة ثانية.")
             return
         self.quick_waiting = True
+        self.speak_quick_reply = self.voice_preview
         self.quick_product_waiting = product
         self.quick_send.setEnabled(False)
         self.quick_capture_button.setEnabled(False)
@@ -499,10 +628,15 @@ class DesktopWindow(QMainWindow):
         self.quick_reply.show()
         self.quick_status.clear()
         self.quick_chat.adjustSize()
-        if not self.quick_chat.isVisible():
+        if self.speak_quick_reply and self.voice.enabled:
+            self.voice.reply(text)
+        elif not self.quick_chat.isVisible():
             self.show_voice_status(text)
+        self.speak_quick_reply = False
 
     def open_notepad_preview(self, draft=""):
+        if self.control and self.control.isVisible():
+            self.control.reject()
         current = getattr(self, "notepad_session", None)
         if current and current.isVisible():
             current.raise_()
@@ -511,17 +645,17 @@ class DesktopWindow(QMainWindow):
         if current:
             current.deleteLater()
         self.notepad_session = NotepadSession(self, draft)
+        self.notepad_session.finished.connect(lambda _: self.voice.update_activity())
+        self.notepad_session.activity_changed.connect(self.voice.update_activity)
         self.notepad_session.show()
         self.notepad_session.raise_()
         self.notepad_session.activateWindow()
+        self.voice.update_activity()
 
     def offer_notepad_request(self, request):
-        match = re.fullmatch(r"(?:افتح المفكرة و(?:اكتب|أكتب)(?: لي)?|open notepad and (?:write|type))\s*[:：]?\s+(.+)", request.strip(), re.IGNORECASE | re.DOTALL)
-        if not match:
+        draft = notepad_draft(request)
+        if not draft:
             return False
-        draft = match[1]
-        if draft.rstrip(" .؟!،") == "قائمة مشتريات":
-            draft = "قائمة مشتريات\n- خبز\n- حليب\n- بيض\n- فواكه"
         self.open_notepad_preview(draft)
         return True
 
@@ -566,6 +700,9 @@ class DesktopWindow(QMainWindow):
         layout.setSpacing(0)
         toolbar = QHBoxLayout()
         toolbar.setContentsMargins(12, 8, 12, 8)
+        orb_mode = QPushButton("وضع الكرة العائمة")
+        orb_mode.clicked.connect(self.enter_orb_mode)
+        toolbar.addWidget(orb_mode)
         toolbar.addStretch()
         self.mic_meter = QProgressBar()
         self.mic_meter.setAccessibleName("مستوى المايك")
@@ -577,7 +714,7 @@ class DesktopWindow(QMainWindow):
         self.mic_label = QLabel("المايك متوقف")
         self.mic_button = QPushButton("شغّل المايك")
         control = QPushButton("التحكم المرئي")
-        control.clicked.connect(lambda: self.open_notepad_preview())
+        control.clicked.connect(self.open_control)
         toolbar.addWidget(control)
         for item in (self.mic_meter, self.mic_label, self.mic_button):
             toolbar.addWidget(item)
@@ -620,6 +757,7 @@ class DesktopWindow(QMainWindow):
             QTimer.singleShot(0, self.load_site)
 
     def load_site(self):
+        self.site_started = True
         self.web_status.setText("يفتح موقع عقل…")
         self.pages.setCurrentIndex(1)
         self.retry_button.setEnabled(False)
@@ -645,13 +783,14 @@ class DesktopWindow(QMainWindow):
 
     def toggle_microphone(self, enabled):
         self.mic_button.setText("وقّف المايك" if enabled else "شغّل المايك")
+        self.quick_mic.setText(self.mic_button.text())
         self.mic_meter.setVisible(enabled)
         self.voice.enable(enabled)
 
     def update_microphone_label(self, text):
         self.mic_label.setText(text[:64])
         self.mic_label.setToolTip(text)
-        self.island.setText("أستمع" if text.startswith("أستمع") else "عقل")
+        self.quick_listening.setText(text)
 
     def save_last_reply(self, answer):
         self.last_reply = answer
@@ -674,21 +813,29 @@ class DesktopWindow(QMainWindow):
         self.voice_toggle.setChecked(False)
         self.voice_toggle.blockSignals(False)
         self.mic_button.setText("شغّل المايك")
+        self.quick_mic.setText(self.mic_button.text())
         self.mic_meter.hide()
+        self.speak_quick_reply = False
 
     def show_voice_status(self, text):
         if self.exiting:
             return
         self.tray.setToolTip(text[:120])
-        screen = QApplication.screenAt(QCursor.pos()) or self.screen()
+        if self.quick_chat.isVisible():
+            self.quick_listening.setText(text if len(text) <= 120 else text[:119] + "…")
+            self.quick_chat.adjustSize()
+            return
+        screen = self.island.screen() if self.island.isVisible() else self.screen()
         area = screen.availableGeometry()
-        width = min(540, area.width() - 32)
+        width = min(360, area.width() - 32)
         message = text if len(text) <= 480 else text[:477] + "…"
         self.voice_card.setText("جارفس  ·  " + message)
         self.voice_card.setFixedWidth(width)
         self.voice_card.setFixedHeight(max(44, self.voice_card.heightForWidth(width)))
-        offset = 60 if self.island.isVisible() and self.island.screen() == screen else 12
-        self.voice_card.move(area.x() + (area.width() - width) // 2, area.top() + offset)
+        if self.island.isVisible():
+            self.voice_card.move(self.island.beside(self.voice_card))
+        else:
+            self.voice_card.move(area.x() + (area.width() - width) // 2, area.top() + 12)
         self.voice_card.show()
         self.voice_card_timer.start(6000 if len(text) < 45 else 14000)
 
@@ -698,15 +845,20 @@ class DesktopWindow(QMainWindow):
 
     def set_overlay(self, enabled):
         self.settings.setValue("showIsland", enabled)
+        if not enabled and not self.tray.isSystemTrayAvailable():
+            self.restore()
+        self.update_island()
+
+    def enter_orb_mode(self):
+        self.overlay.setChecked(True)
+        self.hide()
         self.update_island()
 
     def update_island(self):
         if self.exiting or self.quick_capturing or not self.overlay.isChecked() or (self.isVisible() and not self.isMinimized()):
             self.island.hide()
             return
-        screen = self.screen() or QApplication.primaryScreen()
-        area = screen.availableGeometry()
-        self.island.move(area.center().x() - self.island.width() // 2, area.top() + 12)
+        self.island.place(self.island.pos())
         self.island.show()
 
     def changeEvent(self, event):
@@ -732,8 +884,13 @@ class DesktopWindow(QMainWindow):
             self.update_island()
 
     def restore(self):
+        if self.control and self.control.isVisible():
+            self.control.reject()
         self.quick_capturing = False
         self.quick_chat.reject()
+        self.voice_card.hide()
+        if not self.site_started:
+            self.load_site()
         self.showNormal()
         self.raise_()
         self.activateWindow()
@@ -741,6 +898,8 @@ class DesktopWindow(QMainWindow):
 
     def quit(self):
         self.exiting = True
+        if self.control:
+            self.control.reject()
         if self.bridge:
             self.bridge.stop()
         self.voice.enable(False)
@@ -788,7 +947,7 @@ def main():
         window.restore()
 
     server.newConnection.connect(reopen)
-    window.show()
+    window.launch()
     return app.exec()
 
 

@@ -1,10 +1,71 @@
 # AQL for Windows
 
-Run setup.cmd and start.cmd to open the published site inside the Windows app.
-The embedded browser has its own persistent profile, so sign in there if prompted.
-Closing the window hides it in the system tray. Use the tray menu to restore it,
-toggle the floating button during minimization, or quit. Build.cmd packages the
-desktop app into dist\product-links\AQL-Desktop. Use installer.iss to package that folder.
+## جلسة التحكم
+
+شغّل `build.cmd live` لإنشاء `dist\live\AQL-Live\AQL-Live.exe`. يتطلب بناء مكوّن النافذة مترجم .NET Framework 4 الموجود في ويندوز 64 بت. للتطوير من المصدر شغّل `build-window.cmd` ثم `.venv\Scripts\python.exe web_desktop.py`.
+
+1. اخرج من نسخة عقل الأخرى من أيقونة شريط النظام. شغّل AQL-Live وافتح «جلسة تحكم» من الكرة أو من زر «التحكم المرئي» في النافذة الرئيسية.
+2. افتح النافذة المطلوبة واتركها ظاهرة. اضغط «تحديث» واخترها من القائمة. يدعم الإصدار الأول أسماء عمليات محددة للمفكرة والحاسبة وWord وExcel وPowerPoint وOneNote والرسام والصور وSpotify وVLC وWordPad. يعتمد ظهور العناصر على ما يتيحه التطبيق لواجهة Windows UI Automation.
+3. في الوضع التلقائي، سجّل دخولك في نافذة عقل ووافق على مشاركة النص مع مزوّد النموذج قبل الإرسال. يشمل النص الطلب والتعديلات وأسماء العناصر وقيمها والنص المستخرج محليًا من النافذة. لا ترسل جلسة التحكم الصورة نفسها. تجنّب النوافذ الحساسة. في الوضع المحلي يلزم Ollama ونموذج `qwen3:0.6b`. وضع تحليل اللقطات المنفصل له إعدادات إرسال مختلفة.
+4. اكتب الهدف واضغط «اقترح الخطوة»، أو فعّل المايك وقل «يا جارفس» مع طلبك. مثال للحاسبة «احسب سبعة في خمسة». راجع اسم العنصر والتظليل والنص المقترح. لكل ضغطة أو اختيار أو تبديل أو ملء حقل فارغ موافقة واحدة. قد تحتاج تنشيط النافذة بالنقر على شريط عنوانها. لا تعِد الطلب عند تعذر التحقق قبل مراجعة ما حدث.
+5. عند اختيار «مسودة مفكرة جديدة»، يقدر النموذج يقترح نصًا ويعدّله حسب طلبك. نقله إلى نافذة المراجعة لا يكتب في المفكرة. زر «افتح المفكرة واكتب» هو التأكيد النهائي.
+6. زر «إيقاف» ينهي الجلسة. يعمل Esc عندما تكون لوحة التحكم نشطة. مع المايك يمكن قول «يا جارفس توقف». يتوقف التخطيط وتُهمل الردود المتأخرة. الإيقاف لا يتراجع عن عملية سبق إرسالها للتطبيق أو عن بيانات سبق إرسالها للمزوّد. أوقف المايك من زره إذا انتهيت من النداء.
+
+يقرأ المساعد النافذة المختارة عند الطلب وبعد كل خطوة، بحد ست خطوات تنفيذ وخمسة تعديلات. إذا تغيّر العنوان أو انتقلت إلى نافذة أخرى، حدّث القائمة وابدأ طلبًا جديدًا. قد لا تعكس صور بعض التطبيقات المسرّعة رسوميًا المحتوى الحالي. عند الشك ألغِ الاقتراح.
+
+### التحقق
+
+- `.venv\Scripts\python.exe -m unittest discover` لا يحتاج حسابات حية.
+- `tests\build-fixture.cmd` يبني أداة اختبار منفصلة لا تقبل سوى نافذة تجريبية مؤقتة. شغّل `.venv\Scripts\python.exe tests\check_control.py` على سطح مكتب تفاعلي، وانقر على شريط عنوان نافذة AQL control test إذا طلب ويندوز تنشيطها. خيار `--simulate-focus` يحاكي التركيز في الاختبار فقط. لا يشحن ملف الاختبار ضمن النسخة التنفيذية. يستخدم هذا الفحص مخططًا ثابتًا ويختبر تغيّر الحقول والأزرار الفعلية.
+
+عند ازدحام النموذج أو انقطاع الخدمة، انتظر ثم اضغط «تابع من الوضع الحالي». يقرأ عقل النافذة من جديد ويحتفظ بسياق الخطوات السابقة داخل الجلسة. لا ينفّذ أي اقتراح تلقائيًا. إذا أردت إنهاء الطلب اضغط «إيقاف».
+
+راجع [رؤية عقل](VISION.ar.md) للأهداف بعيدة المدى.
+
+## Floating assistant
+
+Run setup.cmd once. To build the floating assistant separately from a previous
+release, run the following commands in this folder.
+
+    build.cmd orb
+    dist\orb\AQL-Orb\AQL-Orb.exe
+
+Keep the executable and its _internal folder together. Only one copy of AQL can
+use the desktop profile. Quit any previous copy from its tray menu first.
+For development, run .venv\Scripts\python.exe web_desktop.py directly.
+The standard build.cmd still targets dist\product-links\AQL-Desktop for start.cmd
+and installer.iss.
+
+The orb starts with the microphone off. Drag it to move it, click to type or
+enable the microphone, and right-click for the main window, analysis modes,
+microphone, and exit. The tray menu works even if you hide the orb. Use the
+floating mode button in the main window to return. Choosing to hide the orb
+persists across restarts. The website loads on demand and uses its own session.
+
+Run ..\setup-jarvis-voice.cmd to install the optional local Whisper model.
+Enable the microphone and say «يا جارفس» or «يا عقل», followed by a command
+in the same breath or within ten seconds. Transcription runs locally. Windows
+speech output depends on installed voices. The orb changes from red to amber
+when listening for a follow-up, pulses during speech, and shows orbits during
+tool use. The eye appears during image analysis.
+
+- «افتح سبوتيفاي», «افتح جيميل» and «افتح التقويم» use fixed destinations.
+  Spotify falls back to its website. Opening Gmail grants no mailbox access.
+- «وش مواعيدي اليوم» uses the existing AQL calendar connection in automatic
+  mode. Sign in and link Google Calendar first. The app reads up to five
+  titles aloud for a spoken request, using the computer's local day.
+- «وش مكتوب على الشاشة» previews one screenshot of the monitor under the
+  pointer. Review or crop it and click Send before analysis. A read-only
+  request uses local OCR. Automatic mode can send questions, extracted text
+  or images to the configured AQL API. Local modes require Ollama for model
+  answers. Explicit links still open external apps or websites.
+- «افتح المفكرة واكتب لي قائمة مشتريات» opens an editable draft. Only the
+  confirmation button starts Notepad and writes into a dedicated empty file.
+
+Run .venv\Scripts\python.exe -m unittest discover for offline checks. Tests
+simulate transcripts and service calls. Live microphone recognition, real
+calendar data and speaking require a separate check on the target PC.
+
 ## Optional local assistant
 
 The native desktop client uses Python 3.12, Qt Quick Controls and SQLite. Main.qml owns the window, app.py coordinates user actions on the Qt thread, providers.py streams on a background thread, and store.py owns local persistence. Run these commands from this folder on Windows.
@@ -34,7 +95,7 @@ Dictation uses the existing local AQL Whisper installation. Run the parent backe
 
 Compile installer.iss using Inno Setup 6 after running build.cmd to prepare a per-user installer with Start menu integration. The build is unsigned.
 
-## Remaining scope
+## Remaining scope for the optional Qt Quick client
 
 General browser workflows, screen vision, OCR, advanced Office editing, global keyboard activation/emergency stop, hands-free wake, scheduled tasks, opt-in memory, bilingual UI switching and installer signing are pending. Chat accepts both languages. Cloud models require an account and a model ID enabled there.
 

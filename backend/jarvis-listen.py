@@ -1,5 +1,6 @@
 import json
 import sys
+from time import monotonic
 from collections import deque
 
 import numpy as np
@@ -9,6 +10,15 @@ from faster_whisper import WhisperModel
 
 def emit(**event):
     print(json.dumps(event), flush=True)
+
+
+def transcribe(model, audio):
+    # Keep actions out of the hint. Whisper may echo them on a short wake utterance.
+    segments, _ = model.transcribe(
+        audio, language="ar", beam_size=3, vad_filter=True,
+        condition_on_previous_text=False, hotwords="جارفس",
+    )
+    return " ".join(segment.text.strip() for segment in segments).strip()
 
 
 def listen(model_path, check=False):
@@ -39,6 +49,7 @@ def listen(model_path, check=False):
                 pre_roll.append(samples)
                 continue
             if not utterance:
+                started = monotonic() - .1
                 utterance.extend(pre_roll)
                 pre_roll.clear()
             utterance.append(samples)
@@ -47,13 +58,9 @@ def listen(model_path, check=False):
                 continue
             audio = np.concatenate(utterance)
             utterance.clear()
-            segments, _ = model.transcribe(
-                audio, language="ar", beam_size=5, vad_filter=True,
-                condition_on_previous_text=False, hotwords="جارفس، افتح المفكرة واكتب، مشتريات",
-            )
-            phrase = " ".join(segment.text.strip() for segment in segments).strip()
+            phrase = transcribe(model, audio)
             if phrase:
-                emit(text=phrase)
+                emit(text=phrase, started=started)
             available = microphone.read_available
             if available:
                 microphone.read(available)

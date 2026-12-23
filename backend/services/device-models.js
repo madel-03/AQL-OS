@@ -8,14 +8,18 @@ const attachmentModels = [...new Set([
 
 export const generateAttachment = (payload, signal) => geminiGenerate(payload, attachmentModels, 45000, signal);
 
-export async function textAnswer(system, messages) {
-  for (const [provider] of [...chatProviders].reverse()) {
+export async function textAnswer(system, messages, { providers = chatProviders, chat = modelChat } = {}) {
+  let limited = false;
+  for (const [provider] of [...providers].reverse()) {
     try {
-      const data = await modelChat(provider, system, messages, null, true, { timeoutMs: 4500, maxModels: 1 });
-      return { reply: data.choices?.[0]?.message?.content, provider };
-    } catch { /* Try the next configured fast provider. */ }
+      const data = await chat(provider, system, messages, null, true, { timeoutMs: 4500, maxModels: 1 });
+      const reply = data.choices?.[0]?.message?.content;
+      if (typeof reply === 'string' && reply.trim()) return { reply, provider };
+    } catch (error) {
+      if (error?.status === 429) limited = true;
+    }
   }
-  return null;
+  return limited ? { error: 'provider_limited' } : null;
 }
 
 export async function visionAnswer(payload) {

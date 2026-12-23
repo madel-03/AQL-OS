@@ -30,6 +30,7 @@ export function createDesktopAnalysisRouter({ requireAuth, textAnswer, visionAns
           contents: [{ role: 'user', parts: [{ text: question }, { inlineData: { mimeType: 'image/jpeg', data: jpeg } }] }],
           generationConfig: { maxOutputTokens: 768 },
         });
+      if (result?.error === 'provider_limited') return res.status(429).json({ error: 'provider_limited' });
       if (typeof result?.reply !== 'string' || !result.reply.trim()) return res.status(503).json({ error: 'no_answer' });
       return res.json({ reply: result.reply, provider: result.provider, elapsedMs: Math.round(performance.now() - started) });
     } catch {

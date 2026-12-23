@@ -4,19 +4,21 @@ import os
 from pathlib import Path
 import re
 import threading
+from time import monotonic
 import unicodedata
 
 import requests
 from PySide6.QtCore import QByteArray, QBuffer, QIODevice, QObject, QProcess, Qt, QTimer, Signal
-from PySide6.QtGui import QCursor
 from PySide6.QtTextToSpeech import QTextToSpeech
-from PySide6.QtWidgets import QApplication
 
+from desktop_commands import intent, open_service, today_summary
 from local_reply import HYBRID, OFFLINE, desktop_answer
 
 
 SCREEN = re.compile(
-    r"شاش[هة]|شاشتي|وش\s+(?:قدامي|مكتوب)|لوح[هة]\s+العرض|\bscreen\b", re.I
+    r"^(?:(?:شوف|شف|حلل|اشرح|فسر|افحص|اقر[اأ]|أقر[اأ]|ترجم|صور|التقط|طالع|وش|ايش|إيش|ما).{0,80}"
+    r"(?:شاش[هة]|شاشتي|لوح[هة]\s+العرض)|وش\s+(?:قدامي|مكتوب)|"
+    r"(?:look at|check|read|explain|describe|translate|what's on|what is on)\b.{0,50}\bscreen\b)", re.I
 )
 TRANSLATION = re.compile(r"ترجم|ترجمة|translate", re.I)
 READ_TEXT = re.compile(r"وش\s+مكتوب|اقر[اأ]|أقر[اأ]|\bread\b", re.I)
@@ -35,7 +37,7 @@ def wake_request(text):
     characters = [(index, character) for index, character in enumerate(text)
                   if not unicodedata.combining(character) and character != "ـ"]
     normalized = "".join(character for _, character in characters)
-    match = re.match(r"^[\s،.!]*(?:يا\s*)?(?:جار[فڤب]س|جارفيس|جرفس|jarvis)\b[\s،:,.!?؟-]*(.*)",
+    match = re.match(r"^[\s،.!]*(?:(?:يا\s*|hey\s+)?(?:جاري?[فڤب]س|جارفيس|جرفس|jarvis)|يا\s*عقل)\b[\s،:,.!?؟-]*(.*)",
                      normalized, re.IGNORECASE)
     if not match:
         return None
@@ -50,6 +52,7 @@ class VoiceAssistant(QObject):
     request_finished = Signal(int, str)
     mic_state = Signal(str)
     mic_level = Signal(int)
+    activity = Signal(str)
     stopped = Signal()
 
     def __init__(self, window):
@@ -72,6 +75,13 @@ class VoiceAssistant(QObject):
         self.listener_failure = None
         self.listener_stopping = False
         self.awaiting_request = False
+        self.ready = False
+        self.work = None
+        self.tool_flash = QTimer(self)
+        self.tool_flash.setSingleShot(True)
+        self.tool_flash.timeout.connect(self.update_activity)
+        self.ignore_before = 0
+        self.speaker.stateChanged.connect(self.speech_changed)
         self.followup = QTimer(self)
         self.followup.setSingleShot(True)
         self.followup.timeout.connect(self.clear_followup)
@@ -79,11 +89,34 @@ class VoiceAssistant(QObject):
 
     def clear_followup(self):
         self.awaiting_request = False
+        self.update_activity()
+
+    def speech_changed(self, state):
+        # A transcription of our own answer can arrive after speech has finished.
+        self.ignore_before = monotonic() + .15
+        self.update_activity()
+
+    def update_activity(self):
+        if self.tool_flash.isActive():
+            state = "tool"
+        elif self.busy:
+            state = self.work or "thinking"
+        elif self.speaker.state() == QTextToSpeech.Speaking:
+            state = "speaking"
+        elif not self.enabled:
+            state = "muted"
+        elif self.awaiting_request:
+            state = "listening"
+        else:
+            state = "idle" if self.ready else "starting"
+        self.activity.emit(state)
 
     def enable(self, enabled):
         self.enabled = enabled
+        self.ready = False
         self.awaiting_request = False
         if not enabled:
+            self.tool_flash.stop()
             if not self.typed_request:
                 self.request_id += 1
                 self.busy = False
@@ -92,6 +125,7 @@ class VoiceAssistant(QObject):
             self.listener.kill()
             self.speaker.stop()
             self.set_mic_state("المايك متوقف")
+            self.update_activity()
             return
         root = Path(os.environ["LOCALAPPDATA"]) / "AQL" / "voice"
         script = Path(__file__).resolve().with_name("jarvis-listen.py")
@@ -103,8 +137,10 @@ class VoiceAssistant(QObject):
             self.status.emit("شغّل setup-jarvis-voice.cmd لتجهيز الصوت المحلي")
             self.enabled = False
             self.stopped.emit()
+            self.update_activity()
             return
         self.listener_failure = None
+        self.update_activity()
         self.set_mic_state("جارٍ تشغيل المايك…")
         self.listener.setProgram(str(python))
         self.listener.setArguments([str(script), str(root / "model")])
@@ -121,6 +157,7 @@ class VoiceAssistant(QObject):
             self.set_mic_state("تعذر تشغيل محرك الصوت المحلي")
             self.enabled = False
             self.stopped.emit()
+            self.update_activity()
 
     def on_exit(self, *_):
         was_stopping, self.listener_stopping = self.listener_stopping, False
@@ -144,39 +181,56 @@ class VoiceAssistant(QObject):
             if not self.enabled or self.listener_stopping:
                 continue
             if event.get("ready"):
+                self.ready = True
+                self.update_activity()
                 self.set_mic_state("أستمع لنداء يا جارفس")
             if event.get("error"):
                 self.listener_failure = "تعذر قراءة المايك: " + event["error"]
             if "level" in event:
                 self.mic_level.emit(event["level"])
             text = event.get("text")
-            if not text or self.busy or self.speaker.state() == QTextToSpeech.Speaking:
+            if not text or event.get("started", monotonic()) < self.ignore_before:
                 continue
-            request = text if self.awaiting_request else wake_request(text)
-            if request is None:
-                continue
-            self.awaiting_request = not request
-            if request:
-                self.followup.stop()
-                self.ask(request)
-            else:
-                self.followup.start(10000)
-                self.reply("سمّ، وش تحتاج؟")
+            self.handle_phrase(text)
+
+    def handle_phrase(self, text):
+        if not self.enabled or self.busy or self.speaker.state() == QTextToSpeech.Speaking:
+            return
+        request = wake_request(text)
+        if request is None:
+            if not self.awaiting_request:
+                return
+            request = text
+        self.awaiting_request = not request
+        if request:
+            self.followup.stop()
+            self.ask(request)
+        else:
+            self.followup.start(10000)
+            self.reply("سمّ، وش تحتاج؟")
+        self.update_activity()
 
     def ask(self, request, *, frame=None, typed=False):
         if self.busy:
             return False
-        if not typed and frame is None and self.parent().offer_notepad_request(request):
+        self.tool_flash.stop()
+        self.followup.stop()
+        self.awaiting_request = False
+        control = getattr(self.parent(), "control", None)
+        if not typed and frame is None and control and control.isVisible():
+            control.spoken(request)
             return True
+        action = intent(request) if frame is None else None
+        if not typed and frame is None:
+            if self.parent().offer_notepad_request(request):
+                return True
+            if SCREEN.search(request):
+                return self.parent().preview_voice_screen(request)
         image = ocr_image = None
         mode = self.parent().analysis_mode
-        sees_screen = frame is not None or (not typed and bool(SCREEN.search(request)))
         translate = bool(TRANSLATION.search(request))
         read_only = bool(READ_TEXT.search(request)) and not translate
-        if sees_screen:
-            if frame is None:
-                screen = QApplication.screenAt(QCursor.pos()) or QApplication.primaryScreen()
-                frame = screen.grabWindow(0)
+        if frame is not None:
             if frame.isNull():
                 self.status.emit("تعذر أخذ لقطة للشاشة.")
                 return False
@@ -190,12 +244,26 @@ class VoiceAssistant(QObject):
         self.typed_request = typed
         self.request_id += 1
         request_id = self.request_id
+        self.work = "tool" if action else "scanning" if image else "thinking"
+        self.update_activity()
+        if action and action != "today":
+            if action == "read_mail":
+                response = "ما عندي وصول مباشر لبريدك. افتح الرسالة وقل يا جارفس اقرأ الشاشة، ثم راجع اللقطة."
+            else:
+                response = open_service(action)
+                self.tool_flash.start(480)
+            # Dispatch immediately. Let the form finish updating before returning the result.
+            QTimer.singleShot(0, lambda: self.complete(request_id, response))
+            return True
         if not typed:
-            self.status.emit("أجهّز اللقطة للتحليل…" if image else "جارفس يجهز الرد…")
+            self.status.emit("أراجع مواعيد اليوم…" if action else "جارفس يجهز الرد…")
 
         def run(token):
             try:
-                answer = desktop_answer(request, image, ocr_image, read_only, translate, mode=mode, token=token)
+                if action == "today":
+                    answer = today_summary(token) if mode == HYBRID else "قراءة تقويم Google تحتاج وضع التحليل التلقائي."
+                else:
+                    answer = desktop_answer(request, image, ocr_image, read_only, translate, mode=mode, token=token)
             except requests.Timeout:
                 answer = "انتهت مهلة النموذج المحلي. جرّب مرة ثانية."
             except requests.ConnectionError:
@@ -214,8 +282,8 @@ class VoiceAssistant(QObject):
             started = True
             threading.Thread(target=run, args=(token,), daemon=True).start()
 
-        if mode == HYBRID and not read_only:
-            QTimer.singleShot(2500, start_worker)
+        if mode == HYBRID and (action or not read_only):
+            QTimer.singleShot(10000, start_worker)
             self.parent().get_cloud_token(start_worker)
         elif mode == HYBRID and image:
             # A read-only request stays local, even if OCR cannot recognize it.
@@ -235,6 +303,7 @@ class VoiceAssistant(QObject):
         else:
             self.reply(answer)
         self.answered.emit(answer)
+        self.update_activity()
 
     def preview_voice(self):
         if not self.busy:
