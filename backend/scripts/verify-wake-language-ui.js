@@ -31,8 +31,8 @@ try{
  await page.click('.wake-trigger');await page.waitForSelector('[name=wake-speech-language]');assert.equal(await page.$eval('[name=wake-speech-language]',el=>el.value),'ar-SA','Arabic recognition defaults independently of the English interface');
  await page.click('.wake-dialog .studio-primary');await ready();assert.equal(await page.evaluate(()=>globalThis.__recognizers.at(-1).lang),'ar-SA');
  await say('كلام عادي ما فيه نداء');assert.equal(chats.length,0);await page.waitForFunction(()=>document.querySelector('.wake-detected')?.textContent.includes('كلام عادي'));
- await say('ياجارفس افتح التقويم');await page.waitForSelector('#studio-panel-calendar');await ready();assert.equal(chats.length,0);
+ await say('يالوكين افتح التقويم');await page.waitForSelector('#studio-panel-calendar');await ready();assert.equal(chats.length,0);
  await page.click('.wake-dialog .studio-primary');await page.select('[name=wake-speech-language]','en-US');await page.click('.wake-dialog .studio-primary');await ready();assert.equal(await page.evaluate(()=>globalThis.__recognizers.at(-1).lang),'en-US');
  await page.reload({waitUntil:'networkidle2'});assert.equal(await page.evaluate(()=>globalThis.__recognizers.length),0);await page.click('.wake-trigger');await page.waitForSelector('[name=wake-speech-language]');assert.equal(await page.$eval('[name=wake-speech-language]',el=>el.value),'en-US');
- assert.deepEqual(errors,[]);console.log('PASS: independent Arabic listening on English UI, transcript diagnostics without chat upload, joined Jarvis wake, switching and persisting listening language, no microphone autostart. Speech is simulated.');
+ assert.deepEqual(errors,[]);console.log('PASS: independent Arabic listening on English UI, transcript diagnostics without chat upload, joined Locken wake, switching and persisting listening language, no microphone autostart. Speech is simulated.');
 }finally{await browser.close();}

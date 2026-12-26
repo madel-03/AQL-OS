@@ -1,3 +1,4 @@
+import { ProcessingBadge } from '../../components/Privacy';
 import { readLifeData } from '../life/life-data';
 import { useState, useEffect } from 'react';
 import AgentConfirmation from '../../components/AgentConfirmation';
@@ -7,7 +8,7 @@ import { fieldStyle } from '../../lib/form-styles';
 import { useLang } from '../../lib/lang';
 import { claimMicrophone } from '../voice/microphone-owner';
 import { riskOf } from '../commitments/commitment';
-import { voiceState, jarvisStop, jarvisSpeak } from '../voice/playback';
+import { voiceState, lockenStop, lockenSpeak } from '../voice/playback';
 import { Gauge, GlobeSVG, VitalRadar } from './Charts';
 
 let lastGreetAt = 0;
@@ -53,7 +54,7 @@ export default function MindChamber({ commitments }) {
   const remaining = Math.max(168 - totalHours, 0);
   const risk = riskOf(totalHours);
   const riskPct = risk.label === 'Critical' ? 95 : risk.label === 'High' ? 70 : risk.label === 'Medium' ? 45 : 15;
-  /* تحية جارفس عند الدخول */
+  /* تحية لوكين عند الدخول */
   useEffect(() => {
     const h = new Date().getHours();
     const part = h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening';
@@ -85,7 +86,7 @@ export default function MindChamber({ commitments }) {
       if (Date.now() - lastGreetAt < 30000) return;
       lastGreetAt = Date.now();
       done = true;
-      jarvisSpeak(line, 'en', undefined, localStorage.getItem('aql-voice') || 'en-GB-RyanNeural');
+      lockenSpeak(line, 'en', undefined, localStorage.getItem('locken-voice') || 'en-GB-RyanNeural');
     };
     const timer = setTimeout(speakNow, 1200);
     window.addEventListener('pointerdown', speakNow, { once: true });
@@ -127,7 +128,7 @@ export default function MindChamber({ commitments }) {
   })();
   const fullThought = customThought || insight;
 
-  const CALM = 'rgba(0,229,255,0.5)'; const WARN = '#ffb020'; const DANGER = '#ff4d4d';
+  const CALM = 'color-mix(in srgb, var(--lk-brass) 50%, transparent)'; const WARN = 'var(--lk-brass)'; const DANGER = 'var(--lk-brass)';
   const domainStatus = (id) => {
     if (!life) return { color: CALM, w: 1, hot: false };
     if (id === 'time') { if (risk.label === 'Critical' || risk.label === 'High' || totalHours > 168) return { color: totalHours > 168 ? WARN : DANGER, w: 2, hot: true }; if (risk.label === 'Medium') return { color: WARN, w: 1.5, hot: true }; return { color: CALM, w: 1, hot: false }; }
@@ -183,7 +184,7 @@ export default function MindChamber({ commitments }) {
       default: return w ? `Mood ${w.mood}/10, energy ${w.energy}/10, sleep ${w.sleep_hours}h, sir. ${(w.sleep_hours || 0) < 7 ? 'I recommend a strict sleep protocol tonight.' : 'The body holds firm.'}` : 'No wellness data yet, sir.';
     }
   };
-  const focusDomain = (d) => { setActiveDomain(d.id); const line = domainThought(d.id); setFullThought(line); jarvisSpeak(line, lang); };
+  const focusDomain = (d) => { setActiveDomain(d.id); const line = domainThought(d.id); setFullThought(line); lockenSpeak(line, lang); };
   const sendCommand = async (text) => {
     const cmd = (text || '').trim();
     if (!cmd || busy) return;
@@ -197,15 +198,15 @@ export default function MindChamber({ commitments }) {
       setActions(json.actions || []);
       setLastEngine(json.engine || 'rules');
       setFullThought(reply);
-      jarvisSpeak(reply, lang);
+      lockenSpeak(reply, lang);
     } catch { setFullThought(lang === 'ar' ? 'حدث خلل لحظي يا سيدي.' : 'A momentary glitch, sir.'); }
     setBusy(false);
   };
   const startListening = () => {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) return;
-    jarvisStop();
-    window.dispatchEvent(new Event('aql-mic-claim'));
+    lockenStop();
+    window.dispatchEvent(new Event('locken-mic-claim'));
     const rec = new SR();
     const releaseMic = claimMicrophone(() => { rec.onend = null; try { rec.abort(); } catch { /* already ended */ } setListening(false); voiceState('idle'); });
     rec.lang = lang === 'ar' ? 'ar-SA' : 'en-US';
@@ -217,18 +218,13 @@ export default function MindChamber({ commitments }) {
     setListening(true);
     try { rec.start(); } catch { setListening(false); }
   };
-  const engineMeta = lastEngine === 'gemini' || lastEngine === 'cerebras'
-    ? { color: '#c4b5fd', label: lang === 'ar' ? 'تفكير عميق' : 'DEEP THINK' }
-    : lastEngine === 'groq'
-      ? { color: '#4dd8ff', label: lang === 'ar' ? 'تحليل سريع' : 'FAST ANALYSIS' }
-      : { color: '#7d9bb8', label: lang === 'ar' ? 'استجابة فورية' : 'INSTANT' };
+  const cloud = ['gemini', 'cerebras', 'groq'].includes(lastEngine);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.2rem' }}>
       <div className="hud-grid4">
-        {/* LIFE SCAN: كرة + أعصاب متصلة */}
         <div className="glass-panel hud-panel hud-box">
-          <div className="holo-label">◈ {lang === 'ar' ? 'مسح الحياة' : 'LIFE SCAN'}</div>
+          <div className="holo-label">{lang === 'ar' ? 'مجالات حياتك' : 'Life areas'}</div>
           <div className={busy ? 'core-thinking' : ''} style={{ position: 'relative', width: '100%', maxWidth: 320, aspectRatio: '1 / 1', margin: '0 auto' }}>
             <svg className="neural-links" viewBox="0 0 100 100" preserveAspectRatio="none">
               {domains.map((d) => {
@@ -255,9 +251,8 @@ export default function MindChamber({ commitments }) {
             })}
           </div>
         </div>
-        {/* VITAL RADAR: بيانات حقيقية */}
         <div className="glass-panel hud-panel hud-box">
-          <div className="holo-label">◈ {lang === 'ar' ? 'الرادار الحيوي' : 'VITAL RADAR'}</div>
+          <div className="holo-label">{lang === 'ar' ? 'توازن يومك' : 'Daily balance'}</div>
           <VitalRadar riskPct={riskPct} riskColor={risk.color} loads={domainLoads} />
           <div className="mono" style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.62rem', color: 'var(--muted)' }}>
             <span>AZ 217.4°</span>
@@ -267,7 +262,7 @@ export default function MindChamber({ commitments }) {
         </div>
         {/* ENERGY */}
         <div className="glass-panel hud-panel hud-box">
-          <div className="holo-label">◈ {lang === 'ar' ? 'الطاقة' : 'ENERGY'}</div>
+          <div className="holo-label">{lang === 'ar' ? 'الطاقة' : 'Energy'}</div>
           <div style={{ display: 'flex', justifyContent: 'center', gap: '1.4rem', paddingTop: '0.6rem' }}>
             {[
               { l: 'TIME', v: Math.min(totalHours / 168, 1) },
@@ -278,7 +273,7 @@ export default function MindChamber({ commitments }) {
               <div key={b.l} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}>
                 <div className="energy-bar" style={{ display: 'flex', flexDirection: 'column-reverse', gap: 3, height: 110 }}>
                   {Array.from({ length: 12 }, (_, i) => (
-                    <span key={i} style={{ width: 12, height: 6, background: (i / 12) <= b.v ? 'linear-gradient(90deg,#2979ff,#00e5ff)' : 'rgba(0,229,255,0.08)', boxShadow: (i / 12) <= b.v ? '0 0 8px rgba(0,229,255,0.5)' : 'none' }} />
+                    <span key={i} style={{ width: 12, height: 6, background: (i / 12) <= b.v ? 'linear-gradient(90deg,var(--lk-brass),var(--lk-muted))' : 'color-mix(in srgb, var(--lk-brass) 8%, transparent)', boxShadow: (i / 12) <= b.v ? '0 0 8px color-mix(in srgb, var(--lk-brass) 50%, transparent)' : 'none' }} />
                   ))}
                 </div>
                 <span className="mono" style={{ fontSize: '0.6rem', color: 'var(--muted)' }}>{b.l}</span>
@@ -289,9 +284,9 @@ export default function MindChamber({ commitments }) {
         </div>
         {/* CORE */}
         <div className="glass-panel hud-panel hud-box">
-          <div className="holo-label">◈ {lang === 'ar' ? 'النواة' : 'CORE'}</div>
+          <div className="holo-label">{lang === 'ar' ? 'النواة' : 'Overview'}</div>
           <div style={{ display: 'flex', justifyContent: 'center', gap: '1.2rem', flexWrap: 'wrap' }}>
-            <Gauge value={Math.round(totalHours)} max={168} label={lang === 'ar' ? 'ساعات' : 'Hours'} color="#00e5ff" suffix={hs} />
+            <Gauge value={Math.round(totalHours)} max={168} label={lang === 'ar' ? 'ساعات' : 'Hours'} color="var(--lk-muted)" suffix={hs} />
             <Gauge value={riskPct} max={100} label={lang === 'ar' ? 'الخطر' : 'Risk'} color={risk.color} suffix="%" />
           </div>
           <div className="sys-line brain-core" style={{ color: risk.color }}>
@@ -300,18 +295,18 @@ export default function MindChamber({ commitments }) {
           </div>
         </div>
       </div>
-      {/* ذاكرة عَقْل المرئية */}
+      {/* ذاكرة لوكين المرئية */}
       {logs.length > 0 && (
         <div className="hud-corners" style={{ padding: '0.8rem 1.1rem', display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
-          <span className="stream-head mono">{lang === 'ar' ? 'ذاكرة عَقْل' : 'AQL MEMORY'}</span>
+          <span className="stream-head mono">{lang === 'ar' ? 'ذاكرة لوكين' : 'Locken MEMORY'}</span>
           {logs.slice(0, 3).map((log, i) => {
             const prev = logs[i + 1];
             const li = RISK_ORDER.indexOf(log.burnout_risk);
             const pi = prev ? RISK_ORDER.indexOf(prev.burnout_risk) : li;
             const arrow = li > pi ? '▲' : li < pi ? '▼' : '•';
-            const col = log.burnout_risk === 'Critical' || log.burnout_risk === 'High' ? '#ff4d4d' : log.burnout_risk === 'Medium' ? '#ffb020' : '#00e676';
+            const col = log.burnout_risk === 'Critical' || log.burnout_risk === 'High' ? 'var(--lk-brass)' : log.burnout_risk === 'Medium' ? 'var(--lk-brass)' : 'var(--lk-brass)';
             return (
-              <span key={log.id} className="mono" style={{ fontSize: '0.62rem', padding: '4px 10px', border: `1px solid ${col}55`, color: col, borderRadius: 999 }}>
+              <span key={log.id} className="mono" style={{ fontSize: '0.62rem', padding: '4px 10px', border: `1px solid var(--lk-line)`, color: col, borderRadius: 999 }}>
                 {new Date(log.created_at).toLocaleDateString(lang === 'ar' ? 'ar-SA' : 'en')} · {log.burnout_risk} {arrow}
               </span>
             );
@@ -322,7 +317,7 @@ export default function MindChamber({ commitments }) {
       <div className="hud-corners" style={{ padding: '1.1rem 1.3rem', minHeight: 96 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div className="stream-head mono">{lang === 'ar' ? 'تيار الوعي' : 'CONSCIOUSNESS STREAM'}</div>
-          {lastEngine && <span className="mono" style={{ fontSize: '0.6rem', color: engineMeta.color }}>◉ {engineMeta.label}</span>}
+          {cloud && <ProcessingBadge en={lang === 'en'} />}
         </div>
         <p className="consciousness-text" style={{ margin: '0.45rem 0 0', color: 'var(--text)', lineHeight: 1.9, fontSize: '1.02rem' }}><TypedThought key={fullThought} text={fullThought} /></p>
         {busy && <div className="think-wave">{Array.from({ length: 24 }).map((_, i) => <span key={i} style={{ animationDelay: `${i * 0.05}s` }} />)}</div>}
@@ -335,17 +330,17 @@ export default function MindChamber({ commitments }) {
                   if (!response.ok && response.status !== 410) throw new Error('Confirmation unavailable');
                   return response.json();
                 }} />
-                : <span key={i} className="mono" style={{ fontSize: '0.72rem', padding: '4px 10px', borderRadius: 999, border: '1px solid rgba(0,229,255,0.35)', background: 'rgba(0,229,255,0.07)', color: '#9fe8ff' }}>⚙️ {a.result}</span>
+                : <span key={i} className="mono" style={{ fontSize: '0.72rem', padding: '4px 10px', borderRadius: 999, border: '1px solid color-mix(in srgb, var(--lk-brass) 35%, transparent)', background: 'color-mix(in srgb, var(--lk-brass) 7%, transparent)', color: 'var(--lk-ink)' }}>⚙️ {a.result}</span>
             ))}
           </div>
         )}
       </div>
       <form onSubmit={(e) => { e.preventDefault(); sendCommand(command); setCommand(''); }} style={{ display: 'flex', gap: 8 }}>
-        <input value={command} onChange={(e) => setCommand(e.target.value)} placeholder={lang === 'ar' ? 'خاطب عقلك... «وازن أسبوعي»، «سجل مصروف 50»' : 'Address your mind... "balance my week"'} style={{ ...fieldStyle, flex: 1, fontSize: '1.05rem' }} />
-        <button type="button" onClick={startListening} disabled={busy || listening} style={{ padding: '12px 16px', background: listening ? 'rgba(255,77,77,0.15)' : 'rgba(0,229,255,0.08)', border: `1px solid ${listening ? 'rgba(255,77,77,0.5)' : 'rgba(0,229,255,0.35)'}`, color: listening ? '#ff8f8f' : '#7dd3fc', borderRadius: 10, cursor: 'pointer', fontSize: '1.1rem' }}>
+        <input value={command} onChange={(e) => setCommand(e.target.value)} placeholder={lang === 'ar' ? 'خاطب لوكينك... «وازن أسبوعي»، «سجل مصروف 50»' : 'Address your mind... "balance my week"'} style={{ ...fieldStyle, flex: 1, fontSize: '1.05rem' }} />
+        <button type="button" onClick={startListening} disabled={busy || listening} style={{ padding: '12px 16px', background: listening ? 'color-mix(in srgb, var(--lk-brass) 15%, transparent)' : 'color-mix(in srgb, var(--lk-brass) 8%, transparent)', border: `1px solid ${listening ? 'color-mix(in srgb, var(--lk-brass) 50%, transparent)' : 'color-mix(in srgb, var(--lk-brass) 35%, transparent)'}`, color: listening ? 'var(--lk-brass)' : 'var(--lk-muted)', borderRadius: 10, cursor: 'pointer', fontSize: '1.1rem' }}>
           {listening ? '🎙️' : '🎤'}
         </button>
-        <button type="submit" disabled={busy || !command.trim()} style={{ padding: '12px 26px', background: 'linear-gradient(90deg,#0077ff,#00e5ff)', color: '#001018', border: 'none', borderRadius: 10, fontWeight: 800, cursor: 'pointer' }}>⚡</button>
+        <button type="submit" disabled={busy || !command.trim()} style={{ padding: '12px 26px', background: 'linear-gradient(90deg,var(--lk-brass),var(--lk-muted))', color: 'var(--lk-surface)', border: 'none', borderRadius: 10, fontWeight: 800, cursor: 'pointer' }}></button>
       </form>
     </div>
   );

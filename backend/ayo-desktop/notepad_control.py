@@ -67,7 +67,7 @@ class NotepadSession(QDialog):
         self.close_button.setText("إيقاف")
         self.status.setText("أفتح مستندًا جديدًا في المفكرة…")
         try:
-            with tempfile.NamedTemporaryFile(prefix="AQL-", suffix=".txt", delete=False) as document:
+            with tempfile.NamedTemporaryFile(prefix="Locken-", suffix=".txt", delete=False) as document:
                 self.document = Path(document.name)
             subprocess.Popen([str(Path(os.environ["SystemRoot"]) / "System32" / "notepad.exe"), str(self.document)])
         except OSError:
@@ -79,7 +79,7 @@ class NotepadSession(QDialog):
 
     def step(self):
         if self.clock.elapsed() >= 12000:
-            self.finish("تعذّر تحديد مستند عقل في المفكرة. خلّ المستند الجديد في المقدمة ثم أعد المحاولة.")
+            self.finish("تعذّر تحديد مستند لوكين في المفكرة. خلّ المستند الجديد في المقدمة ثم أعد المحاولة.")
             return
         window = self.user32.GetForegroundWindow()
         if not self.is_target(window):

@@ -1,3 +1,4 @@
+import { siteOrigin } from './deployment.js';
 import express from 'express';
 import { randomBytes, createHash, timingSafeEqual } from 'node:crypto';
 import { promises as fs } from 'node:fs';
@@ -13,7 +14,7 @@ const hash = value => createHash('sha256').update(value).digest('hex');
 const TEXT = new Set(['.txt', '.md', '.json', '.html', '.css', '.js', '.jsx', '.mjs', '.cjs', '.ts', '.tsx', '.csv', '.svg', '.yml', '.yaml']);
 const BLOCKED = /^(node_modules|dist|build|vendor|coverage|package-lock\.json|yarn\.lock|pnpm-lock\.yaml|desktop\.ini|thumbs\.db)$/i;
 
-export async function createDeviceBridge({ workspace, token = randomBytes(32).toString('hex'), allowRun = false, jobOptions = {}, origins = ['http://localhost:5173', 'http://127.0.0.1:5173', 'http://127.0.0.1:5175', 'https://aql-os-orcin.vercel.app'] }) {
+export async function createDeviceBridge({ workspace, token = randomBytes(32).toString('hex'), allowRun = false, jobOptions = {}, origins = ['http://localhost:5173', 'http://127.0.0.1:5173', 'http://127.0.0.1:5175', siteOrigin] }) {
   const root = await fs.realpath(workspace);
   if (!(await fs.stat(root)).isDirectory()) throw new Error('Workspace must be a directory');
   const app = express(); const plans = new Map(); const history = [];
@@ -70,7 +71,7 @@ export async function createDeviceBridge({ workspace, token = randomBytes(32).to
     next();
   });
   app.use(express.json({ limit: '400kb' }));
-  app.get('/status', (req, res) => res.json({ name: 'AQL Device Bridge', version: 2, workspace: root, capabilities: ['list', 'read', 'write_file', 'make_directory', 'check_javascript', ...(allowRun ? [...PROCESS_TYPES] : [])], history }));
+  app.get('/status', (req, res) => res.json({ name: 'Locken Device Bridge', version: 2, workspace: root, capabilities: ['list', 'read', 'write_file', 'make_directory', 'check_javascript', ...(allowRun ? [...PROCESS_TYPES] : [])], history }));
   app.get('/jobs', (req, res) => res.json({ jobs: jobs.list() }));
   app.post('/stop', async (req, res, next) => { try { res.json(await jobs.stop(req.body.id)); } catch (error) { next(error); } });
   app.post('/list', async (req, res, next) => {
@@ -174,7 +175,7 @@ export async function createDeviceBridge({ workspace, token = randomBytes(32).to
             if ((await snapshot(operation.path)).version !== operation.version) throw fail('File changed during execution');
             // Create exclusively; updates keep a local backup under the private bridge directory.
             if (operation.exists) {
-              const backupFolder = path.join(root, '.aql-backups');
+              const backupFolder = path.join(root, '.locken-backups');
               try { if ((await fs.lstat(backupFolder)).isSymbolicLink()) throw fail('Invalid backup folder'); } catch (error) { if (error.code !== 'ENOENT') throw error; }
               await fs.mkdir(backupFolder, { recursive: true });
               await fs.writeFile(path.join(backupFolder, `${Date.now()}-${randomBytes(6).toString('hex')}.json`), JSON.stringify({ path: operation.path, content: operation.before }), { flag: 'wx' });
@@ -205,7 +206,7 @@ export async function createDeviceBridge({ workspace, token = randomBytes(32).to
           const cwd = await resolve(operation.path, { allowRoot: true });
           // Do not silently consume project-specific npm settings or alternate shrinkwrap inputs.
           for (const name of ['.npmrc', 'npm-shrinkwrap.json']) {
-            try { await fs.lstat(path.join(cwd, name)); throw fail(`Remove or review ${name} manually before running npm through AQL`); } catch (error) { if (error.code !== 'ENOENT') throw error; }
+            try { await fs.lstat(path.join(cwd, name)); throw fail(`Remove or review ${name} manually before running npm through Locken`); } catch (error) { if (error.code !== 'ENOENT') throw error; }
           }
           return npmInvocation(operation.type, cwd, operation.script);
         } })));
@@ -230,7 +231,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       const bridge = await createDeviceBridge({ workspace: option('--workspace'), allowRun: args.includes('--allow-run'), ...(extra.length ? { origins: extra } : {}) });
       const port = 47831;
       const server = bridge.app.listen(port, '127.0.0.1', () => {
-        console.log(`AQL device bridge: http://127.0.0.1:${port}\nWorkspace: ${bridge.workspace}\nProgram execution: ${args.includes('--allow-run') ? 'ENABLED (normal user permissions, not an OS sandbox)' : 'disabled (use --allow-run to enable)'}\nDevice key (paste into AQL, never share):\n${bridge.token}\nStop with Ctrl+C. Key expires when the bridge stops.`);
+        console.log(`Locken device bridge: http://127.0.0.1:${port}\nWorkspace: ${bridge.workspace}\nProgram execution: ${args.includes('--allow-run') ? 'ENABLED (normal user permissions, not an OS sandbox)' : 'disabled (use --allow-run to enable)'}\nDevice key (paste into Locken, never share):\n${bridge.token}\nStop with Ctrl+C. Key expires when the bridge stops.`);
       });
       let closing = false;
       const shutdown = async () => { if (closing) return; closing = true; await bridge.close(); server.close(() => { process.exitCode = 0; }); };

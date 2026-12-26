@@ -20,6 +20,6 @@ test('export endpoint requires auth and returns complete Markdown and Word as at
   const server = app.listen(0, '127.0.0.1'); await new Promise(resolve => server.once('listening', resolve)); t.after(() => server.close());
   const url = `http://127.0.0.1:${server.address().port}/api/lectures/export`; const options = format => ({ method: 'POST', headers: { Authorization: 'Bearer qa', 'Content-Type': 'application/json' }, body: JSON.stringify({ ...sample, format }) });
   assert.equal((await fetch(url, { ...options('md'), headers: { 'Content-Type': 'application/json' } })).status, 401);
-  for (const format of ['md', 'docx']) { const response = await fetch(url, options(format)); assert.equal(response.status, 200); assert.ok(response.headers.get('content-disposition').includes(`aql-lecture.${format}`)); const bytes = Buffer.from(await response.arrayBuffer()); assert.ok(bytes.length > 100); if (format === 'md') assert.ok(bytes.toString().includes('النص المستخرج')); else assert.equal(bytes.subarray(0, 2).toString(), 'PK'); }
+  for (const format of ['md', 'docx']) { const response = await fetch(url, options(format)); assert.equal(response.status, 200); assert.ok(response.headers.get('content-disposition').includes(`locken-lecture.${format}`)); const bytes = Buffer.from(await response.arrayBuffer()); assert.ok(bytes.length > 100); if (format === 'md') assert.ok(bytes.toString().includes('النص المستخرج')); else assert.equal(bytes.subarray(0, 2).toString(), 'PK'); }
   assert.equal((await fetch(url, options('exe'))).status, 400);
 });

@@ -1,12 +1,12 @@
+from locken_theme import T, ASSETS, load_fonts, panel_style
 import hashlib
 import json
-import os
 import re
 import sys
 from urllib.parse import urlencode, urlsplit
 from pathlib import Path
 
-from PySide6.QtCore import QEvent, QLockFile, QSettings, QStandardPaths, QUrl, Qt, QTimer, Signal
+from PySide6.QtCore import QEvent, QLockFile, QStandardPaths, QUrl, Qt, QTimer, Signal
 from PySide6.QtGui import QActionGroup, QCursor, QDesktopServices, QIcon, QKeySequence, QPixmap
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtWebEngineCore import QWebEnginePage, QWebEngineProfile, QWebEngineScript
@@ -17,6 +17,8 @@ from PySide6.QtWidgets import (
 )
 
 
+from bundled_web import install_interface
+from desktop_config import DEPLOYMENT, desktop_settings, existing_profile, setting
 from desktop_commands import notepad_draft
 from control_session import ControlSession
 from local_bridge import LocalBridge
@@ -27,18 +29,18 @@ from screen_crop import crop_frame
 from voice_assistant import VoiceAssistant, encode_frame
 
 
-SITE = QUrl(os.environ.get("AQL_SITE_URL", "https://aql-os-orcin.vercel.app/"))
+SITE = QUrl(setting("SITE_URL", DEPLOYMENT["site"]))
 _site = urlsplit(SITE.toString())
 SITE_ORIGIN = f"{_site.scheme}://{_site.netloc}"
 ANALYSIS_MODES = {
-    HYBRID: ("تلقائي", "الأسئلة والنص المقروء من اللقطة تُرسل إلى Groq أو Cerebras. الأسئلة البصرية ترسل الصورة إلى Gemini."),
-    OFFLINE: ("بدون اتصال", "قراءة النص وتحليله على جهازك."),
-    FULL_LOCAL: ("محلي كامل", "النص والصورة يُحلّلان على جهازك. وصف الصور قد يبطئ الكمبيوتر."),
+    HYBRID: ("تحليل سحابي", "تحليل سحابي · تُرسل الأسئلة ونص اللقطة، وقد تُرسل الصورة في الأسئلة البصرية."),
+    OFFLINE: ("محلي على جهازك · نص", "قراءة النص وتحليله على جهازك."),
+    FULL_LOCAL: ("محلي على جهازك", "النص والصورة يُحلّلان على جهازك. وصف الصور قد يبطئ الكمبيوتر."),
 }
 
-READ_AQL_SESSION = """
+READ_LOCKEN_SESSION = """
 (() => {
-    if (location.origin !== __AQL_ORIGIN__) return "";
+    if (location.origin !== __LOCKEN_ORIGIN__) return "";
     try {
         const keys = Object.keys(localStorage).filter(key => /^sb-[a-z0-9]+-auth-token$/.test(key));
         if (keys.length !== 1) return "";
@@ -52,22 +54,28 @@ READ_AQL_SESSION = """
 
 
 class DesktopWindow(QMainWindow):
+    pair_request = Signal(object)
     bridge_request = Signal(str, object, object)
 
     def __init__(self, icon):
         super().__init__()
-        self.settings = QSettings("AQL", "Desktop")
+        self.settings = desktop_settings()
         self.exiting = False
         self.bridge = None
+        self.pair_request.connect(self.approve_pair)
         self.bridge_request.connect(self.run_bridge_action)
         self.analysis_mode = self.settings.value("analysisMode", HYBRID)
         if self.analysis_mode not in ANALYSIS_MODES:
             self.analysis_mode = HYBRID
-        self.setWindowTitle("عقل | AQL")
+        self.setWindowTitle("لوكين | Locken.")
         self.resize(1180, 800)
-        self.profile = QWebEngineProfile("AQL", self)
+        self.profile = QWebEngineProfile("Locken", self)
+        profile_directory = existing_profile()
+        if profile_directory:
+            self.profile.setPersistentStoragePath(str(profile_directory))
         self.web = QWebEngineView(self)
         self.web.setPage(QWebEnginePage(self.profile, self.web))
+        self.html = install_interface(self.web.page(), SITE_ORIGIN)
         self.install_voice_guidance()
         self.renderer_retries = 0
         self.site_started = False
@@ -86,29 +94,29 @@ class DesktopWindow(QMainWindow):
         self.voice_card.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
         self.voice_card.setWordWrap(True)
         self.voice_card.setStyleSheet(
-            "QLabel { background: #19161c; color: #fff5ec; border: 1px solid #994037;"
-            " border-right: 3px solid #ff7159; padding: 10px 15px; font: 15px 'Segoe UI'; }"
+            "QLabel {{ background: {surface}; color: {ink}; border: 1px solid {line}; "
+            "border-right: 2px solid {brass}; padding: 10px 15px; }}".format(**T)
         )
         self.voice_card_timer = QTimer(self)
         self.voice_card_timer.setSingleShot(True)
         self.voice_card_timer.timeout.connect(self.voice_card.hide)
 
         self.tray = QSystemTrayIcon(icon, self)
-        self.tray.setToolTip("عقل | AQL")
+        self.tray.setToolTip("لوكين | Locken.")
         self.menu = QMenu(self)
         self.menu.setLayoutDirection(Qt.RightToLeft)
         self.island.menu_requested.connect(lambda pos: self.menu.popup(pos))
-        self.menu.addAction("افتح عقل", self.restore)
-        self.menu.addAction("اسأل جارفس", self.show_quick_chat)
+        self.menu.addAction("افتح لوكين", self.restore)
+        self.menu.addAction("اسأل لوكين", self.show_quick_chat)
         self.control = None
         self.menu.addAction("جلسة تحكم", self.open_control)
         self.menu.addAction("التحكم المرئي · المفكرة", self.open_notepad_preview)
-        self.overlay = self.menu.addAction("أظهر كرة عقل على سطح المكتب")
+        self.overlay = self.menu.addAction("أظهر الكرة العائمة على سطح المكتب")
         self.overlay.setCheckable(True)
-        self.overlay.setChecked(self.settings.value("showIsland", True, type=bool))
+        self.overlay.setChecked(self.settings.value("showOrb", True, type=bool))
         self.overlay.toggled.connect(self.set_overlay)
         self.voice = VoiceAssistant(self)
-        self.voice_toggle = self.menu.addAction("استمع لنداء يا جارفس")
+        self.voice_toggle = self.menu.addAction("استمع لنداء يا لوكين")
         self.voice_toggle.setCheckable(True)
         self.voice_toggle.toggled.connect(self.toggle_microphone)
         self.mic_button.clicked.connect(
@@ -124,17 +132,18 @@ class DesktopWindow(QMainWindow):
         self.build_quick_chat()
         self.build_analysis_menu(self.menu.addMenu("وضع تحليل اللقطات"))
         self.last_reply = ""
-        self.reply_action = self.menu.addAction("آخر رد من جارفس", self.open_last_reply)
+        self.reply_action = self.menu.addAction("آخر رد من لوكين", self.open_last_reply)
         self.reply_action.setEnabled(False)
-        self.menu.addAction("جرّب صوت جارفس", self.voice.preview_voice)
+        self.menu.addAction("جرّب صوت لوكين", self.voice.preview_voice)
         self.menu.addSeparator()
         local = self.menu.addMenu("ربط الموقع محليًا")
         local.addAction("انسخ مفتاح الربط", self.copy_bridge_key)
         local.addAction("ألغِ الربط المحلي", self.revoke_bridge)
-        self.menu.addAction("خروج من عقل", self.quit)
+        self.menu.addAction("خروج من لوكين", self.quit)
         self.tray.setContextMenu(self.menu)
         self.tray.activated.connect(self.on_tray)
         self.tray.show()
+        self.ensure_bridge()
         self.idle_timer = QTimer(self)
         self.idle_timer.setSingleShot(True)
         self.idle_timer.timeout.connect(self.freeze_idle_website)
@@ -144,7 +153,7 @@ class DesktopWindow(QMainWindow):
             self.restore()
             return
         self.update_island()
-        self.show_voice_status("اضغط على الكرة للسؤال وتشغيل المايك. اسحبها لتغيير مكانها.")
+        self.show_voice_status("اضغط على الكرة العائمة للسؤال وتشغيل المايك. اسحبها لتغيير مكانها.")
 
     def orb_moved(self, point):
         self.settings.setValue("orbPosition", point)
@@ -188,25 +197,50 @@ class DesktopWindow(QMainWindow):
         self.control.start()
 
     def copy_bridge_key(self):
-        prompt = ("يسمح المفتاح لموقع عقل على هذا الكمبيوتر بفتح المجلدات المحددة وطلب لقطة شاشة. "
-                  "الصق المفتاح في خدمات الجهاز داخل موقع عقل. تقدر تلغي الربط من هذه القائمة.")
+        prompt = ("يسمح المفتاح لموقع لوكين على هذا الكمبيوتر بفتح المجلدات المحددة وطلب لقطة شاشة. "
+                  "الصق المفتاح في خدمات الجهاز داخل موقع لوكين. تقدر تلغي الربط من هذه القائمة.")
         if QMessageBox.question(self, "ربط الموقع محليًا", prompt) != QMessageBox.Yes:
             return
+        self.ensure_bridge()
+        if self.bridge:
+            QApplication.clipboard().setText(self.bridge.new_key())
+            self.show_voice_status("تم نسخ مفتاح الربط المحلي.")
+
+    def approve_pair(self, result):
+        if self.exiting or result.done() or self.bridge is None:
+            return
+        prompt = QMessageBox(QMessageBox.Question, "لوكين · طلب ربط",
+            f"هل بدأت الربط من {SITE_ORIGIN}؟\nيسمح للموقع بفتح المجلدات المحددة وطلب لقطة شاشة. يُلغى المفتاح السابق عند الموافقة.",
+            QMessageBox.Yes | QMessageBox.No)
+        prompt.setDefaultButton(QMessageBox.No)
+        prompt.setWindowFlag(Qt.WindowStaysOnTopHint)
+        prompt.setTextFormat(Qt.PlainText)
+        self.pair_dialog = prompt
+        timer = QTimer(prompt)
+        timer.setSingleShot(True)
+        timer.timeout.connect(prompt.reject)
+        timer.start(28000)
+        approved = prompt.exec() == QMessageBox.Yes
+        self.pair_dialog = None
+        if result.set_running_or_notify_cancel():
+            result.set_result(self.bridge.new_key() if approved and not self.exiting else None)
+
+    def ensure_bridge(self):
         if self.bridge is None:
             try:
-                port = int(os.environ.get("AQL_LOCAL_BRIDGE_PORT", "8765"))
+                port = int(setting("LOCAL_BRIDGE_PORT", "8765"))
                 if not 1 <= port <= 65535:
                     raise ValueError("Invalid port")
-                self.bridge = LocalBridge(port, SITE_ORIGIN, self.bridge_request.emit)
+                self.bridge = LocalBridge(port, SITE_ORIGIN, self.bridge_request.emit, self.pair_request.emit)
                 self.bridge.start()
             except (ValueError, OSError):
                 self.bridge = None
                 self.show_voice_status("تعذّر تشغيل الربط المحلي. تحقق من المنفذ.")
                 return
-        QApplication.clipboard().setText(self.bridge.new_key())
-        self.show_voice_status("تم نسخ مفتاح الربط المحلي.")
 
     def revoke_bridge(self):
+        if getattr(self, "pair_dialog", None):
+            self.pair_dialog.reject()
         if self.bridge:
             self.bridge.key = ""
         self.show_voice_status("تم إلغاء الربط المحلي.")
@@ -275,6 +309,8 @@ class DesktopWindow(QMainWindow):
         self.quick_mode.setText(title)
         self.quick_mode.setToolTip(detail)
         self.quick_privacy.setText(detail)
+        if not self.quick_disclosure.isHidden():
+            self.show_privacy(True)
 
     def get_cloud_token(self, callback):
         if not self.site_started:
@@ -303,8 +339,8 @@ class DesktopWindow(QMainWindow):
             if not self.isVisible() or self.isMinimized():
                 self.idle_timer.start(10000)
 
-        # Isolated JS world. The token is passed only to the authenticated AQL API.
-        page.runJavaScript(READ_AQL_SESSION.replace('__AQL_ORIGIN__', json.dumps(SITE_ORIGIN)), 1, received)
+        # Isolated JS world. The token is passed only to the authenticated Locken API.
+        page.runJavaScript(READ_LOCKEN_SESSION.replace('__LOCKEN_ORIGIN__', json.dumps(SITE_ORIGIN)), 1, received)
 
     def build_quick_chat(self):
         self.quick_frame = None
@@ -315,29 +351,19 @@ class DesktopWindow(QMainWindow):
         self.quick_product_waiting = False
         self.quick_product_query = ''
         self.quick_chat = QDialog(None, Qt.Tool | Qt.WindowStaysOnTopHint | Qt.FramelessWindowHint)
-        self.quick_chat.setWindowTitle("اسأل جارفس")
+        self.quick_chat.setWindowTitle("اسأل لوكين")
         self.quick_chat.setFixedWidth(396)
         self.quick_chat.setLayoutDirection(Qt.RightToLeft)
-        self.quick_chat.setStyleSheet(
-            "QDialog { background: #161419; border: 1px solid #69403c; }"
-            "QWidget { font: 14px 'Segoe UI'; color: #fff4ef; }"
-            "QLabel { color: #cbc1c0; font-size: 13px; }"
-            "QLineEdit, QTextEdit { background: #211e25; border: 1px solid #49414a;"
-            " border-radius: 9px; padding: 10px; selection-background-color: #85382b; }"
-            "QLineEdit:focus { border-color: #ff8b6d; }"
-            "QPushButton { background: #312a32; padding: 7px 10px; border-radius: 7px; }"
-            "QPushButton:hover { background: #503638; } QPushButton:disabled { color: #ada2aa; }"
-            "QPushButton#send { background: #ff8669; color: #20100c; font-weight: bold; }"
-            "QPushButton#send:disabled { background: #754335; color: #ffe3d8; }"
-            "QPushButton#mic { background: #452725; color: #ffb5a3; }"
-            "QPushButton#close { background: transparent; font-size: 20px; padding: 0 6px; }"
-        )
+        self.quick_chat.setStyleSheet(panel_style())
         layout = QVBoxLayout(self.quick_chat)
         layout.setContentsMargins(16, 14, 16, 16)
         layout.setSpacing(10)
         header = QHBoxLayout()
-        title = QLabel("عقل   /   جارفس")
-        title.setStyleSheet("font: bold 16px 'Segoe UI'; color: #fff4ed;")
+        title = QLabel("لوكين   /   Locken.")
+        emblem = QLabel()
+        emblem.setPixmap(QPixmap(str(ASSETS / "locken-192.png")).scaledToHeight(32, Qt.SmoothTransformation))
+        header.addWidget(emblem)
+        title.setStyleSheet("font-weight: 600; font-size: 18px; color: {ink};".format(**T))
         header.addWidget(title)
         header.addStretch()
         self.quick_mic = QPushButton("شغّل المايك")
@@ -352,11 +378,11 @@ class DesktopWindow(QMainWindow):
         close.clicked.connect(self.quick_chat.reject)
         header.addWidget(close)
         layout.addLayout(header)
-        live = QPushButton("جلسة تحكم  ·  اختر نافذة ووجّه عقل")
+        live = QPushButton("جلسة تحكم  ·  اختر نافذة ووجّه لوكين")
         live.setAutoDefault(False)
         live.clicked.connect(self.open_control)
         layout.addWidget(live)
-        self.quick_listening = QLabel("شغّل المايك ثم قل «يا جارفس» أو اكتب طلبك.")
+        self.quick_listening = QLabel("شغّل المايك ثم قل «يا لوكين» أو اكتب طلبك.")
         self.quick_listening.setTextFormat(Qt.PlainText)
         self.quick_listening.setWordWrap(True)
         layout.addWidget(self.quick_listening)
@@ -374,6 +400,15 @@ class DesktopWindow(QMainWindow):
         self.quick_privacy = QLabel(ANALYSIS_MODES[self.analysis_mode][1])
         self.quick_privacy.setWordWrap(True)
         layout.addWidget(self.quick_privacy)
+        privacy = QPushButton("تفاصيل الخصوصية")
+        privacy.setAutoDefault(False)
+        privacy.setCheckable(True)
+        self.quick_disclosure = QLabel()
+        self.quick_disclosure.setWordWrap(True)
+        self.quick_disclosure.hide()
+        privacy.toggled.connect(self.show_privacy)
+        layout.addWidget(privacy)
+        layout.addWidget(self.quick_disclosure)
         self.quick_status = QLabel()
         self.quick_status.setWordWrap(True)
         self.quick_status.setTextFormat(Qt.PlainText)
@@ -421,7 +456,7 @@ class DesktopWindow(QMainWindow):
         product.setAutoDefault(False)
         product.clicked.connect(self.open_product_search)
         footer.addWidget(product)
-        main = QPushButton("افتح عقل")
+        main = QPushButton("افتح لوكين")
         main.setAutoDefault(False)
         main.clicked.connect(self.restore)
         footer.addWidget(main)
@@ -449,7 +484,7 @@ class DesktopWindow(QMainWindow):
             self.send_quick_request(product=True)
             return
         if not query:
-            self.quick_status.setText("اكتب اسم المنتج أو موديله أولًا. إذا عندك صورة، اسأل جارفس عن الاسم.")
+            self.quick_status.setText("اكتب اسم المنتج أو موديله أولًا. إذا عندك صورة، اسأل لوكين عن الاسم.")
             return
         self.open_store_results(query)
 
@@ -459,6 +494,13 @@ class DesktopWindow(QMainWindow):
         url = "https://www.google.com/search?" + urlencode({"tbm": "shop", "q": query})
         if not QDesktopServices.openUrl(QUrl(url)):
             self.quick_status.setText("تعذّر فتح المتصفح.")
+
+    def show_privacy(self, visible):
+        self.quick_disclosure.setText(
+            "تُرسل الأسئلة ونص اللقطة إلى Groq أو Cerebras، والصورة إلى Gemini للأسئلة البصرية."
+            if self.analysis_mode == HYBRID else "يستخدم التحليل المحلي Ollama وQwen. تفتح الروابط في المتصفح.")
+        self.quick_disclosure.setVisible(visible)
+        self.quick_chat.adjustSize()
 
     def open_analysis_menu(self):
         menu = QMenu(self.quick_chat)
@@ -532,7 +574,7 @@ class DesktopWindow(QMainWindow):
             size = screen.size()
             label = f"الشاشة {index} · {screen.name()} · {size.width()} × {size.height()}"
             if screen is self.quick_chat.screen():
-                label += " (شاشة جارفس)"
+                label += " (شاشة لوكين)"
             choices[menu.addAction(label)] = screen
         position = self.quick_capture_button.mapToGlobal(self.quick_capture_button.rect().bottomLeft())
         selected = menu.exec(position)
@@ -575,7 +617,7 @@ class DesktopWindow(QMainWindow):
         if self.quick_waiting or (not text and self.quick_frame is None):
             return
         if self.voice.busy:
-            self.quick_status.setText("جارفس يرد على طلب آخر. أرسل بعد ما يخلص.")
+            self.quick_status.setText("لوكين يرد على طلب آخر. أرسل بعد ما يخلص.")
             return
         if not product and self.quick_frame is None and self.offer_notepad_request(text):
             self.quick_input.clear()
@@ -661,7 +703,7 @@ class DesktopWindow(QMainWindow):
 
     def install_voice_guidance(self):
         script = QWebEngineScript()
-        script.setName("AQL desktop microphone guidance")
+        script.setName("Locken desktop microphone guidance")
         script.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)
         script.setWorldId(QWebEngineScript.ScriptWorldId.ApplicationWorld)
         script.setRunsOnSubFrames(False)
@@ -673,14 +715,14 @@ class DesktopWindow(QMainWindow):
                     if (!button) return;
                     event.preventDefault();
                     event.stopImmediatePropagation();
-                    let notice = button.parentElement.querySelector('[data-aql-desktop-mic]');
+                    let notice = button.parentElement.querySelector('[data-locken-desktop-mic]');
                     if (!notice) {
                         notice = document.createElement('p');
-                        notice.dataset.aqlDesktopMic = 'true';
+                        notice.dataset.lockenDesktopMic = 'true';
                         notice.setAttribute('role', 'status');
                         button.after(notice);
                     }
-                    notice.textContent = 'استخدم زر «شغّل المايك» أعلى نافذة عقل، ثم قل «يا جارفس».';
+                    notice.textContent = 'استخدم زر «شغّل المايك» أعلى نافذة لوكين، ثم قل «يا لوكين».';
                 }, true);
             }
         """.replace("__ORIGIN__", json.dumps(SITE_ORIGIN)))
@@ -688,13 +730,8 @@ class DesktopWindow(QMainWindow):
 
     def build_web_shell(self):
         shell = QWidget(self)
-        shell.setStyleSheet(
-            "QWidget { background: #151522; color: #f1edf9; font: 14px 'Segoe UI'; }"
-            " QPushButton { background: #28243b; border: 1px solid #51476c; border-radius: 8px;"
-            " padding: 6px 12px; } QPushButton:hover { background: #393152; }"
-            " QProgressBar { background: #252339; border: 0; border-radius: 3px; }"
-            " QProgressBar::chunk { background: #a8ebd8; border-radius: 3px; }"
-        )
+        shell.setObjectName("shell")
+        shell.setStyleSheet(panel_style() + " QWidget#shell {{ background: {background}; }}".format(**T))
         layout = QVBoxLayout(shell)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
@@ -730,10 +767,10 @@ class DesktopWindow(QMainWindow):
         self.web_status.setWordWrap(True)
         self.web_status.setMaximumWidth(420)
         center.addWidget(self.web_status)
-        self.retry_button = QPushButton("أعد تحميل الموقع")
+        self.retry_button = QPushButton("أعد تحميل لوكين")
         self.retry_button.clicked.connect(self.retry_site)
         center.addWidget(self.retry_button)
-        browser = QPushButton("افتح في المتصفح")
+        browser = QPushButton("افتح الموقع العام")
         browser.clicked.connect(lambda: QDesktopServices.openUrl(SITE))
         center.addWidget(browser)
         self.pages.addWidget(waiting)
@@ -744,25 +781,34 @@ class DesktopWindow(QMainWindow):
         self.load_timer.setSingleShot(True)
         self.load_timer.timeout.connect(self.website_timed_out)
         self.web.loadFinished.connect(self.website_loaded)
+        self.web.page().navigationRequested.connect(self.route_navigation)
         self.web.renderProcessTerminated.connect(self.renderer_terminated)
+
+    def route_navigation(self, request):
+        if not request.isMainFrame():
+            return
+        url = request.url()
+        if url.scheme() in ('https', 'http') and url.matches(SITE, QUrl.RemoveFragment | QUrl.RemoveQuery):
+            request.reject()
+            QTimer.singleShot(0, self.retry_site)
 
     def retry_site(self):
         self.renderer_retries = 0
         self.load_site()
 
     def renderer_terminated(self, _status, _exit_code):
-        self.website_problem("توقفت صفحة عقل عن العرض.")
+        self.website_problem("توقفت صفحة لوكين عن العرض.")
         if self.renderer_retries == 0:
             self.renderer_retries += 1
             QTimer.singleShot(0, self.load_site)
 
     def load_site(self):
         self.site_started = True
-        self.web_status.setText("يفتح موقع عقل…")
+        self.web_status.setText("يفتح موقع لوكين…")
         self.pages.setCurrentIndex(1)
         self.retry_button.setEnabled(False)
         self.load_timer.start(25000)
-        self.web.load(SITE)
+        self.web.setHtml(self.html, SITE)
 
     def website_loaded(self, ok):
         self.load_timer.stop()
@@ -770,10 +816,10 @@ class DesktopWindow(QMainWindow):
         if ok:
             self.pages.setCurrentIndex(0)
         else:
-            self.website_problem("تعذر تحميل موقع عقل. تأكد من اتصال الإنترنت وحاول مرة ثانية.")
+            self.website_problem("تعذر تحميل موقع لوكين. تأكد من اتصال الإنترنت وحاول مرة ثانية.")
 
     def website_timed_out(self):
-        self.website_problem("تحميل موقع عقل أخذ وقتًا أطول من المعتاد.")
+        self.website_problem("تحميل موقع لوكين أخذ وقتًا أطول من المعتاد.")
 
     def website_problem(self, text):
         self.load_timer.stop()
@@ -799,7 +845,7 @@ class DesktopWindow(QMainWindow):
     def open_last_reply(self):
         dialog = QDialog(self)
         dialog.setWindowFlag(Qt.WindowStaysOnTopHint)
-        dialog.setWindowTitle("آخر رد من جارفس")
+        dialog.setWindowTitle("آخر رد من لوكين")
         dialog.resize(520, 300)
         layout = QVBoxLayout(dialog)
         reply = QTextEdit(dialog)
@@ -829,7 +875,7 @@ class DesktopWindow(QMainWindow):
         area = screen.availableGeometry()
         width = min(360, area.width() - 32)
         message = text if len(text) <= 480 else text[:477] + "…"
-        self.voice_card.setText("جارفس  ·  " + message)
+        self.voice_card.setText("لوكين  ·  " + message)
         self.voice_card.setFixedWidth(width)
         self.voice_card.setFixedHeight(max(44, self.voice_card.heightForWidth(width)))
         if self.island.isVisible():
@@ -844,7 +890,7 @@ class DesktopWindow(QMainWindow):
             self.restore()
 
     def set_overlay(self, enabled):
-        self.settings.setValue("showIsland", enabled)
+        self.settings.setValue("showOrb", enabled)
         if not enabled and not self.tray.isSystemTrayAvailable():
             self.restore()
         self.update_island()
@@ -912,14 +958,16 @@ class DesktopWindow(QMainWindow):
 
 def main():
     app = QApplication(sys.argv)
-    app.setApplicationName("AQL")
-    app.setApplicationDisplayName("عقل | AQL")
+    load_fonts(app)
+    app.setStyleSheet(panel_style())
+    app.setApplicationName("Locken")
+    app.setApplicationDisplayName("لوكين | Locken.")
     app.setQuitOnLastWindowClosed(False)
-    icon = QIcon(str(Path(__file__).resolve().parent / "assets" / "aql.ico"))
+    icon = QIcon(str(Path(__file__).resolve().parent / "assets" / "locken.ico"))
     app.setWindowIcon(icon)
     profile_path = Path(QStandardPaths.writableLocation(QStandardPaths.AppLocalDataLocation))
     profile_path.mkdir(parents=True, exist_ok=True)
-    instance = "AQL.Desktop." + hashlib.sha256(str(profile_path).encode()).hexdigest()[:20]
+    instance = "Locken.Desktop." + hashlib.sha256(str(profile_path).encode()).hexdigest()[:20]
     lock = QLockFile(str(profile_path / "desktop.lock"))
     lock.setStaleLockTime(0)
     if not lock.tryLock(150):
@@ -928,13 +976,13 @@ def main():
         if client.waitForConnected(1500):
             client.disconnectFromServer()
             return 0
-        QMessageBox.warning(None, "عقل | AQL", "عقل شغّال بالفعل أو نافذته ما زالت تفتح.")
+        QMessageBox.warning(None, "لوكين | Locken.", "لوكين شغّال بالفعل أو نافذته ما زالت تفتح.")
         return 1
 
     server = QLocalServer()
     server.setSocketOptions(QLocalServer.UserAccessOption)
     if not server.listen(instance):
-        QMessageBox.warning(None, "عقل | AQL", "تعذر تجهيز نافذة عقل. جرّب تشغيله مرة ثانية.")
+        QMessageBox.warning(None, "لوكين | Locken.", "تعذر تجهيز نافذة لوكين. جرّب تشغيله مرة ثانية.")
         return 1
 
     window = DesktopWindow(icon)
@@ -947,7 +995,10 @@ def main():
         window.restore()
 
     server.newConnection.connect(reopen)
-    window.launch()
+    if "--window" in sys.argv:
+        window.restore()
+    else:
+        window.launch()
     return app.exec()
 
 

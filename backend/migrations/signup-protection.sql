@@ -1,28 +1,40 @@
 begin;
 
-create schema if not exists aql_auth_private;
-revoke all on schema aql_auth_private from public, anon, authenticated;
-grant usage on schema aql_auth_private to supabase_auth_admin;
+create schema if not exists locken_auth_private;
+revoke all on schema locken_auth_private from public, anon, authenticated;
+grant usage on schema locken_auth_private to supabase_auth_admin;
 
-create table if not exists aql_auth_private.blocked_signup_domains (
+create table if not exists locken_auth_private.blocked_signup_domains (
   domain text primary key check (domain ~ '^[a-z0-9-]+(\.[a-z0-9-]+)+$')
 );
-revoke all on aql_auth_private.blocked_signup_domains from public, anon, authenticated;
-grant select on aql_auth_private.blocked_signup_domains to supabase_auth_admin;
-alter table aql_auth_private.blocked_signup_domains enable row level security;
+revoke all on locken_auth_private.blocked_signup_domains from public, anon, authenticated;
+grant select on locken_auth_private.blocked_signup_domains to supabase_auth_admin;
+alter table locken_auth_private.blocked_signup_domains enable row level security;
 
-drop policy if exists auth_admin_read_blocked_signup_domains on aql_auth_private.blocked_signup_domains;
+drop policy if exists auth_admin_read_blocked_signup_domains on locken_auth_private.blocked_signup_domains;
 create policy auth_admin_read_blocked_signup_domains
-  on aql_auth_private.blocked_signup_domains
+  on locken_auth_private.blocked_signup_domains
   for select
   to supabase_auth_admin
   using (true);
 
-insert into aql_auth_private.blocked_signup_domains (domain)
+insert into locken_auth_private.blocked_signup_domains (domain)
 values ('mailinator.com'), ('yopmail.com'), ('guerrillamail.com'), ('temp-mail.org'), ('10minutemail.com')
 on conflict do nothing;
 
-create or replace function public.aql_before_user_created(event jsonb)
+-- A previous hook may still be selected in Auth. Keep it running while
+-- copying custom blocked domains, then select the new hook in the dashboard.
+do $upgrade$
+begin
+  if to_regclass('aql_auth_private.blocked_signup_domains') is not null then
+    insert into locken_auth_private.blocked_signup_domains(domain)
+      select domain from aql_auth_private.blocked_signup_domains
+      on conflict do nothing;
+  end if;
+end;
+$upgrade$;
+
+create or replace function public.locken_before_user_created(event jsonb)
 returns jsonb
 language plpgsql
 stable
@@ -41,10 +53,10 @@ begin
   end if;
 
   if exists (
-    select 1 from aql_auth_private.blocked_signup_domains as blocked
+    select 1 from locken_auth_private.blocked_signup_domains as blocked
     where email_domain = blocked.domain or email_domain like '%.' || blocked.domain
   ) then
-    return jsonb_build_object('error', jsonb_build_object('http_code', 400, 'message', 'AQL_SIGNUP_DISPOSABLE_EMAIL'));
+    return jsonb_build_object('error', jsonb_build_object('http_code', 400, 'message', 'LOCKEN_SIGNUP_DISPOSABLE_EMAIL'));
   end if;
 
   if coalesce(signup_provider, 'email') = 'email' and (
@@ -53,15 +65,15 @@ begin
     or (new_user -> 'user_metadata' ->> 'full_name') ~ '[[:cntrl:]]'
     or regexp_replace(display_name, '[[:space:][:digit:][:punct:]٠-٩۰-۹]', '', 'g') !~ '[[:alpha:]]'
   ) then
-    return jsonb_build_object('error', jsonb_build_object('http_code', 400, 'message', 'AQL_SIGNUP_NAME_INVALID'));
+    return jsonb_build_object('error', jsonb_build_object('http_code', 400, 'message', 'LOCKEN_SIGNUP_NAME_INVALID'));
   end if;
 
   return '{}'::jsonb;
 end;
 $$;
 
-revoke execute on function public.aql_before_user_created(jsonb) from public, anon, authenticated;
+revoke execute on function public.locken_before_user_created(jsonb) from public, anon, authenticated;
 grant usage on schema public to supabase_auth_admin;
-grant execute on function public.aql_before_user_created(jsonb) to supabase_auth_admin;
+grant execute on function public.locken_before_user_created(jsonb) to supabase_auth_admin;
 
 commit;

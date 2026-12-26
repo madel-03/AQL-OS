@@ -80,8 +80,8 @@ export function ScreenRequestDialog() {
       setDraft({ message, request, key: crypto.randomUUID() });
       if (!dialog.current.open) dialog.current.showModal();
     };
-    window.addEventListener('aql-screen-compose', open);
-    return () => window.removeEventListener('aql-screen-compose', open);
+    window.addEventListener('locken-screen-compose', open);
+    return () => window.removeEventListener('locken-screen-compose', open);
   }, []);
   return <dialog ref={dialog} className="task-preview" aria-label={lang === 'en' ? 'Computer screenshot' : 'لقطة من شاشة الكمبيوتر'} onClose={() => setDraft(null)}>
     <button className="studio-text-button" onClick={() => dialog.current.close()}>{lang === 'en' ? 'Close' : 'إغلاق'}</button>
@@ -177,7 +177,7 @@ export default function ScreenRequests({ initialMessage = '', request }) {
   };
   return <section className="device-preview">
     <h4>{en ? 'Computer screenshot' : 'لقطة من شاشة الكمبيوتر'}</h4>
-    <p className="studio-muted">{en ? 'Sign in to the same AQL account on both devices. Keep this panel open on the computer to receive a request.' : 'افتح نفس حساب عقل على الجهازين. خلّ هذي اللوحة مفتوحة على الكمبيوتر لاستقبال الطلب.'}</p>
+    <p className="studio-muted">{en ? 'Sign in to the same Locken account on both devices. Keep this panel open on the computer to receive a request.' : 'افتح نفس حساب لوكين على الجهازين. خلّ هذي اللوحة مفتوحة على الكمبيوتر لاستقبال الطلب.'}</p>
     {supportsCapture && !initialMessage && !outgoing && <button type="button" className="studio-text-button" disabled={busy} onClick={() => {
       if (receiver) { stopSharing(); return; }
       void run(async () => {
@@ -194,7 +194,7 @@ export default function ScreenRequests({ initialMessage = '', request }) {
         setOutgoing(await requestFresh(message.trim()));
       });
     }}>
-      <label>{en ? 'Ask AQL for a screenshot' : 'اطلب من عقل لقطة شاشة'}
+      <label>{en ? 'Ask Locken for a screenshot' : 'اطلب من لوكين لقطة شاشة'}
         <input value={message} onChange={event => setMessage(event.target.value)} maxLength={240} placeholder={en ? 'Take a screenshot of my computer' : 'خذ لقطة من شاشة الكمبيوتر'} required />
       </label>
       <button className="studio-primary" disabled={busy || !message.trim()}>{en ? 'Send request' : 'أرسل الطلب'}</button>

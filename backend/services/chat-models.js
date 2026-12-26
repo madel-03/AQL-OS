@@ -23,7 +23,7 @@ export function createModelChat({ config = process.env, fetcher = fetch } = {}) 
         }
         const data = await response.json(); const message = data.choices?.[0]?.message;
         if (!message || (!(typeof message.content === 'string' && message.content.trim()) && !message.tool_calls?.length)) { lastError = new Error(`${provider} returned no answer on ${model}`); continue; }
-        return { ...data, model: data.model || model, aqlProvider: provider, aqlRequestedModel: model };
+        return { ...data, model: data.model || model, lockenProvider: provider, lockenRequestedModel: model };
       } catch (error) { lastError = error; if ([401,402,403].includes(error.status)) throw error; }
     }
     throw lastError || new Error(`${provider} models unavailable`);

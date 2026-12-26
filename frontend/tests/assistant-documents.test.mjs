@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { documentIntent, dailyDocument } from '../src/features/documents/assistant-documents.js';
 test('explicit document requests route without intercepting questions, schedule writes or negations', () => {
-  for(const text of ['طلع لي تقرير اليوم','يا جارفس طلعلي ملخص اليوم','ورني ايش عندي اليوم','show my daily report']) assert.equal(documentIntent(text),'today',text);
+  for(const text of ['طلع لي تقرير اليوم','يا لوكين طلعلي ملخص اليوم','ورني ايش عندي اليوم','show my daily report']) assert.equal(documentIntent(text),'today',text);
   assert.equal(documentIntent('طلع لي مهامي'),'tasks'); assert.equal(documentIntent('افتح آخر تقرير'),'latest-report');
   for(const text of ['وش عندي اليوم','لا تطلع لي تقرير اليوم','أضف موعد اليوم','ارسل تقرير اليوم','اعرض لي كيف اضيف موعد']) assert.equal(documentIntent(text),null,text);
 });

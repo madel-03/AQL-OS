@@ -54,8 +54,8 @@ export default function ResearchProvider({ userId, children }) {
   }, [celebration]);
   useEffect(() => {
     const listener = (event) => setVoice(event.detail);
-    window.addEventListener('aql-voice-state', listener);
-    return () => window.removeEventListener('aql-voice-state', listener);
+    window.addEventListener('locken-voice-state', listener);
+    return () => window.removeEventListener('locken-voice-state', listener);
   }, []);
   const openTask = useCallback(async (id) => {
     const revision = ++detailRequest.current;
@@ -84,7 +84,7 @@ export default function ResearchProvider({ userId, children }) {
     creatingRef.current = true; setCreating(true); setError('');
     try {
       const result = await (await request('', { method: 'POST', body: JSON.stringify({ topic: topic.trim(), lang }) })).json();
-      localStorage.setItem(`aql-research-${userId}`, result.id);
+      localStorage.setItem(`locken-research-${userId}`, result.id);
       previous.current ||= new Map(); previous.current.set(result.id, 'queued');
       await refresh(); await openTask(result.id); return result.id;
     } catch (err) { setError(err.message); return null; }
@@ -100,7 +100,7 @@ export default function ResearchProvider({ userId, children }) {
         file = new Blob(['\uFEFF', task.report], { type: 'text/markdown;charset=utf-8' });
       } else file = await (await request(`/${id}/export?format=${format}`, { signal: AbortSignal.timeout(90000) })).blob();
       const url = URL.createObjectURL(file); const link = document.createElement('a');
-      link.href = url; link.download = `aql-research-${id}.${format}`; document.body.appendChild(link); link.click(); link.remove();
+      link.href = url; link.download = `locken-research-${id}.${format}`; document.body.appendChild(link); link.click(); link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (err) { if (alive.current) setError(err.message); }
     finally { if (alive.current) setExporting(null); }

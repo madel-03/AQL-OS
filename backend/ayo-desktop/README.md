@@ -1,39 +1,48 @@
-# AQL for Windows
+# Locken for Windows
+
+## واجهة ويندوز
+
+تضم نسخة ويندوز صفحات الويب والخطوط داخل الحزمة. يعرض الاختصار `Locken Desktop` النافذة عبر `--window`، ويظل تشغيل البرنامج بدون هذا الخيار متوافقًا مع تفضيل الكرة العائمة. تعمل المحادثة السحابية ومزامنة الحساب عبر الخدمات المعتادة.
+
+- يشغّل `build.cmd` أمر `npm run build:desktop` من `frontend` ويبني ملفات `build/web` قبل تغليفها. بعد تعديل الواجهة أعد بناء البرنامج لتحديث الصفحات المضمّنة.
+- ملف `assets/locken-deployment.json` يضم عناوين الخدمات العلنية ومفتاح عرض التحقق العام فقط. عند تغيير النطاق حدّث إعدادات الواجهة والخادم والتحقق معًا. لا تضع مفاتيح خادم في ملفات الواجهة.
+- بعد البناء، شغّل `node ../scripts/verify-locken-desktop.js` من هذا المجلد لفحص اللغتين واسترجاع مكتبة تجريبية وإعادة التحميل، دون حساب حقيقي.
+- تحافظ الترقية على ملف المستخدم السابق ومجلد نموذج الصوت إن وُجدا. التثبيت الجديد يستخدم مجلدات Locken.
 
 ## جلسة التحكم
 
-شغّل `build.cmd live` لإنشاء `dist\live\AQL-Live\AQL-Live.exe`. يتطلب بناء مكوّن النافذة مترجم .NET Framework 4 الموجود في ويندوز 64 بت. للتطوير من المصدر شغّل `build-window.cmd` ثم `.venv\Scripts\python.exe web_desktop.py`.
+شغّل `build.cmd live` لإنشاء `dist\live\Locken-Live\Locken-Live.exe`. يتطلب بناء مكوّن النافذة مترجم .NET Framework 4 الموجود في ويندوز 64 بت. للتطوير من المصدر شغّل `npm run build:desktop` داخل `frontend` ثم `build-window.cmd` داخل مجلد ويندوز ثم `.venv\Scripts\python.exe web_desktop.py`.
 
-1. اخرج من نسخة عقل الأخرى من أيقونة شريط النظام. شغّل AQL-Live وافتح «جلسة تحكم» من الكرة أو من زر «التحكم المرئي» في النافذة الرئيسية.
+1. اخرج من نسخة لوكين الأخرى من أيقونة شريط النظام. شغّل Locken-Live وافتح «جلسة تحكم» من الكرة أو من زر «التحكم المرئي» في النافذة الرئيسية.
 2. افتح النافذة المطلوبة واتركها ظاهرة. اضغط «تحديث» واخترها من القائمة. يدعم الإصدار الأول أسماء عمليات محددة للمفكرة والحاسبة وWord وExcel وPowerPoint وOneNote والرسام والصور وSpotify وVLC وWordPad. يعتمد ظهور العناصر على ما يتيحه التطبيق لواجهة Windows UI Automation.
-3. في الوضع التلقائي، سجّل دخولك في نافذة عقل ووافق على مشاركة النص مع مزوّد النموذج قبل الإرسال. يشمل النص الطلب والتعديلات وأسماء العناصر وقيمها والنص المستخرج محليًا من النافذة. لا ترسل جلسة التحكم الصورة نفسها. تجنّب النوافذ الحساسة. في الوضع المحلي يلزم Ollama ونموذج `qwen3:0.6b`. وضع تحليل اللقطات المنفصل له إعدادات إرسال مختلفة.
-4. اكتب الهدف واضغط «اقترح الخطوة»، أو فعّل المايك وقل «يا جارفس» مع طلبك. مثال للحاسبة «احسب سبعة في خمسة». راجع اسم العنصر والتظليل والنص المقترح. لكل ضغطة أو اختيار أو تبديل أو ملء حقل فارغ موافقة واحدة. قد تحتاج تنشيط النافذة بالنقر على شريط عنوانها. لا تعِد الطلب عند تعذر التحقق قبل مراجعة ما حدث.
+3. في الوضع التلقائي، سجّل دخولك في نافذة لوكين ووافق على مشاركة النص مع مزوّد النموذج قبل الإرسال. يشمل النص الطلب والتعديلات وأسماء العناصر وقيمها والنص المستخرج محليًا من النافذة. لا ترسل جلسة التحكم الصورة نفسها. تجنّب النوافذ الحساسة. في الوضع المحلي يلزم Ollama ونموذج `qwen3:0.6b`. وضع تحليل اللقطات المنفصل له إعدادات إرسال مختلفة.
+4. اكتب الهدف واضغط «اقترح الخطوة»، أو فعّل المايك وقل «يا لوكين» مع طلبك. مثال للحاسبة «احسب سبعة في خمسة». راجع اسم العنصر والتظليل والنص المقترح. لكل ضغطة أو اختيار أو تبديل أو ملء حقل فارغ موافقة واحدة. قد تحتاج تنشيط النافذة بالنقر على شريط عنوانها. لا تعِد الطلب عند تعذر التحقق قبل مراجعة ما حدث.
 5. عند اختيار «مسودة مفكرة جديدة»، يقدر النموذج يقترح نصًا ويعدّله حسب طلبك. نقله إلى نافذة المراجعة لا يكتب في المفكرة. زر «افتح المفكرة واكتب» هو التأكيد النهائي.
-6. زر «إيقاف» ينهي الجلسة. يعمل Esc عندما تكون لوحة التحكم نشطة. مع المايك يمكن قول «يا جارفس توقف». يتوقف التخطيط وتُهمل الردود المتأخرة. الإيقاف لا يتراجع عن عملية سبق إرسالها للتطبيق أو عن بيانات سبق إرسالها للمزوّد. أوقف المايك من زره إذا انتهيت من النداء.
+6. زر «إيقاف» ينهي الجلسة. يعمل Esc عندما تكون لوحة التحكم نشطة. مع المايك يمكن قول «يا لوكين توقف». يتوقف التخطيط وتُهمل الردود المتأخرة. الإيقاف لا يتراجع عن عملية سبق إرسالها للتطبيق أو عن بيانات سبق إرسالها للمزوّد. أوقف المايك من زره إذا انتهيت من النداء.
 
 يقرأ المساعد النافذة المختارة عند الطلب وبعد كل خطوة، بحد ست خطوات تنفيذ وخمسة تعديلات. إذا تغيّر العنوان أو انتقلت إلى نافذة أخرى، حدّث القائمة وابدأ طلبًا جديدًا. قد لا تعكس صور بعض التطبيقات المسرّعة رسوميًا المحتوى الحالي. عند الشك ألغِ الاقتراح.
 
 ### التحقق
 
 - `.venv\Scripts\python.exe -m unittest discover` لا يحتاج حسابات حية.
-- `tests\build-fixture.cmd` يبني أداة اختبار منفصلة لا تقبل سوى نافذة تجريبية مؤقتة. شغّل `.venv\Scripts\python.exe tests\check_control.py` على سطح مكتب تفاعلي، وانقر على شريط عنوان نافذة AQL control test إذا طلب ويندوز تنشيطها. خيار `--simulate-focus` يحاكي التركيز في الاختبار فقط. لا يشحن ملف الاختبار ضمن النسخة التنفيذية. يستخدم هذا الفحص مخططًا ثابتًا ويختبر تغيّر الحقول والأزرار الفعلية.
+- `tests\build-fixture.cmd` يبني أداة اختبار منفصلة لا تقبل سوى نافذة تجريبية مؤقتة. شغّل `.venv\Scripts\python.exe tests\check_control.py` على سطح مكتب تفاعلي، وانقر على شريط عنوان نافذة Locken control test إذا طلب ويندوز تنشيطها. خيار `--simulate-focus` يحاكي التركيز في الاختبار فقط. لا يشحن ملف الاختبار ضمن النسخة التنفيذية. يستخدم هذا الفحص مخططًا ثابتًا ويختبر تغيّر الحقول والأزرار الفعلية.
 
-عند ازدحام النموذج أو انقطاع الخدمة، انتظر ثم اضغط «تابع من الوضع الحالي». يقرأ عقل النافذة من جديد ويحتفظ بسياق الخطوات السابقة داخل الجلسة. لا ينفّذ أي اقتراح تلقائيًا. إذا أردت إنهاء الطلب اضغط «إيقاف».
+عند ازدحام النموذج أو انقطاع الخدمة، انتظر ثم اضغط «تابع من الوضع الحالي». يقرأ لوكين النافذة من جديد ويحتفظ بسياق الخطوات السابقة داخل الجلسة. لا ينفّذ أي اقتراح تلقائيًا. إذا أردت إنهاء الطلب اضغط «إيقاف».
 
-راجع [رؤية عقل](VISION.ar.md) للأهداف بعيدة المدى.
+راجع [رؤية لوكين](VISION.ar.md) للأهداف بعيدة المدى.
 
-## Floating assistant
+## Floating Orb
 
-Run setup.cmd once. To build the floating assistant separately from a previous
+Run setup.cmd once. To build the Floating Orb separately from a previous
 release, run the following commands in this folder.
 
     build.cmd orb
-    dist\orb\AQL-Orb\AQL-Orb.exe
+    dist\orb\Locken-Orb\Locken-Orb.exe
 
-Keep the executable and its _internal folder together. Only one copy of AQL can
+Keep the executable and its _internal folder together. Only one copy of Locken can
 use the desktop profile. Quit any previous copy from its tray menu first.
 For development, run .venv\Scripts\python.exe web_desktop.py directly.
-The standard build.cmd still targets dist\product-links\AQL-Desktop for start.cmd
+The standard build.cmd still targets dist\product-links\Locken-Desktop for start.cmd
 and installer.iss.
 
 The orb starts with the microphone off. Drag it to move it, click to type or
@@ -42,8 +51,8 @@ microphone, and exit. The tray menu works even if you hide the orb. Use the
 floating mode button in the main window to return. Choosing to hide the orb
 persists across restarts. The website loads on demand and uses its own session.
 
-Run ..\setup-jarvis-voice.cmd to install the optional local Whisper model.
-Enable the microphone and say «يا جارفس» or «يا عقل», followed by a command
+Run ..\setup-locken-voice.cmd to install the optional local Whisper model.
+Enable the microphone and say «يا لوكين» or «يا لوكين», followed by a command
 in the same breath or within ten seconds. Transcription runs locally. Windows
 speech output depends on installed voices. The orb changes from red to amber
 when listening for a follow-up, pulses during speech, and shows orbits during
@@ -51,13 +60,13 @@ tool use. The eye appears during image analysis.
 
 - «افتح سبوتيفاي», «افتح جيميل» and «افتح التقويم» use fixed destinations.
   Spotify falls back to its website. Opening Gmail grants no mailbox access.
-- «وش مواعيدي اليوم» uses the existing AQL calendar connection in automatic
+- «وش مواعيدي اليوم» uses the existing Locken calendar connection in automatic
   mode. Sign in and link Google Calendar first. The app reads up to five
   titles aloud for a spoken request, using the computer's local day.
 - «وش مكتوب على الشاشة» previews one screenshot of the monitor under the
   pointer. Review or crop it and click Send before analysis. A read-only
   request uses local OCR. Automatic mode can send questions, extracted text
-  or images to the configured AQL API. Local modes require Ollama for model
+  or images to the configured Locken API. Local modes require Ollama for model
   answers. Explicit links still open external apps or websites.
 - «افتح المفكرة واكتب لي قائمة مشتريات» opens an editable draft. Only the
   confirmation button starts Notepad and writes into a dedicated empty file.
@@ -79,9 +88,9 @@ python -m venv .venv
 
 Ollama defaults to qwen3:0.6b on localhost port 11434. Install the model with `ollama pull qwen3:0.6b` if needed. Choose another installed model in settings. For cloud providers enter an enabled model ID and API key. Keys are stored in Windows Credential Manager under the legacy credential namespace AYO AI. Sending a cloud chat transmits that conversation to the selected service. History and settings live in %LOCALAPPDATA%\AYO AI\history.sqlite.
 
-Run build-local.cmd to generate dist\AQL\AQL.exe. Distribute the entire containing folder. A Windows installer can package that folder and create a shortcut to the executable.
+Run build-local.cmd to generate dist\Locken\Locken.exe. Distribute the entire containing folder. A Windows installer can package that folder and create a shortcut to the executable.
 
-Foundation supports streamed Arabic and English text conversations, local history search, provider/model settings and text selection for copying. Cancellation stops displaying tokens immediately. The worker completes at the next event or read timeout. Existing Jarvis voice tooling is a separate process. Desktop automation, attachments, Office tools, memory and scheduled workflows are separate development stages.
+Foundation supports streamed Arabic and English text conversations, local history search, provider/model settings and text selection for copying. Cancellation stops displaying tokens immediately. The worker completes at the next event or read timeout. Existing Locken voice tooling is a separate process. Desktop automation, attachments, Office tools, memory and scheduled workflows are separate development stages.
 
 ## Available desktop tools
 
@@ -91,7 +100,7 @@ Attach a text PDF, DOCX, XLSX or UTF-8 text file, then type a question. Sending 
 
 Organize folder offers a preview, moves individual files by extension after approval and supports undo for the most recent batch during this session. Action planning separately offers reviewed steps for Calculator, Notepad, standard folders and browser search. These steps launch the target and report launch errors. They do not verify the final contents of the target window.
 
-Dictation uses the existing local AQL Whisper installation. Run the parent backend/setup-jarvis-voice.cmd if needed. Click the microphone, speak in Arabic, review the resulting text, then send. Typing works without the voice installation.
+Dictation uses the existing local Locken Whisper installation. Run the parent backend/setup-locken-voice.cmd if needed. Click the microphone, speak in Arabic, review the resulting text, then send. Typing works without the voice installation.
 
 Compile installer.iss using Inno Setup 6 after running build.cmd to prepare a per-user installer with Start menu integration. The build is unsigned.
 
@@ -101,10 +110,10 @@ General browser workflows, screen vision, OCR, advanced Office editing, global k
 
 
 
-## Jarvis while the window is hidden
+## Locken while the window is hidden
 
-Right-click the tray icon and enable the Jarvis wake option. The microphone
-stays active until you disable it or quit. Say "يا جارفس، ترجم الشاشة",
+Right-click the tray icon and enable the Locken wake option. The microphone
+stays active until you disable it or quit. Say "يا لوكين، ترجم الشاشة",
 or say the wake phrase and follow with your request within ten seconds.
 Screen requests capture the monitor under the pointer and send one image
 to local Ollama. The app uses Windows text-to-speech for its reply.
@@ -121,16 +130,16 @@ microphone remains available from the toolbar or tray. Its level bar confirms
 that audio reaches the local listener. The tray can reopen the last reply.
 
 For screen translation, Windows OCR first tries to read visible text locally.
-If OCR finds no text, AQL uses the Ollama vision model. Screen description
+If OCR finds no text, Locken uses the Ollama vision model. Screen description
 uses the vision model directly. The OCR language depends on installed Windows
 language support. Screen translation and description work on one capture.
 For a read-screen request, recognized text is also available directly via Windows OCR.
 
 
-Click the floating island to open quick chat. Send text with the microphone off.
+Click the Floating Orb to open quick chat. Send text with the microphone off.
 The screenshot button hides the assistant briefly, previews one frame from the
 selected display, and attaches it only when you press Send. Closing the dialog
-or removing the attachment clears the preview. Use Open AQL for the main window.
+or removing the attachment clears the preview. Use Open Locken for the main window.
 
 With multiple displays the screenshot button offers a display picker. Image
 analysis uses a bounded request and unloads the vision model after the reply.
@@ -139,8 +148,8 @@ read it. The website can pause while minimized when WebEngine allows it.
 
 The quick chat and desktop wake handler use Automatic screenshot analysis by
 default. Windows OCR runs first. Text requests send extracted text and the
-question to the authenticated AQL server for Cerebras or Groq. Visual questions
-send the selected image to Gemini. Open and sign in to the trusted AQL website
+question to the authenticated Locken server for Cerebras or Groq. Visual questions
+send the selected image to Gemini. Open and sign in to the trusted Locken website
 inside the app for cloud analysis. The desktop API must be deployed on the
 server with the corresponding provider keys.
 
@@ -160,7 +169,7 @@ Supported actions are status, a single screenshot, and Desktop, Documents,
 or Downloads folders. With no local link the website uses its existing
 remote screenshot flow.
 
-For a custom deployment set AQL_SITE_URL and AQL_DESKTOP_API_URL in the
+For a custom deployment set LOCKEN_SITE_URL and LOCKEN_DESKTOP_API_URL in the
 Windows app environment. To change the bridge port set both
-AQL_LOCAL_BRIDGE_PORT in Windows and VITE_AQL_LOCAL_BRIDGE_PORT before
+LOCKEN_LOCAL_BRIDGE_PORT in Windows and VITE_LOCKEN_LOCAL_BRIDGE_PORT before
 building the frontend.

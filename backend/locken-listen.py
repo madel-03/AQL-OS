@@ -16,7 +16,7 @@ def transcribe(model, audio):
     # Keep actions out of the hint. Whisper may echo them on a short wake utterance.
     segments, _ = model.transcribe(
         audio, language="ar", beam_size=3, vad_filter=True,
-        condition_on_previous_text=False, hotwords="جارفس",
+        condition_on_previous_text=False, hotwords="يا لوكين، Hey Locken",
     )
     return " ".join(segment.text.strip() for segment in segments).strip()
 

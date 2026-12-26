@@ -3,17 +3,17 @@
 -- changes inside the inner block, including Vault updates and the cron job row.
 -- It never invokes the worker, sends HTTP requests, or sends Telegram messages.
 -- The temporary helper disappears with its database session.
-create or replace function pg_temp.aql_reminder_runtime_check()
+create or replace function pg_temp.locken_reminder_runtime_check()
 returns table(test_status text, database_code text, database_message text)
 language plpgsql set search_path = '' as $$
 begin
   begin
     perform public.install_telegram_reminder_cron(
-      'https://aql-os.onrender.com/api/telegram/reminders/run',
+      'https://api.locken.example.com/api/telegram/reminders/run',
       repeat('x',64)
     );
     -- Raising within this exception block undoes the successful test installation.
-    raise exception using errcode='ZQ001',message='AQL_DIAGNOSTIC_ROLLBACK';
+    raise exception using errcode='ZQ001',message='LOCKEN_DIAGNOSTIC_ROLLBACK';
   exception
     when sqlstate 'ZQ001' then
       return query select 'OK'::text,'00000'::text,
@@ -24,4 +24,4 @@ begin
   end;
 end $$;
 
-select * from pg_temp.aql_reminder_runtime_check();
+select * from pg_temp.locken_reminder_runtime_check();

@@ -30,6 +30,6 @@ try{
  await page.waitForSelector('.assistant-document[open] .assistant-paper');
  const report=await page.$eval('.assistant-paper',e=>e.textContent);assert.ok(report.includes('اجتماع الفريق'));assert.ok(report.includes('تسليم التقرير'));assert.equal(plans.length,0);assert.equal(saves.length,0);assert.equal(chats.length,0);
  await page.screenshot({path:'data/wake-qa/assistant-document-mobile.png',fullPage:true});
- await page.click('.assistant-document .icon-button');await page.evaluate(()=>window.dispatchEvent(new CustomEvent('aql-navigate',{detail:{id:'chat'}})));await page.waitForSelector('#chat-compose');await page.type('#chat-compose','طلع لي مهامي');await page.$eval('#chat-compose',input=>input.form.requestSubmit());
+ await page.click('.assistant-document .icon-button');await page.evaluate(()=>window.dispatchEvent(new CustomEvent('locken-navigate',{detail:{id:'chat'}})));await page.waitForSelector('#chat-compose');await page.type('#chat-compose','طلع لي مهامي');await page.$eval('#chat-compose',input=>input.form.requestSubmit());
  await page.waitForFunction(()=>document.querySelector('.assistant-document[open] .assistant-paper')?.textContent.includes('تقرير مهامك المتبقية'));assert.equal(chats.length,0);assert.deepEqual(errors,[]);console.log('PASS: recorded request and chat render live task/calendar data as a document overlay, without navigation or writes or chat fallback. Media/data providers mocked.');
 }finally{await browser.close();}

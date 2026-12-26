@@ -16,7 +16,7 @@ export function companionRouter({ requireAuth, generate, supabase }) {
   }
   async function prepare(job, session, previous) {
     const command = job.message.toLowerCase().replace(/[\u064b-\u065f\u0670]/g, '').replace(/[أإآ]/g, 'ا').replace(/[.!؟]+$/u, '').trim();
-    if (/^(?:يا جارفس\s+)?(?:(?:شغل|ابدا|نزل) (?:كل )?(?:ال)?تحديثات (?:ستيم|steam)(?: المعلقة)?(?: الان| لو في)?|start (?:all )?(?:pending )?steam updates(?: now)?)$/u.test(command)) {
+    if (/^(?:يا لوكين\s+)?(?:(?:شغل|ابدا|نزل) (?:كل )?(?:ال)?تحديثات (?:ستيم|steam)(?: المعلقة)?(?: الان| لو في)?|start (?:all )?(?:pending )?steam updates(?: now)?)$/u.test(command)) {
       job.steps = [{ type: 'steam_updates' }];
       return;
     }

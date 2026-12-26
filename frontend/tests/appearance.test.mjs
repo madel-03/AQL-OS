@@ -17,7 +17,7 @@ test('slider values remain within supported ranges and invalid numbers use defau
   assert.equal(normalizeAppearance({ darkness: NaN }).darkness, defaultAppearance.darkness);
 });
 test('valid customizations round-trip through JSON without losing accessibility choices', () => {
-  const settings = { surface: 'solid', wallpaper: 'custom', accent: 'mint', opacity: 65, blur: 28, darkness: 60, radius: 30, density: 'compact', motion: false, companion: false };
+  const settings = { surface: 'solid', wallpaper: 'custom', accent: 'mist', opacity: 65, blur: 28, darkness: 60, radius: 30, density: 'compact', motion: false, companion: false };
   assert.deepEqual(normalizeAppearance(JSON.parse(JSON.stringify(settings))), settings);
   assert(Object.hasOwn(accentColors, settings.accent));
 });

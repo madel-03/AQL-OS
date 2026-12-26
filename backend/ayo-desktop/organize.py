@@ -1,7 +1,7 @@
 from pathlib import Path
 
 
-def make_plan(folder):
+def make_plan(folder, conflicts=None):
     root = Path(folder).resolve(strict=True)
     moves = []
     for src in sorted(root.iterdir(), key=lambda p: p.name.casefold()):
@@ -10,7 +10,11 @@ def make_plan(folder):
         extension = src.suffix[1:].lower()
         group = extension.upper() + " files" if extension.isascii() and extension.isalnum() else "Other files"
         dst = root / group / src.name
-        if dst.parent.resolve() != dst.parent or dst.exists():
+        if dst.parent.resolve() != dst.parent:
+            continue
+        if dst.exists() or dst.is_symlink():
+            if conflicts is not None:
+                conflicts.append(src.name)
             continue
         stat = src.stat()
         moves.append((src, dst, stat.st_size, stat.st_mtime_ns))

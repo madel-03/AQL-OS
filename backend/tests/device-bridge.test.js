@@ -9,7 +9,7 @@ import express from 'express';
 import http from 'node:http';
 
 async function fixture(t, options = {}) {
-  const base = await fs.mkdtemp(path.join(os.tmpdir(), 'aql-device-test-'));
+  const base = await fs.mkdtemp(path.join(os.tmpdir(), 'locken-device-test-'));
   const root = path.join(base, 'workspace'); await fs.mkdir(root);
   const bridge = await createDeviceBridge({ workspace: root, token: 'test-device-key', origins: ['https://allowed.example'], ...options });
   const server = bridge.app.listen(0, '127.0.0.1'); await new Promise(resolve => server.once('listening', resolve));
@@ -101,7 +101,7 @@ test('timeouts stop programs and stale source versions reject execution', async 
 
 test('npm installation skips lifecycle hooks and selected scripts skip pre/post hooks', async t => {
   const { root, request } = await fixture(t, { allowRun: true });
-  const manifest = { name: 'aql-test-project', version: '1.0.0', private: true, scripts: { postinstall: 'node -e "require(\'fs\').writeFileSync(\'install-hook.txt\',\'bad\')"', predemo: 'node -e "require(\'fs\').writeFileSync(\'pre-hook.txt\',\'bad\')"', demo: 'node -e "console.log(\'script-success\')"', postdemo: 'node -e "require(\'fs\').writeFileSync(\'post-hook.txt\',\'bad\')"' } };
+  const manifest = { name: 'locken-test-project', version: '1.0.0', private: true, scripts: { postinstall: 'node -e "require(\'fs\').writeFileSync(\'install-hook.txt\',\'bad\')"', predemo: 'node -e "require(\'fs\').writeFileSync(\'pre-hook.txt\',\'bad\')"', demo: 'node -e "console.log(\'script-success\')"', postdemo: 'node -e "require(\'fs\').writeFileSync(\'post-hook.txt\',\'bad\')"' } };
   await fs.writeFile(path.join(root, 'package.json'), JSON.stringify(manifest));
   const preview = (await request('preview', { summary: 'Install and run', operations: [{ type: 'npm_install', path: '' }, { type: 'npm_script', path: '', script: 'demo' }] })).data;
   assert.equal(preview.operations[1].scriptContent, manifest.scripts.demo);
@@ -160,8 +160,8 @@ test('updates show original, make backups and reject stale previews before any w
   assert.equal(await fs.readFile(path.join(root, 'note.md'), 'utf8'), 'concurrent edit');
   const second = (await request('preview', plan)).data;
   assert.equal((await request('execute', { id: second.id })).data.completed, true);
-  const backupName = (await fs.readdir(path.join(root, '.aql-backups')))[0];
-  assert.equal(JSON.parse(await fs.readFile(path.join(root, '.aql-backups', backupName), 'utf8')).content, 'concurrent edit');
+  const backupName = (await fs.readdir(path.join(root, '.locken-backups')))[0];
+  assert.equal(JSON.parse(await fs.readFile(path.join(root, '.locken-backups', backupName), 'utf8')).content, 'concurrent edit');
 });
 test('syntax failure stops later writes and keeps accurate partial results', async t => {
   const { root, request } = await fixture(t);

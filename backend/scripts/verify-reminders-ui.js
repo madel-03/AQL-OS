@@ -37,7 +37,7 @@ try{
  assert.equal(await page.evaluate(()=>globalThis.__notifications.length),0,'No permission requested and no system notifications by default');
  await page.click('.reminder-dialog .studio-primary');await page.waitForFunction(()=>globalThis.__permissionCalls===1);assert.equal(await page.evaluate(()=>Notification.permission),'denied');
  await page.evaluate(()=>{globalThis.__permissionChoice='granted';});await page.click('.reminder-dialog .studio-primary');await page.waitForFunction(()=>Notification.permission==='granted');
- extraEvent=true;await page.evaluate(()=>window.dispatchEvent(new Event('aql-data-changed')));await page.waitForFunction(()=>globalThis.__notifications.length===1);
+ extraEvent=true;await page.evaluate(()=>window.dispatchEvent(new Event('locken-data-changed')));await page.waitForFunction(()=>globalThis.__notifications.length===1);
  const before=await page.$$eval('.reminder-inbox li',els=>els.length);assert(before>=1);
  await page.reload({waitUntil:'networkidle2'});await page.click('.reminder-trigger');await page.waitForSelector('.reminder-dialog[open]');
  await new Promise(resolve=>setTimeout(resolve,600));assert.equal(await page.$$eval('.reminder-inbox li',els=>els.length),before,'Reload must not duplicate a delivered reminder');

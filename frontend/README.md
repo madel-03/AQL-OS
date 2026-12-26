@@ -1,4 +1,4 @@
-# AQL-OS
+# Locken
 
 Life management application using React, Vite, Express, and Supabase.
 
@@ -33,16 +33,16 @@ Backend variables:
 - `SUPABASE_SERVICE_KEY` (server only)
 - `CEREBRAS_API_KEY`, `GROQ_API_KEY`, `GEMINI_API_KEY`
 - `PORT` (default: 5000)
-- `AQL_WEB_ORIGINS` (optional comma-separated origins, for example `https://preview.example.com`). The production site and local development on ports 5173 and 5174 are already allowed. Add custom domains and preview deployments by their exact origin, without a path or trailing slash.
+- `LOCKEN_WEB_ORIGINS` (optional comma-separated origins, for example `https://preview.example.com`). The production site and local development on ports 5173 and 5174 are already allowed. Add custom domains and preview deployments by their exact origin, without a path or trailing slash.
 
 Run `npm start` in backend and `npm run dev` in frontend.
 The project requires its Supabase tables and authentication configuration. Apply the SQL migrations referenced by each feature's setup instructions.
 
 ## Signup protection
 
-1. Create a Managed widget in Cloudflare Turnstile for the deployed AQL hostname. Set the public site key as `VITE_TURNSTILE_SITE_KEY` and redeploy the frontend. Keep the secret in the dashboard. [Cloudflare widget setup](https://developers.cloudflare.com/turnstile/get-started/widget-management/dashboard/)
-2. In Supabase Authentication, enable **CAPTCHA protection** with the Turnstile secret, enable **Confirm email**, and disable anonymous sign-ins if they are enabled. Configure the **Confirm signup** email to include `{{ .Token }}` for AQL's verification field. Review signup, resend and verification quotas under **Authentication → Rate Limits**. Test signup, sign-in, code entry and resend on the website and in AQL for Windows before enabling the settings on a live project. [CAPTCHA setup](https://supabase.com/docs/guides/auth/auth-captcha) · [Email templates](https://supabase.com/docs/guides/auth/auth-email-templates) · [Rate limits](https://supabase.com/docs/guides/auth/rate-limits)
-3. Run `backend/migrations/signup-protection.sql` in the project's SQL Editor. Register `public.aql_before_user_created` under **Authentication → Hooks → Before User Created**. Update the starter list of temporary email domains in `aql_auth_private.blocked_signup_domains` through the SQL Editor. Test an allowed signup and a blocked domain on a test project. [Before User Created hook](https://supabase.com/docs/guides/auth/auth-hooks/before-user-created-hook)
+1. Create a Managed widget in Cloudflare Turnstile for the deployed Locken hostname. Set the public site key as `VITE_TURNSTILE_SITE_KEY` and redeploy the frontend. Keep the secret in the dashboard. [Cloudflare widget setup](https://developers.cloudflare.com/turnstile/get-started/widget-management/dashboard/)
+2. In Supabase Authentication, enable **CAPTCHA protection** with the Turnstile secret, enable **Confirm email**, and disable anonymous sign-ins if they are enabled. Configure the **Confirm signup** email to include `{{ .Token }}` for Locken's verification field. Review signup, resend and verification quotas under **Authentication → Rate Limits**. Test signup, sign-in, code entry and resend on the website and in Locken for Windows before enabling the settings on a live project. [CAPTCHA setup](https://supabase.com/docs/guides/auth/auth-captcha) · [Email templates](https://supabase.com/docs/guides/auth/auth-email-templates) · [Rate limits](https://supabase.com/docs/guides/auth/rate-limits)
+3. Run `backend/migrations/signup-protection.sql` in the project's SQL Editor. Register `public.locken_before_user_created` under **Authentication → Hooks → Before User Created**. Update the starter list of temporary email domains in `locken_auth_private.blocked_signup_domains` through the SQL Editor. Test an allowed signup and a blocked domain on a test project. [Before User Created hook](https://supabase.com/docs/guides/auth/auth-hooks/before-user-created-hook)
 
 Use **Authentication → Users** and **Logs** in Supabase for account review. Email confirmation demonstrates access to the address. A display name remains self-reported. The temporary-domain rules cover domains in the configured list and their subdomains.
 
@@ -56,7 +56,7 @@ On Windows, use `npm.cmd` if PowerShell blocks `npm.ps1`.
 ## Research tasks
 
 Open the **Workspace** home page (or the research area above chat). Enter a topic;
-AQL plans search queries, searches the web, reads up to five different sites,
+Locken plans search queries, searches the web, reads up to five different sites,
 compares excerpts, checks citation IDs, and produces a UTF-8 Markdown download.
 Completed reports can also be downloaded as a formatted PDF or editable Word
 document. Both exports include clickable references, headings and tables, with
@@ -70,7 +70,7 @@ at a time. Refreshing or leaving the page does not stop a task while the backend
 process remains running; the browser restores the most recent task for that user.
 
 Tasks are saved in `backend/data/research/` when the backend starts from its own
-directory. Set `AQL_DATA_DIR` to an absolute path on a persistent volume in
+directory. Set `LOCKEN_DATA_DIR` to an absolute path on a persistent volume in
 production. Ephemeral deployments can lose this data. This first implementation
 requires a continuously running Node process: interrupted tasks must be restarted
 after a server restart. It does not yet provide a distributed worker or scheduler.
@@ -96,7 +96,7 @@ previewed, downloaded as PDF/Word/Markdown, or carried into chat as a draft.
 The library is backed by the existing task files and has the same persistent
 volume requirement described above.
 
-The AQL companion reflects real task and voice events: ready, thinking,
+The Floating Orb reflects real task and voice events: ready, thinking,
 listening, speaking, completed, or needing attention. Completion notices appear
 only for tasks seen progressing during the session, not for old reports loaded
 from the library. Reduced-motion settings disable the decorative animations.
@@ -117,7 +117,7 @@ glass opacity and blur, corner radius, card density, animation and character
 visibility. Changes apply immediately. The original generated room backdrop is
 served locally from `public/backgrounds/warm-room.webp` (about 204 KB).
 
-Preferences are saved locally under `aql-appearance-v1`. A custom JPG/PNG/WebP of
+Preferences are saved locally under `locken-appearance-v1`. A custom JPG/PNG/WebP of
 up to 8 MB is resized and saved as a WebP blob in IndexedDB; it is not uploaded to
 the backend. These settings belong to the browser/device, not a cloud account,
 and clearing browser storage removes them. **Remove photo** deletes the stored
@@ -182,14 +182,14 @@ The home page includes six tool tabs and a suggestions box:
   This does not erase old chat messages or source reports.
 - **Atmosphere:** locally synthesized rain and café-like room textures, volume
   control, and optional lighting based on device time. Audio requires an explicit
-  play action, never autoplays after reload, softens during AQL speech, mutes during
+  play action, never autoplays after reload, softens during Locken speech, mutes during
   microphone use, and stops when signing out. No recordings are fetched.
 - **Suggestions:** at most two suggestions derived from failed tasks, repeated
   topics, unchanged projects or month-old reports. They never run automatically.
   Snooze for 24 hours, dismiss, or restore them from the box.
 
 These new notes/projects/memories/sessions are stored under
-`aql-studio-v1:<userId>` in browser localStorage, separate for each account.
+`locken-studio-v1:<userId>` in browser localStorage, separate for each account.
 They are **not cloud-synced** and clearing browser data removes them. Research
 reports and server goals keep their existing server persistence. The local store
 retains up to 75 notes, 60 pins, 30 projects with 30 steps each, 40 memory overrides,
@@ -231,8 +231,8 @@ not expose a general shell-command operation or a file-deletion operation.
 On Windows, from `backend`, after installing its existing dependencies:
 
 ```powershell
-New-Item -ItemType Directory -Force "$env:USERPROFILE\Desktop\AQL-Workspace"
-npm.cmd run device -- --workspace "$env:USERPROFILE\Desktop\AQL-Workspace" --allow-run
+New-Item -ItemType Directory -Force "$env:USERPROFILE\Desktop\Locken-Workspace"
+npm.cmd run device -- --workspace "$env:USERPROFILE\Desktop\Locken-Workspace" --allow-run
 ```
 
 Paste the printed key into **جهازي** and keep the terminal running. The bridge
@@ -263,7 +263,7 @@ Every generated plan is revalidated by the local bridge. Preview IDs expire in
 the first failure; earlier changes remain. File changes and syntax checks must
 precede process steps. Changed
 files are checked against the preview hash, and existing text is backed up in
-`<workspace>/.aql-backups/` before replacement. Backups are JSON with `path` and
+`<workspace>/.locken-backups/` before replacement. Backups are JSON with `path` and
 `content` for manual recovery. They stay on disk and may contain private text;
 the bridge never exposes that hidden folder. Activity logs are in memory for
 the current bridge session (up to 100 entries).
@@ -466,11 +466,11 @@ activity labels and mobile Arabic/English. Existing real-bridge QA covers the
 source execution flow. Screenshots are under ignored `backend/data/productivity-qa/`.
 
 
-## Voice wake mode (يا جارفس)
+## Voice wake mode (يا لوكين)
 
 The header microphone control opens a session-only voice panel. Enable it with
-a click and allow the microphone, then say **يا جارفس، وش عندي اليوم؟**. Jarvis
-Arabic spellings and English Jarvis are accepted. The name is editable and saved
+a click and allow the microphone, then say **يا لوكين، وش عندي اليوم؟**. Locken
+Arabic spellings and English Locken are accepted. The name is editable and saved
 per account in browser storage; the microphone enable state is never persisted.
 You may also say just the name, wait for the spoken acknowledgement, then ask
 one question within ten seconds. After that request, the wake name is required
@@ -486,7 +486,7 @@ as “افتح المهام” and “افتح التقويم” opens the relev
 
 Speech recognition is the browser Web Speech API, **not an offline/local wake-word
 model**. The browser recognition service may transmit microphone audio even
-before the wake name. AQL itself sends only the post-wake question to its chat
+before the wake name. Locken itself sends only the post-wake question to its chat
 endpoint. Response text uses the existing backend TTS service, including day
 summary text; browser speech synthesis is its existing fallback. These limits
 are disclosed before activation. See [MDN SpeechRecognition](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition).
@@ -537,8 +537,8 @@ or backend changes are needed for this presentation update.
 
 ### Executing a calendar task by voice
 
-Jarvis can now prepare and actually save a new primary-calendar event. Example:
-“يا جارفس، أضف موعد بكرة الساعة الخامسة مساءً لمراجعة المشروع لمدة نصف ساعة”.
+Locken can now prepare and actually save a new primary-calendar event. Example:
+“يا لوكين، أضف موعد بكرة الساعة الخامسة مساءً لمراجعة المشروع لمدة نصف ساعة”.
 The authenticated `POST /api/calendar/plan` uses the existing structured AI
 provider fallback and requires a connected account. It returns a clarification
 or a canonical event draft, never a Google write. Missing/ambiguous day or time
@@ -552,9 +552,9 @@ or repeated DST times are rejected instead of silently chosen. An omitted
 duration proposes one hour, visible/spoken before saving. Title, day, start, end,
 duration and timezone are shown in the main voice card and settings dialog.
 
-Say “يا جارفس، أكّد الموعد” (or click Confirm and save) to invoke the existing
+Say “يا لوكين، أكّد الموعد” (or click Confirm and save) to invoke the existing
 Google events endpoint. No write occurs while asking or preparing. A successful
-API response is required before Jarvis says the appointment was saved. Repeated
+API response is required before Locken says the appointment was saved. Repeated
 confirmation after success does nothing. Drafts expire after ten minutes.
 Unknown save outcomes retain the exact request ID for retry, leveraging the
 existing event-ID deduplication. The UI explicitly marks an uncertain save and
@@ -579,7 +579,7 @@ router tests cover actual Google-call construction and idempotency behavior.
 
 
 ### المهام بالصوت
-بعد نشر الخادم والواجهة، فعّل جارفس وقل «يا جارفس، أضف مهمة مراجعة التقرير بكرة»، ثم «يا جارفس، أكّد المهمة». وللإنجاز: «يا جارفس، علّم مهمة مراجعة التقرير منجزة»، ثم أكّد المهمة. المراجعة لا تحفظ شيئًا؛ التنفيذ بعد التأكيد فقط. يتطلب جدول personal_tasks الموجود في backend/migrations/tasks.sql. لا يحتاج ربط Google إضافيًا. عند انقطاع الرد يحتفظ بمعرّف الطلب لإعادة المحاولة دون إنشاء مهمة ثانية. مسودات المراجعة لهذه الجلسة فقط؛ بعد تحديث الصفحة أثناء حفظ غير مؤكد، راجع قائمة المهام قبل إنشاء طلب جديد.
+بعد نشر الخادم والواجهة، فعّل لوكين وقل «يا لوكين، أضف مهمة مراجعة التقرير بكرة»، ثم «يا لوكين، أكّد المهمة». وللإنجاز: «يا لوكين، علّم مهمة مراجعة التقرير منجزة»، ثم أكّد المهمة. المراجعة لا تحفظ شيئًا؛ التنفيذ بعد التأكيد فقط. يتطلب جدول personal_tasks الموجود في backend/migrations/tasks.sql. لا يحتاج ربط Google إضافيًا. عند انقطاع الرد يحتفظ بمعرّف الطلب لإعادة المحاولة دون إنشاء مهمة ثانية. مسودات المراجعة لهذه الجلسة فقط؛ بعد تحديث الصفحة أثناء حفظ غير مؤكد، راجع قائمة المهام قبل إنشاء طلب جديد.
 
 
 ### التنبيهات والتذكيرات
@@ -595,15 +595,15 @@ router tests cover actual Google-call construction and idempotency behavior.
 
 
 ### Telegram
-زر «الخدمات» في شريط الصفحة يربط حساب عقل بمحادثة خاصة مع `@aql_jarvis_assistant_bot` عبر رابط مؤقت ثم تأكيد صريح من الموقع. تعرض `/today` و`/tasks` وتتيح `/unlink`، مع تذكيرات اختيارية من الخادم بعد إعدادها وفق الدليل الإضافي أدناه. أوامر البوت للقراءة فقط، ولا توجد تسجيلات صوتية أو تنفيذ تغييرات من Telegram. إعداد الخادم وقاعدة البيانات بالتفصيل في `backend/TELEGRAM-SETUP.md`، وSQL في `backend/migrations/telegram.sql`. لا تضع مفتاح البوت في الواجهة أو Git. يحتاج نشر الخادم والواجهة؛ لم يتم الربط الحقيقي قبل إدخال الأسرار على Render وتشغيل الترحيل.
+زر «الخدمات» في شريط الصفحة يربط حساب لوكين بمحادثة خاصة مع بوت لوكين عبر رابط مؤقت ثم تأكيد صريح من الموقع. تعرض `/today` و`/tasks` وتتيح `/unlink`، مع تذكيرات اختيارية من الخادم بعد إعدادها وفق الدليل الإضافي أدناه. أوامر البوت للقراءة فقط، ولا توجد تسجيلات صوتية أو تنفيذ تغييرات من Telegram. إعداد الخادم وقاعدة البيانات بالتفصيل في `backend/TELEGRAM-SETUP.md`، وSQL في `backend/migrations/telegram.sql`. لا تضع مفتاح البوت في الواجهة أو Git. يحتاج نشر الخادم والواجهة؛ لم يتم الربط الحقيقي قبل إدخال الأسرار على Render وتشغيل الترحيل.
 
 
 ### تذكيرات Telegram من الخادم
 في «الخدمات → Telegram» إعدادات مستقلة محفوظة بحسابك لتذكيرات المواعيد والمهام والموقع مغلق، مع سجل إرسال وإرسال تجريبي بطلبك. يلزم تشغيل `backend/migrations/telegram-reminders.sql` وإضافة `TELEGRAM_REMINDER_SECRET` في Render ونشر الواجهة والخادم. أول حفظ للتفعيل يثبت Cron من الخادم ويخزن سره في Vault؛ لا يمر السر إلى المتصفح. الدليل `backend/TELEGRAM-REMINDERS-SETUP.md` يوضح الاختبار وحدود التوقيت وفقدان تأكيد الإرسال. لا تعتبر قبول Telegram دليلًا على قراءة الرسالة، ولا تعتبر الإرسال التجريبي إثباتًا لتشغيل Cron. توجد حالة heartbeat حقيقية في الواجهة.
 
 
-### لغة السماع لاسم جارفس
-لغة النداء مستقلة الآن عن لغة الواجهة، وافتراضيها العربية السعودية. من إعدادات النداء اختر «لغة السماع» قبل التفعيل؛ لتغييرها أوقف الاستماع ثم اختر العربية أو English. تحفظ مع اسم النداء محليًا لكل حساب. يدعم الاسم صيغًا محددة (جارفس/جارفيس/جارفيز/جارفز/Jarvis) والنداء المتصل «ياجارفس»، ويطلب حتى ثلاثة بدائل للتعرف النهائي عند دعم المتصفح. لا ينفّذ النتائج المؤقتة. يظهر آخر نص التقطه المايك محليًا في الواجهة أثناء التفعيل للمساعدة في التشخيص؛ لا يُحفظ في التخزين ولا يُرسل إلى محادثة عقل قبل النداء. خدمة التعرف الصوتي بالمتصفح قد تعالج الصوت عبر الإنترنت كما توضّح نافذة الخصوصية. اختبار المايك المحاكى: `backend/scripts/verify-wake-language-ui.js`. دقة التعرف الصوتية الفعلية تحتاج تجربة المستخدم بعد نشر الواجهة، وليس اختبارًا بمحاكاة النتائج.
+### لغة السماع لاسم لوكين
+لغة النداء مستقلة الآن عن لغة الواجهة، وافتراضيها العربية السعودية. من إعدادات النداء اختر «لغة السماع» قبل التفعيل؛ لتغييرها أوقف الاستماع ثم اختر العربية أو English. تحفظ مع اسم النداء محليًا لكل حساب. يدعم النداء «يا لوكين» و«Hey Locken» والنداء المتصل «يالوكين»، ويطلب حتى ثلاثة بدائل للتعرف النهائي عند دعم المتصفح. لا ينفّذ النتائج المؤقتة. يظهر آخر نص التقطه المايك محليًا في الواجهة أثناء التفعيل للمساعدة في التشخيص؛ لا يُحفظ في التخزين ولا يُرسل إلى محادثة لوكين قبل النداء. خدمة التعرف الصوتي بالمتصفح قد تعالج الصوت عبر الإنترنت كما توضّح نافذة الخصوصية. اختبار المايك المحاكى: `backend/scripts/verify-wake-language-ui.js`. دقة التعرف الصوتية الفعلية تحتاج تجربة المستخدم بعد نشر الواجهة، وليس اختبارًا بمحاكاة النتائج.
 
 
 ### اكتمال الجملة وتأكيد الموعد
@@ -625,7 +625,13 @@ router tests cover actual Google-call construction and idempotency behavior.
 ### مساحة المحاضرات
 زر «المحاضرات» يفتح رفع PDF/PPTX وتسجيلات الصوت والفيديو حتى 12MB. النموذجان: Gemini للقراءة والمراجعة وGroq للشرح والملخص والأسئلة. الموافقة قبل رفع المحتوى إلى المزودين، والنتيجة قابلة للتنزيل Markdown. PPTX للنص فقط؛ PDF للرسومات. يلزم نشر backend وfrontend معًا. راجع backend/LECTURES-SETUP.md للحدود والإعداد.
 
-### مستندات عقل عند الطلب
+### مستندات لوكين عند الطلب
 يمكن قول أو كتابة «طلع لي تقرير اليوم» لفتح معاينة مستند فوق الصفحة، تضم المواعيد ومهام اليوم والمتأخرة من الحساب، دون انتقال لقسم آخر. «طلع لي مهامي» يعرض كل المهام غير المكتملة، و«افتح آخر تقرير» يعرض آخر تقرير بحث مكتمل. نقص البيانات يظهر صراحة. هذه أوامر عرض لا تعدل المهام والمواعيد؛ التقرير اليومي لقطة بيانات لا تقييم ذكاء اصطناعي.
 
 المعاينة قابلة للتنزيل PDF أو Word أو Markdown من /api/documents/export المحمي بتسجيل الدخول. يلزم نشر backend وfrontend معًا؛ لا مفاتيح أو migrations جديدة. اختبارات npm.cmd run test:documents في كلا المجلدين، وbackend/scripts/verify-assistant-documents-ui.js يختبر مسار التسجيل والمحادثة ببيانات وخدمات محاكاة.
+
+## Locken design assets
+
+The shared palette, fonts, arch and ring dimensions live in `backend/ayo-desktop/assets/locken.json`. Run `python sync_brand.py` in that directory with PySide6 after editing the source. Commit both native assets and the generated frontend files so the web build remains independent of Python. The bundled fonts include their licenses.
+
+The web entry point migrates the previous local preferences before React mounts. IndexedDB names, the Windows history and credential stores, deployed origins, and the authentication and upload contracts retain their existing identifiers. Use `npm test` in the frontend to verify the token copies, wake phrases and storage migration.

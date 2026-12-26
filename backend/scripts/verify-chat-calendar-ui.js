@@ -28,7 +28,7 @@ try{
  const say=text=>page.evaluate(value=>globalThis.__say(value),text);
  await page.goto('http://127.0.0.1:5175',{waitUntil:'networkidle2'});assert.equal(await page.evaluate(()=>globalThis.__recognizers.length),0,'No microphone before consent');
 
- await page.evaluate(()=>dispatchEvent(new CustomEvent('aql-navigate',{detail:{id:'chat'}})));await page.waitForSelector('#chat-compose');
+ await page.evaluate(()=>dispatchEvent(new CustomEvent('locken-navigate',{detail:{id:'chat'}})));await page.waitForSelector('#chat-compose');
  await page.type('#chat-compose','Can you schedule a gym session starting five minutes from now?');await page.click('.chat-shell button[type=submit]');
  await page.waitForSelector('.chat-shell .voice-calendar-card .voice-main-toggle');assert.equal(plans.length,1);assert.equal(chats.length,0);assert.equal(saves.length,0,'No write before confirmation');
  await page.type('#chat-compose','confirm appointment');await page.click('.chat-shell button[type=submit]');await page.waitForFunction(()=>document.querySelector('.chat-shell .voice-calendar-card')?.textContent.includes('حفظت موعد'));

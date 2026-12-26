@@ -4,14 +4,24 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows.Forms;
 
-internal static class AqlDesktop
+internal static class LockenDesktop
 {
-    private const string Site = "https://aql-os-orcin.vercel.app/";
+    private static readonly string Site = Environment.GetEnvironmentVariable("LOCKEN_SITE_URL");
 
     [STAThread]
     private static int Main()
     {
-        string error = "يلزم تثبيت Google Chrome أو Microsoft Edge لفتح عقل.";
+        string desktop = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Locken-Desktop.exe");
+        if (File.Exists(desktop) && !String.Equals(desktop, Application.ExecutablePath, StringComparison.OrdinalIgnoreCase)) {
+            Process.Start(desktop);
+            return 0;
+        }
+        Uri site;
+        if (!Uri.TryCreate(Site, UriKind.Absolute, out site) || site.Scheme != Uri.UriSchemeHttps || Site.Contains("\"")) {
+            MessageBox.Show("افتح Locken Desktop أو عيّن عنوان موقع لوكين الآمن في LOCKEN_SITE_URL.", "لوكين | Locken.");
+            return 1;
+        }
+        string error = "يلزم تثبيت Google Chrome أو Microsoft Edge لفتح لوكين.";
         foreach (string browser in new[] { @"Google\Chrome\Application\chrome.exe", @"Microsoft\Edge\Application\msedge.exe" })
         {
             foreach (Environment.SpecialFolder root in new[] { Environment.SpecialFolder.ProgramFiles,
@@ -29,7 +39,7 @@ internal static class AqlDesktop
                 catch (Win32Exception failure) { error = failure.Message; }
             }
         }
-        MessageBox.Show(error, "عقل | AQL", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        MessageBox.Show(error, "لوكين | Locken.", MessageBoxButtons.OK, MessageBoxIcon.Error);
         return 1;
     }
 }

@@ -46,15 +46,15 @@ export default function InvestigatePage({ commitments, onSaved }) {
     } catch (err) { setError(err.message); } finally { setSaving(false); }
   };
 
-  const riskColor = result ? (result.burnout_risk === 'Critical' ? '#ef4444' : result.burnout_risk === 'Low' ? '#10b981' : '#f59e0b') : '#10b981';
+  const riskColor = result ? (result.burnout_risk === 'Critical' ? 'var(--lk-brass)' : result.burnout_risk === 'Low' ? 'var(--lk-muted)' : 'var(--lk-brass)') : 'var(--lk-muted)';
 
   return (
     <div>
-      {error && <div className="glass-panel" style={{ padding: '1rem 1.2rem', marginBottom: '1.2rem', borderColor: 'rgba(239,68,68,0.4)', color: '#fecaca' }}>⚠️ {error}</div>}
-      {success && <div className="glass-panel" style={{ padding: '1rem 1.2rem', marginBottom: '1.2rem', borderColor: 'rgba(16,185,129,0.4)', color: '#bbf7d0' }}>{success}</div>}
+      {error && <div className="glass-panel" style={{ padding: '1rem 1.2rem', marginBottom: '1.2rem', borderColor: 'color-mix(in srgb, var(--lk-brass) 40%, transparent)', color: 'var(--lk-brass)' }}>⚠️ {error}</div>}
+      {success && <div className="glass-panel" style={{ padding: '1rem 1.2rem', marginBottom: '1.2rem', borderColor: 'color-mix(in srgb, var(--lk-brass) 40%, transparent)', color: 'var(--lk-brass)' }}>{success}</div>}
 
       <div className="glass-panel hud-panel" style={{ padding: '2rem', marginBottom: '1.5rem' }}>
-        <h3 style={{ marginTop: 0, color: '#f8fafc', fontSize: '1.2rem' }}>📝 اختبر قراراً جديداً (إضافة التزام):</h3>
+        <h3 style={{ marginTop: 0, color: 'var(--lk-ink)', fontSize: '1.2rem' }}>اختبر قراراً جديداً (إضافة التزام):</h3>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1.2rem', marginTop: '1.2rem' }}>
           <div><label style={labelStyle}>اسم الالتزام</label>
             <input type="text" value={newCommitment.title} onChange={(e) => setNewCommitment({ ...newCommitment, title: e.target.value })} placeholder="مثال: عمل حر، دراسة..." style={fieldStyle} /></div>
@@ -77,8 +77,8 @@ export default function InvestigatePage({ commitments, onSaved }) {
               <option value="flexible">مرن</option><option value="rigid">صارم</option>
             </select></div>
         </div>
-        <button onClick={runInvestigation} disabled={loading} style={{ width: '100%', padding: '14px', background: 'linear-gradient(90deg,#0284c7,#6366f1)', color: 'white', border: 'none', borderRadius: '10px', fontSize: '1.1rem', fontWeight: '700', cursor: loading ? 'not-allowed' : 'pointer', marginTop: '1.5rem', boxShadow: '0 4px 20px rgba(99,102,241,0.4)' }}>
-          {loading ? '⚡ جاري المعالجة وتحليل الخيوط...' : '🔍 تشغيل محاكاة المحقق'}
+        <button className="primary-action" onClick={runInvestigation} disabled={loading} style={{ width: '100%', padding: '14px', background: 'linear-gradient(90deg,var(--lk-surface),var(--lk-brass))', color: 'white', border: 'none', borderRadius: '10px', fontSize: '1.1rem', fontWeight: '700', cursor: loading ? 'not-allowed' : 'pointer', marginTop: '1.5rem', boxShadow: '0 4px 20px color-mix(in srgb, var(--lk-brass) 40%, transparent)' }}>
+          {loading ? 'جاري المعالجة وتحليل الخيوط...' : 'شغّل المحاكاة'}
         </button>
       </div>
 
@@ -86,33 +86,33 @@ export default function InvestigatePage({ commitments, onSaved }) {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
           <BrainPanels result={result} />
           <div className="glass-panel hud-panel" style={{ padding: '1.5rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '10px', fontSize: '0.9rem', color: '#cbd5e1', flexWrap: 'wrap', gap: '0.5rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '10px', fontSize: '0.9rem', color: 'var(--lk-ink)', flexWrap: 'wrap', gap: '0.5rem' }}>
               <span>📊 الميزانية الأسبوعية (168 ساعة)</span>
               <span>المستخدم: <strong>{result.projected_total}س</strong> / المتبقي: <strong>{Math.max(result.remaining_hours, 0)}س</strong></span>
             </div>
-            <div style={{ width: '100%', height: '14px', background: '#0f172a', borderRadius: '10px', overflow: 'hidden', display: 'flex' }}>
-              <div style={{ width: barWidth(result.current_hours), background: '#38bdf8', height: '100%' }} />
-              <div style={{ width: barWidth(result.added_hours), background: '#f59e0b', height: '100%' }} />
-              <div style={{ width: barWidth(Math.max(result.remaining_hours, 0)), background: 'rgba(255,255,255,0.05)', height: '100%' }} />
+            <div style={{ width: '100%', height: '14px', background: 'var(--lk-surface)', borderRadius: '10px', overflow: 'hidden', display: 'flex' }}>
+              <div style={{ width: barWidth(result.current_hours), background: 'var(--lk-muted)', height: '100%' }} />
+              <div style={{ width: barWidth(result.added_hours), background: 'var(--lk-brass)', height: '100%' }} />
+              <div style={{ width: barWidth(Math.max(result.remaining_hours, 0)), background: 'color-mix(in srgb, var(--lk-ink) 5%, transparent)', height: '100%' }} />
             </div>
           </div>
 
           <div className="glass-panel glass-panel-glow deduction-panel" style={{ padding: '1.8rem', borderColor: riskColor }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', gap: '1rem', flexWrap: 'wrap' }}>
-              <span style={{ fontSize: '1.2rem', fontWeight: 'bold', color: '#f8fafc' }}>💡 استنتاج عَقْل:</span>
-              <span style={{ padding: '6px 16px', borderRadius: '20px', fontSize: '0.85rem', fontWeight: '800', backgroundColor: riskColor, color: '#0f172a' }}>الخطر: {result.burnout_risk}</span>
+              <span style={{ fontSize: '1.2rem', fontWeight: 'bold', color: 'var(--lk-ink)' }}>استنتاج لوكين:</span>
+              <span style={{ padding: '6px 16px', borderRadius: '20px', fontSize: '0.85rem', fontWeight: '800', backgroundColor: riskColor, color: 'var(--lk-surface)' }}>الخطر: {result.burnout_risk}</span>
             </div>
-            <p style={{ fontSize: '1.15rem', lineHeight: '1.7', color: '#f1f5f9', fontStyle: 'italic', margin: 0 }}>"{result.main_insight}"</p>
-            <button onClick={saveDecision} disabled={saving} style={{ width: '100%', padding: '13px', background: result.burnout_risk === 'Critical' ? 'linear-gradient(90deg,#dc2626,#b91c1c)' : 'linear-gradient(90deg,#059669,#10b981)', color: 'white', border: 'none', borderRadius: '10px', fontSize: '1rem', fontWeight: '700', cursor: saving ? 'not-allowed' : 'pointer', marginTop: '1.2rem' }}>
+            <p style={{ fontSize: '1.15rem', lineHeight: '1.7', color: 'var(--lk-ink)', fontStyle: 'italic', margin: 0 }}>"{result.main_insight}"</p>
+            <button className="primary-action" onClick={saveDecision} disabled={saving} style={{ width: '100%', padding: '13px', background: result.burnout_risk === 'Critical' ? 'linear-gradient(90deg,var(--lk-brass),var(--lk-surface))' : 'linear-gradient(90deg,var(--lk-muted),var(--lk-muted))', color: 'white', border: 'none', borderRadius: '10px', fontSize: '1rem', fontWeight: '700', cursor: saving ? 'not-allowed' : 'pointer', marginTop: '1.2rem' }}>
               {saving ? '⏳ جاري حفظ القرار...' : '💾 حفظ القرار النهائي'}
             </button>
           </div>
 
           <div className="glass-panel hud-panel" style={{ padding: '1.8rem' }}>
-            <h4 style={{ marginTop: 0, color: '#38bdf8', fontSize: '1.1rem' }}>📌 الأدلة السلوكية المخفية:</h4>
+            <h4 style={{ marginTop: 0, color: 'var(--lk-muted)', fontSize: '1.1rem' }}>📌 الأدلة السلوكية المخفية:</h4>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginTop: '1rem' }}>
               {result.deductions.map((item, index) => (
-                <div key={index} style={{ background: 'rgba(15,23,42,0.8)', padding: '1rem 1.2rem', borderRadius: '10px', borderRight: '4px solid #38bdf8', color: '#e2e8f0', lineHeight: 1.6 }}>{item}</div>
+                <div key={index} style={{ background: 'color-mix(in srgb, var(--lk-surface) 80%, transparent)', padding: '1rem 1.2rem', borderRadius: '10px', borderRight: '4px solid var(--lk-muted)', color: 'var(--lk-ink)', lineHeight: 1.6 }}>{item}</div>
               ))}
             </div>
           </div>

@@ -1,5 +1,6 @@
 import json
 import os
+from desktop_config import voice_directory
 import sys
 import threading
 from pathlib import Path
@@ -7,6 +8,7 @@ from keyring.backends.Windows import WinVaultKeyring
 from PySide6.QtCore import QProcess, QObject, Property, Signal, Slot, QUrl
 from PySide6.QtGui import QGuiApplication, QIcon
 from PySide6.QtQml import QQmlApplicationEngine
+from locken_theme import T, load_fonts
 from providers import MODELS, generate
 from store import Store
 
@@ -18,6 +20,29 @@ class Desktop(QObject):
     actionReady = Signal(object, str)
     actionPreview = Signal(str)
     previewReady = Signal(str)
+    modelsReady = Signal(str)
+
+    @Slot()
+    def refreshModels(self):
+        def work():
+            import requests
+            options = []
+            try:
+                with requests.Session() as session:
+                    session.trust_env = False
+                    response = session.get("http://127.0.0.1:11434/api/tags", timeout=2, allow_redirects=False)
+                    response.raise_for_status()
+                    for item in response.json()["models"]:
+                        name = item["name"]
+                        size = item.get("size", 0)
+                        if isinstance(name, str) and name:
+                            note = "خفيف" if 0 < size < 3e9 else "متوسط الحجم" if 0 < size < 7e9 else "يتطلب ذاكرة أكبر" if size else "محلي"
+                            options.append(dict(name=name, label=f"{name}   ·   {note}"))
+            except (requests.RequestException, ValueError, KeyError, TypeError):
+                options = []
+            self.modelsReady.emit(json.dumps(options))
+        threading.Thread(target=work, daemon=True).start()
+
     fileFinished = Signal(object, str)
     heard = Signal(str)
     documentReady = Signal(str)
@@ -45,6 +70,10 @@ class Desktop(QObject):
         self.token.connect(self.append)
         self.ended.connect(self.finish)
 
+    @Property("QVariantMap", constant=True)
+    def tokens(self):
+        return T
+
     @Property(str, notify=changed)
     def state(self):
         provider = self.db.setting("provider", "Ollama")
@@ -57,13 +86,13 @@ class Desktop(QObject):
         if self.voice.state() != QProcess.NotRunning:
             self.voice.kill()
             return
-        root = Path(os.environ["LOCALAPPDATA"]) / "AQL" / "voice"
+        root = voice_directory()
         python = root / "Scripts" / "python.exe"
-        script = Path(__file__).resolve().parent / "jarvis-listen.py"
+        script = Path(__file__).resolve().parent / "locken-listen.py"
         if not script.exists():
             script = script.parent.parent / script.name
         if not python.exists() or not (root / "model" / "model.bin").exists():
-            self.notice = "ثبّت الصوت المحلي من setup-jarvis-voice.cmd"
+            self.notice = "محرك الصوت المحلي غير مثبّت. راجع دليل إعداد الصوت."
         else:
             self.notice = "جارٍ تجهيز الميكروفون…"
             self.voice.start(str(python), [str(script), str(root / "model")])
@@ -154,8 +183,9 @@ class Desktop(QObject):
         self.changed.emit()
         def work():
             try:
-                moves = make_plan(url.toLocalFile())
-                self.fileFinished.emit(moves, "preview")
+                conflicts = []
+                moves = make_plan(url.toLocalFile(), conflicts)
+                self.fileFinished.emit((moves, conflicts), "preview")
             except Exception as error:
                 self.fileFinished.emit([], str(error))
         threading.Thread(target=work, daemon=True).start()
@@ -164,14 +194,25 @@ class Desktop(QObject):
     def fileComplete(self, moves, status):
         self.active = False
         if status == "preview":
+            moves, conflicts = moves
             self.plan = moves
             self.notice = "" if moves else "لا توجد ملفات مناسبة للنقل"
-            if moves:
-                self.previewReady.emit("\n".join(f"{s.name}  →  {d.parent.name}" for s,d,*_ in moves))
+            if moves or conflicts:
+                self.previewReady.emit(json.dumps(dict(
+                    files=[f"{s.name}  →  {d.parent.name}" for s, d, *_ in moves],
+                    conflicts=conflicts)))
         else:
             self.undo = moves
             self.notice = status
         self.changed.emit()
+
+    @Slot("QVariantList")
+    def moveSelected(self, indices):
+        if self.active or not indices or any(type(i) not in (float, int) or i != int(i) or not 0 <= i < len(self.plan) for i in indices):
+            return
+        selected = set(indices)
+        self.plan = [move for index, move in enumerate(self.plan) if index in selected]
+        self.moveFiles(False)
 
     @Slot(bool)
     def moveFiles(self, undo):
@@ -274,8 +315,8 @@ class Desktop(QObject):
                     if piece and not self.stop_event.is_set():
                         self.token.emit(piece)
                 self.ended.emit("")
-            except Exception as error:
-                self.ended.emit(str(error))
+            except Exception:
+                self.ended.emit("تعذّر إكمال الرد. راجع الاتصال وإعدادات الخدمة في تفاصيل الخصوصية.")
 
         threading.Thread(target=run, daemon=True).start()
 
@@ -306,8 +347,9 @@ class Desktop(QObject):
 
 def main():
     app = QGuiApplication(sys.argv)
-    app.setApplicationDisplayName("عقل | AQL")
-    app.setWindowIcon(QIcon(str(Path(__file__).resolve().parent / "assets" / "aql.ico")))
+    load_fonts(app)
+    app.setApplicationDisplayName("لوكين | Locken.")
+    app.setWindowIcon(QIcon(str(Path(__file__).resolve().parent / "assets" / "locken.ico")))
     root = Path(os.environ["LOCALAPPDATA"]) / "AYO AI"
     root.mkdir(exist_ok=True)
     desktop = Desktop(Store(root / "history.sqlite"))

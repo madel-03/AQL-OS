@@ -1,6 +1,6 @@
-# Telegram — ربط جارفس
+# Telegram — ربط لوكين
 
-البوت: `aql_jarvis_assistant_bot`. مفتاح BotFather يظل في الخادم فقط؛ لا ترسله في المحادثة أو تضعه في متغير VITE أو Git.
+استخدم اسم البوت المسجّل في BotFather. مفتاح BotFather يظل في الخادم فقط؛ لا ترسله في المحادثة أو تضعه في متغير VITE أو Git.
 
 ## 1. قاعدة البيانات
 
@@ -8,16 +8,16 @@
 
 ## 2. إعداد Render
 
-في خدمة AQL-OS → Environment أضف:
+في خدمة Locken → Environment أضف:
 
 | Key | Value |
 | --- | --- |
 | TELEGRAM_BOT_TOKEN | المفتاح الذي أعطاك BotFather، دون علامات تنصيص |
-| TELEGRAM_BOT_USERNAME | aql_jarvis_assistant_bot |
+| TELEGRAM_BOT_USERNAME | اسم البوت الفعلي بدون @، اختياري |
 | TELEGRAM_WEBHOOK_SECRET | نص عشوائي يولد بالأمر أدناه |
-| TELEGRAM_WEBHOOK_URL | https://aql-os.onrender.com/api/telegram/webhook |
+| TELEGRAM_WEBHOOK_URL | رابط الخادم الفعلي متبوعًا بـ `/api/telegram/webhook` |
 
-يستخدم `APP_URL` الموجود ويجب أن يكون `https://aql-os-orcin.vercel.app` (أو النطاق الفعلي لواجهتك). لا تغيّر باقي المفاتيح. لتوليد سر الويبهوك ونسخه للحافظة شغّل هذا السطر وحده في PowerShell:
+يستخدم `APP_URL` الموجود ويجب أن يشير إلى نطاق الواجهة الفعلي، مثل `https://locken.example.com`. لا تغيّر باقي المفاتيح. لتوليد سر الويبهوك ونسخه للحافظة شغّل هذا السطر وحده في PowerShell:
 
 ```powershell
 node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('hex'))" | Set-Clipboard
@@ -35,7 +35,7 @@ node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('h
 4. ارجع إلى الموقع؛ تظهر هوية الحساب خلال نحو خمس ثوانٍ (أو اضغط «حدّث الحالة»).
 5. تأكد من اسم حساب Telegram ثم اضغط «هذا حسابي — أكّد الربط».
 
-الرابط خاص، صالح عشر دقائق ويُستعمل مرة واحدة. فتح الرابط وحده لا يمنح البوت بيانات الحساب. تأكيد الموقع مطلوب. لا يمكن ربط محادثة Telegram واحدة بحسابي عقل مختلفين. عند وجود تعارض افصل الربط من الحساب السابق أولًا.
+الرابط خاص، صالح عشر دقائق ويُستعمل مرة واحدة. فتح الرابط وحده لا يمنح البوت بيانات الحساب. تأكيد الموقع مطلوب. لا يمكن ربط محادثة Telegram واحدة بحسابي لوكين مختلفين. عند وجود تعارض افصل الربط من الحساب السابق أولًا.
 
 ## 4. جرّب
 

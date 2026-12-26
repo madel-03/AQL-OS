@@ -93,23 +93,23 @@ export default function GoalsPage() {
 
   return (
     <div>
-      {error && <div className="glass-panel" style={{ padding: '1rem 1.2rem', marginBottom: '1.2rem', borderColor: 'rgba(239,68,68,0.4)', color: '#fecaca' }}>⚠️ {error}</div>}
-      {message && <div className="glass-panel" style={{ padding: '1rem 1.2rem', marginBottom: '1.2rem', borderColor: 'rgba(16,185,129,0.4)', color: '#bbf7d0' }}>{message}</div>}
+      {error && <div className="glass-panel" style={{ padding: '1rem 1.2rem', marginBottom: '1.2rem', borderColor: 'color-mix(in srgb, var(--lk-brass) 40%, transparent)', color: 'var(--lk-brass)' }}>⚠️ {error}</div>}
+      {message && <div className="glass-panel" style={{ padding: '1rem 1.2rem', marginBottom: '1.2rem', borderColor: 'color-mix(in srgb, var(--lk-brass) 40%, transparent)', color: 'var(--lk-brass)' }}>{message}</div>}
       <form onSubmit={addGoal} className="glass-panel hud-panel" style={{ padding: '1.5rem', marginBottom: '1.5rem' }}>
-        <h3 style={{ marginTop: 0, color: '#f8fafc' }}>🎯 أضف هدفًا جديدًا</h3>
+        <h3 style={{ marginTop: 0, color: 'var(--lk-ink)' }}>🎯 أضف هدفًا جديدًا</h3>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', marginTop: '1rem' }}>
           <div><label style={labelStyle}>اسم الهدف</label>
             <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="مثال: إطلاق مشروعي، حفظ القرآن..." style={fieldStyle} /></div>
           <div><label style={labelStyle}>تاريخ الاستهداف (اختياري)</label>
             <input type="date" value={targetDate} onChange={(e) => setTargetDate(e.target.value)} style={fieldStyle} /></div>
           <div style={{ display: 'flex', alignItems: 'end' }}>
-            <button type="submit" disabled={busy || !title.trim()} style={{ width: '100%', padding: '11px', background: 'linear-gradient(90deg,#0284c7,#6366f1)', color: 'white', border: 'none', borderRadius: '10px', fontWeight: '700', cursor: busy || !title.trim() ? 'not-allowed' : 'pointer' }}>➕ إضافة الهدف</button>
+            <button type="submit" disabled={busy || !title.trim()} style={{ width: '100%', padding: '11px', background: 'linear-gradient(90deg,var(--lk-surface),var(--lk-brass))', color: 'white', border: 'none', borderRadius: '10px', fontWeight: '700', cursor: busy || !title.trim() ? 'not-allowed' : 'pointer' }}>➕ إضافة الهدف</button>
           </div>
         </div>
       </form>
 
       {goals.length === 0 ? (
-        <div className="glass-panel hud-panel" style={{ padding: '2rem', textAlign: 'center', color: '#94a3b8' }}>لا توجد أهداف بعد. أضف هدفك الأول وابدأ بربط التزاماتك به. 🎯</div>
+        <div className="glass-panel hud-panel" style={{ padding: '2rem', textAlign: 'center', color: 'var(--lk-muted)' }}>لا توجد أهداف بعد. أضف هدفك الأول وابدأ بربط التزاماتك به. 🎯</div>
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1rem' }}>
           {goals.map((g) => {
@@ -124,29 +124,29 @@ export default function GoalsPage() {
                     <input value={editTitle} onChange={(e) => setEditTitle(e.target.value)} style={fieldStyle} />
                     <input type="date" value={editDate} onChange={(e) => setEditDate(e.target.value)} style={fieldStyle} />
                     <div style={{ display: 'flex', gap: '0.6rem' }}>
-                      <button onClick={() => saveEdit(g.id)} style={{ flex: 1, padding: '10px', background: 'linear-gradient(90deg,#059669,#10b981)', color: 'white', border: 'none', borderRadius: '8px', fontWeight: '700', cursor: 'pointer' }}>💾 حفظ</button>
-                      <button onClick={() => setEditingId(null)} style={{ padding: '10px 14px', background: 'rgba(148,163,184,0.1)', color: '#cbd5e1', border: '1px solid rgba(148,163,184,0.3)', borderRadius: '8px', cursor: 'pointer' }}>إلغاء</button>
+                      <button onClick={() => saveEdit(g.id)} style={{ flex: 1, padding: '10px', background: 'linear-gradient(90deg,var(--lk-muted),var(--lk-muted))', color: 'white', border: 'none', borderRadius: '8px', fontWeight: '700', cursor: 'pointer' }}>💾 حفظ</button>
+                      <button onClick={() => setEditingId(null)} style={{ padding: '10px 14px', background: 'color-mix(in srgb, var(--lk-muted) 10%, transparent)', color: 'var(--lk-ink)', border: '1px solid color-mix(in srgb, var(--lk-muted) 30%, transparent)', borderRadius: '8px', cursor: 'pointer' }}>إلغاء</button>
                     </div>
                   </div>
                 ) : (
                   <>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-                      <div style={{ color: '#f8fafc', fontWeight: 800, fontSize: '1.1rem' }}>🎯 {g.title}</div>
+                      <div style={{ color: 'var(--lk-ink)', fontWeight: 800, fontSize: '1.1rem' }}>🎯 {g.title}</div>
                       {daysLeft !== null && (
-                        <span style={{ fontSize: '0.75rem', fontWeight: 800, padding: '4px 10px', borderRadius: '999px', background: daysLeft <= 7 ? 'rgba(239,68,68,0.15)' : daysLeft <= 30 ? 'rgba(245,158,11,0.15)' : 'rgba(16,185,129,0.15)', color: daysLeft <= 7 ? '#fca5a5' : daysLeft <= 30 ? '#fcd34d' : '#6ee7b7' }}>
+                        <span style={{ fontSize: '0.75rem', fontWeight: 800, padding: '4px 10px', borderRadius: '999px', background: daysLeft <= 7 ? 'color-mix(in srgb, var(--lk-brass) 15%, transparent)' : daysLeft <= 30 ? 'color-mix(in srgb, var(--lk-brass) 15%, transparent)' : 'color-mix(in srgb, var(--lk-brass) 15%, transparent)', color: daysLeft <= 7 ? 'var(--lk-brass)' : daysLeft <= 30 ? 'var(--lk-brass)' : 'var(--lk-ink)' }}>
                           {daysLeft < 0 ? 'انتهى الموعد' : `باقي ${daysLeft} يوم`}
                         </span>
                       )}
                     </div>
-                    <div style={{ color: '#94a3b8', fontSize: '0.85rem', marginTop: '0.6rem' }}>تستثمر فيه: <strong style={{ color: '#38bdf8' }}>{linkedHours}س/أسبوع</strong> عبر <strong>{linked.length}</strong> التزام</div>
+                    <div style={{ color: 'var(--lk-muted)', fontSize: '0.85rem', marginTop: '0.6rem' }}>تستثمر فيه: <strong style={{ color: 'var(--lk-muted)' }}>{linkedHours}س/أسبوع</strong> عبر <strong>{linked.length}</strong> التزام</div>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '0.8rem' }}>
                       {linked.map((c) => (
-                        <span key={c.id} style={{ fontSize: '0.75rem', padding: '4px 10px', borderRadius: '999px', border: '1px solid rgba(56,189,248,0.3)', color: '#7dd3fc', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                        <span key={c.id} style={{ fontSize: '0.75rem', padding: '4px 10px', borderRadius: '999px', border: '1px solid color-mix(in srgb, var(--lk-brass) 30%, transparent)', color: 'var(--lk-muted)', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                           {c.title}
-                          <button onClick={() => unlink(c.id)} style={{ background: 'none', border: 'none', color: '#fca5a5', cursor: 'pointer', padding: 0, fontSize: '0.8rem' }}>✕</button>
+                          <button onClick={() => unlink(c.id)} style={{ background: 'none', border: 'none', color: 'var(--lk-brass)', cursor: 'pointer', padding: 0, fontSize: '0.8rem' }}>✕</button>
                         </span>
                       ))}
-                      {linked.length === 0 && <span style={{ color: '#64748b', fontSize: '0.8rem' }}>لا التزامات مرتبطة بعد.</span>}
+                      {linked.length === 0 && <span style={{ color: 'var(--lk-muted)', fontSize: '0.8rem' }}>لا التزامات مرتبطة بعد.</span>}
                     </div>
                     {free.length > 0 && (
                       <select defaultValue="" onChange={(e) => { if (e.target.value) link(g.id, e.target.value); }} style={{ ...fieldStyle, marginTop: '0.9rem' }}>
@@ -155,8 +155,8 @@ export default function GoalsPage() {
                       </select>
                     )}
                     <div style={{ display: 'flex', gap: '6px', marginTop: '1rem' }}>
-                      <button onClick={() => { setEditingId(g.id); setEditTitle(g.title); setEditDate(g.target_date || ''); }} style={{ fontSize: '0.8rem', padding: '5px 12px', borderRadius: '999px', border: '1px solid rgba(56,189,248,0.35)', background: 'rgba(56,189,248,0.1)', color: '#7dd3fc', cursor: 'pointer', fontWeight: '700' }}>تعديل ✏️</button>
-                      <button onClick={() => removeGoal(g.id)} style={{ fontSize: '0.8rem', padding: '5px 12px', borderRadius: '999px', border: '1px solid rgba(239,68,68,0.35)', background: 'rgba(239,68,68,0.1)', color: '#fca5a5', cursor: 'pointer', fontWeight: '700' }}>حذف 🗑️</button>
+                      <button onClick={() => { setEditingId(g.id); setEditTitle(g.title); setEditDate(g.target_date || ''); }} style={{ fontSize: '0.8rem', padding: '5px 12px', borderRadius: '999px', border: '1px solid color-mix(in srgb, var(--lk-brass) 35%, transparent)', background: 'color-mix(in srgb, var(--lk-brass) 10%, transparent)', color: 'var(--lk-muted)', cursor: 'pointer', fontWeight: '700' }}>تعديل ✏️</button>
+                      <button onClick={() => removeGoal(g.id)} style={{ fontSize: '0.8rem', padding: '5px 12px', borderRadius: '999px', border: '1px solid color-mix(in srgb, var(--lk-brass) 35%, transparent)', background: 'color-mix(in srgb, var(--lk-brass) 10%, transparent)', color: 'var(--lk-brass)', cursor: 'pointer', fontWeight: '700' }}>حذف 🗑️</button>
                     </div>
                   </>
                 )}

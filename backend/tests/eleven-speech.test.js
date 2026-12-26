@@ -7,7 +7,7 @@ test('selected voice is server-side, Arabic settings are sent and identical requ
   assert.equal((await speak('هلا')).toString(),'audio');await speak('هلا');assert.equal(calls,1);
 });
 test('missing key, paid voice restrictions and invalid audio have clear safe errors',async()=>{
- await assert.rejects(createElevenSpeech({config:{}})('هلا'),/ELEVENLABS_API_KEY/);
+ await assert.rejects(createElevenSpeech({config:{}})('هلا'),/إعداد خدمة الصوت/);
  await assert.rejects(createElevenSpeech({config:{ELEVENLABS_API_KEY:'private-key'},fetcher:async()=>new Response('private-provider-body',{status:402})})('هلا'),/خطة مدفوعة/);
  await assert.rejects(createElevenSpeech({config:{ELEVENLABS_API_KEY:'private-key'},fetcher:async()=>new Response('{}',{headers:{'Content-Type':'application/json'}})})('هلا'),/ملفًا صوتيًا/);
 });

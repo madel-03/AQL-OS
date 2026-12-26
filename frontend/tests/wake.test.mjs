@@ -6,29 +6,29 @@ import { calendarConversation } from '../src/features/calendar/calendar-conversa
 const tick = (ms = 12) => new Promise(resolve => setTimeout(resolve, ms));
 test('a stable interim-only wake name receives a spoken acknowledgement, including immediate service end', async () => {
   const calls = []; const f = fixture(async (text, meta) => calls.push({ text, wakeOnly: meta.wakeOnly }), { wakeDelay: 12 });
-  f.engine.start(); f.instances[0].result('يا جارفس', false); await tick(30);
+  f.engine.start(); f.instances[0].result('يا لوكين', false); await tick(30);
   assert.deepEqual(calls, [{ text: '', wakeOnly: true }]);
   f.engine.stop();
-  const ended = fixture(async (text, meta) => calls.push({ text, wakeOnly: meta.wakeOnly })); ended.engine.start(); ended.instances[0].result('يا جارفس', false); ended.instances[0].onend(); await tick();
+  const ended = fixture(async (text, meta) => calls.push({ text, wakeOnly: meta.wakeOnly })); ended.engine.start(); ended.instances[0].result('يا لوكين', false); ended.instances[0].onend(); await tick();
   assert.equal(calls.length, 2); assert.equal(calls[1].wakeOnly, true); ended.engine.stop();
 });
 test('continued speech cancels the interim greeting and never force-closes the microphone', async () => {
   const calls = []; const f = fixture(async (text, meta) => calls.push({ text, wakeOnly: meta.wakeOnly }), { wakeDelay: 30, finalizeDelay: 20, silenceDelay: 10 });
   f.engine.start(); const rec = f.instances[0]; let nativeStops = 0;
-  rec.stop = () => { nativeStops++; rec.result('يا جارفس اضف موعد بعد ربع ساعة', true); rec.onend?.(); };
-  rec.result('يا جارفس', false); await tick(5); rec.result('يا جارفس اضف موعد بعد ربع ساعة', false); await tick(55);
+  rec.stop = () => { nativeStops++; rec.result('يا لوكين اضف موعد بعد ربع ساعة', true); rec.onend?.(); };
+  rec.result('يا لوكين', false); await tick(5); rec.result('يا لوكين اضف موعد بعد ربع ساعة', false); await tick(55);
   assert.equal(nativeStops, 0); assert.deepEqual(calls, []); f.engine.submitCaptured(); await tick(); assert.deepEqual(calls, [{ text: 'اضف موعد بعد ربع ساعة', wakeOnly: false }]); f.engine.stop();
-  const stopped = fixture(async () => calls.push('unexpected'), { wakeDelay: 10 }); stopped.engine.start(); stopped.instances[0].result('يا جارفس', false); stopped.engine.hide(); await tick(25); assert.equal(calls.length, 1);
+  const stopped = fixture(async () => calls.push('unexpected'), { wakeDelay: 10 }); stopped.engine.start(); stopped.instances[0].result('يا لوكين', false); stopped.engine.hide(); await tick(25); assert.equal(calls.length, 1);
 });
 test('mobile final result settles even when speechend is never emitted', async () => {
   const calls = []; const { engine, instances } = fixture(async text => calls.push(text), { silenceDelay: 15, continuous: false });
-  engine.start(); const rec = instances[0]; assert.equal(rec.continuous, false); rec.onspeechstart(); rec.result('يا جارفس اضف موعد بعد ربع ساعة');
+  engine.start(); const rec = instances[0]; assert.equal(rec.continuous, false); rec.onspeechstart(); rec.result('يا لوكين اضف موعد بعد ربع ساعة');
   await tick(55); assert.deepEqual(calls, ['اضف موعد بعد ربع ساعة']); engine.stop();
 });
 test('unfinished mobile speech survives timeout for explicit submission; ambient text cannot be submitted', async () => {
   const calls = [], captures = []; const { engine, instances, errors } = fixture(async text => calls.push(text), { silenceDelay: 10, utteranceLimit: 30, onCapture: text => captures.push(text) });
   engine.start(); const rec = instances[0]; rec.result('محادثة جانبية', false); assert.equal(engine.submitCaptured('احفظ الموعد'), false);
-  rec.result('يا جارفس'); rec.result('اضف موعد بعد 15 دقيقة لمدة نصف ساعة', false);
+  rec.result('يا لوكين'); rec.result('اضف موعد بعد 15 دقيقة لمدة نصف ساعة', false);
   await tick(50); assert.equal(calls.length, 0); assert.equal(errors.at(-1), 'speech-incomplete');
   assert.equal(captures.at(-1), 'اضف موعد بعد 15 دقيقة لمدة نصف ساعة'); assert.equal(engine.submitCaptured(), true);
   await tick(); assert.deepEqual(calls, ['اضف موعد بعد 15 دقيقة لمدة نصف ساعة']); assert.equal(engine.submitCaptured(), false); engine.stop();
@@ -36,7 +36,7 @@ test('unfinished mobile speech survives timeout for explicit submission; ambient
 test('confirmation variants save the displayed draft and acknowledgements never re-plan or save', async () => {
   let saves = 0, preparations = 0;
   const actions = { pending: true, plan: { event: { title: 'Gym' } }, confirm: async () => { saves++; return 'Saved'; }, prepare: async () => { preparations++; return { kind: 'clarify', question: '?' }; } };
-  for (const text of ['أكدالموعد', 'تأكيد الموعد', 'طيب أكد الموعد', 'يا جارفس أكد الموعد', 'أكد']) assert.equal(await calendarConversation(text, actions), 'Saved', text);
+  for (const text of ['أكدالموعد', 'تأكيد الموعد', 'طيب أكد الموعد', 'يا لوكين أكد الموعد', 'أكد']) assert.equal(await calendarConversation(text, actions), 'Saved', text);
   assert.equal(saves, 5); assert.equal(preparations, 0);
   await calendarConversation('نعم', actions); await calendarConversation('تمام', actions);
   assert.equal(saves, 5); assert.equal(preparations, 0);
@@ -46,7 +46,7 @@ test('confirmation variants save the displayed draft and acknowledgements never 
 });
 test('final speech fragments join before dispatch, and speech activity/interim results prevent early cutoff', async () => {
   const calls = []; const { engine, instances } = fixture(async text => calls.push(text), { silenceDelay: 25 }); engine.start();
-  const rec = instances[0]; rec.result('يا جارفس اضف موعد'); await tick(10); assert.equal(calls.length, 0);
+  const rec = instances[0]; rec.result('يا لوكين اضف موعد'); await tick(10); assert.equal(calls.length, 0);
   rec.onspeechstart(); await tick(40); assert.equal(calls.length, 0);
   rec.result('بعد خمس دقائق', false); rec.onspeechend(); await tick(40); assert.equal(calls.length, 0);
   rec.result('بعد خمس دقائق لمدة نصف ساعة', true); await tick(45);
@@ -54,9 +54,9 @@ test('final speech fragments join before dispatch, and speech activity/interim r
 });
 test('service restart preserves unfinished fragments; stopping discards queued speech', async () => {
   const calls = []; const { engine, instances } = fixture(async text => calls.push(text), { silenceDelay: 35 }); engine.start();
-  instances[0].result('يا جارفس اضف موعد'); instances[0].onend(); await tick(8);
+  instances[0].result('يا لوكين اضف موعد'); instances[0].onend(); await tick(8);
   instances.at(-1).result('بكرة الخامسة مساء'); await tick(50); assert.deepEqual(calls, ['اضف موعد بكرة الخامسة مساء']);
-  instances.at(-1).result('يا جارفس احذف شي'); engine.stop(); await tick(45); assert.equal(calls.length, 1);
+  instances.at(-1).result('يا لوكين احذف شي'); engine.stop(); await tick(45); assert.equal(calls.length, 1);
 });
 test('direct chat microphone captures one complete utterance without a wake name and stops', async () => {
   const calls = []; const { engine, instances } = fixture(async text => calls.push(text), { requireWake: false, silenceDelay: 15 }); engine.start();
@@ -82,33 +82,34 @@ test('direct chat uses calendar preparation, clarification and explicit confirma
 });
 function fixture(onCommand = async () => {}, options = {}) {
   const instances = [], phases = [], errors = [];
-  const engine = createWakeListener({ name: 'جارفس', lang: 'ar-SA', silenceDelay: 0, restartDelay: 2, commandWindow: 40, onCommand, onStatus: value => phases.push(value), onError: value => errors.push(value), createRecognition: () => {
+  const engine = createWakeListener({ name: 'لوكين', lang: 'ar-SA', silenceDelay: 0, restartDelay: 2, commandWindow: 40, onCommand, onStatus: value => phases.push(value), onError: value => errors.push(value), createRecognition: () => {
     const rec = { aborted: false, results: [], start() { this.onstart?.(); }, abort() { this.aborted = true; }, result(text, final = true) { const result = [{ transcript: text }]; result.isFinal = final; const index = this.results.length && !this.results.at(-1).isFinal ? this.results.length - 1 : this.results.length; this.results[index] = result; this.onresult?.({ resultIndex: index, results: this.results }); } }; instances.push(rec); return rec;
   }, ...options });
   return { engine, instances, phases, errors };
 }
-test('wake matching is anchored and word bounded, with Jarvis spellings and custom names', () => {
-  assert.equal(wakeMatch('ياجارفس وش عندي اليوم', 'جارفس'), 'وش عندي اليوم');
-  assert.equal(wakeMatch('يا جارفز افتح التقويم', 'جارفس'), 'افتح التقويم');
-  assert.equal(wakeMatch('يا جارفيس، وش عندي اليوم؟', 'جارفس'), 'وش عندي اليوم');
-  assert.equal(wakeMatch('Hey Jarvis what is on today', 'يا جارفس'), 'what is on today');
-  assert.equal(wakeMatch('يا عقلان', 'عقل'), null);
-  assert.equal(wakeMatch('أنا كنت أتكلم عن جارفس', 'جارفس'), null);
+test('wake matching is anchored and word bounded, with Locken spellings and custom names', () => {
+  assert.equal(wakeMatch('Hey assistant open calendar', 'Locken'), null);
+  assert.equal(wakeMatch('يالوكين وش عندي اليوم', 'لوكين'), 'وش عندي اليوم');
+  assert.equal(wakeMatch('Hey Locken افتح التقويم', 'لوكين'), 'افتح التقويم');
+  assert.equal(wakeMatch('يا لوكين، وش عندي اليوم؟', 'لوكين'), 'وش عندي اليوم');
+  assert.equal(wakeMatch('Hey Locken what is on today', 'يا لوكين'), 'what is on today');
+  assert.equal(wakeMatch('يا لوكينان', 'لوكين'), null);
+  assert.equal(wakeMatch('أنا كنت أتكلم عن لوكين', 'لوكين'), null);
   assert.equal(wakeMatch('يا مساعدي افتح المهام', 'مساعدي'), 'افتح المهام');
   assert.equal(validWakeName(''), false); assert.equal(validWakeName('a'.repeat(31)), false);
 });
 test('Arabic listening settings and alternative wake spellings work without executing interim speech', async () => {
   const calls = [], heard = []; const { engine, instances } = fixture(async command => calls.push(command), { lang: 'ar-SA', onHeard: text => heard.push(text) });
   engine.start(); const rec = instances[0]; assert.equal(rec.lang, 'ar-SA'); assert.equal(rec.interimResults, true); assert.equal(rec.maxAlternatives, 3);
-  rec.result('يا جارفس افتح التقويم', false); assert.equal(calls.length, 0); assert.equal(heard.at(-1), 'يا جارفس افتح التقويم');
-  const alternatives = [{ transcript: 'يا جابر افتح التقويم' }, { transcript: 'يا جارفيس افتح التقويم' }]; alternatives.isFinal = true;
+  rec.result('يا لوكين افتح التقويم', false); assert.equal(calls.length, 0); assert.equal(heard.at(-1), 'يا لوكين افتح التقويم');
+  const alternatives = [{ transcript: 'يا جابر افتح التقويم' }, { transcript: 'يا لوكين افتح التقويم' }]; alternatives.isFinal = true;
   rec.onresult({ resultIndex: 0, results: [alternatives] }); await tick(); assert.deepEqual(calls, ['افتح التقويم']); engine.stop();
 });
 test('no autostart and ambient/interim speech never becomes a command; stop cleans up', async () => {
   const calls = []; const { engine, instances } = fixture(async command => calls.push(command));
   assert.equal(instances.length, 0); engine.start();
-  instances[0].result('random conversation'); instances[0].result('يا جارفس افتح المهام', false); assert.equal(calls.length, 0);
-  instances[0].result('يا جارفس افتح المهام'); await tick(); assert.deepEqual(calls, ['افتح المهام']); assert.equal(instances[0].aborted, true);
+  instances[0].result('random conversation'); instances[0].result('يا لوكين افتح المهام', false); assert.equal(calls.length, 0);
+  instances[0].result('يا لوكين افتح المهام'); await tick(); assert.deepEqual(calls, ['افتح المهام']); assert.equal(instances[0].aborted, true);
   engine.stop(); const count = instances.length; await tick(); assert.equal(instances.length, count);
 });
 test('wake-only allows one follow-up after acknowledgement, then requires wake again', async (t) => {
@@ -117,7 +118,7 @@ test('wake-only allows one follow-up after acknowledgement, then requires wake a
   const { engine, instances } = fixture(async command => { calls.push(command); });
   t.after(() => engine.stop());
   engine.start();
-  instances[0].result('يا جارفس');
+  instances[0].result('يا لوكين');
   await Promise.resolve();
   t.mock.timers.tick(2);
   instances.at(-1).result('وش عندي اليوم');
@@ -128,12 +129,12 @@ test('wake-only allows one follow-up after acknowledgement, then requires wake a
 });
 test('follow-up window expires instead of treating later speech as commands', async () => {
   const calls = []; const { engine, instances } = fixture(async command => calls.push(command), { commandWindow: 10 }); engine.start();
-  instances[0].result('جارفس'); await tick(30); instances.at(-1).result('ambient words'); assert.deepEqual(calls, ['']); engine.stop();
+  instances[0].result('لوكين'); await tick(30); instances.at(-1).result('ambient words'); assert.deepEqual(calls, ['']); engine.stop();
 });
 test('busy command does not listen to speaker output; hide aborts and prevents late restart', async () => {
   let release, signal;
   const { engine, instances } = fixture((command, context) => { signal = context.signal; return new Promise(resolve => { release = resolve; }); }); engine.start();
-  instances[0].result('جارفس وش عندي اليوم'); assert.equal(instances[0].aborted, true);
+  instances[0].result('لوكين وش عندي اليوم'); assert.equal(instances[0].aborted, true);
   await tick(); assert.equal(instances.length, 1); engine.hide(); assert.equal(signal.aborted, true); release(); await tick(); assert.equal(instances.length, 1); assert.equal(engine.enabled, false);
 });
 test('other microphone/speech pauses recognition, idle resumes, denied permission stops permanently', async () => {
@@ -174,7 +175,7 @@ test('clarification outcomes allow one bounded conversational follow-up', async 
   });
   try {
     engine.start();
-    instances[0].result('يا جارفس أضف موعد');
+    instances[0].result('يا لوكين أضف موعد');
     await Promise.resolve();
     t.mock.timers.tick(2);
     assert.equal(instances.length, 2);

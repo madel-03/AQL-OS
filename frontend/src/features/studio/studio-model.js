@@ -2,7 +2,7 @@ const text = (value, max) => typeof value === 'string' ? value.trim().slice(0, m
 const array = (value) => Array.isArray(value) ? value : [];
 const number = (value, fallback, min, max) => Number.isFinite(value) ? Math.max(min, Math.min(max, value)) : fallback;
 const id = (value) => text(value, 160);
-export const studioKey = (userId) => `aql-studio-v1:${userId}`;
+export const studioKey = (userId) => `locken-studio-v1:${userId}`;
 export const defaultStudio = () => ({ tab: 'focus', notes: [], pins: [], projects: [], memories: [], hiddenMemories: [], sessions: [], focus: null, dismissed: {}, ambient: { kind: 'rain', volume: 20, autoLight: false } });
 export const tabs = ['focus', 'desk', 'ideas', 'projects', 'memory', 'ambience', 'device', 'calendar', 'tasks'];
 
@@ -59,7 +59,7 @@ export function ideaEdges(nodes) {
     const a = nodes[i]; const b = nodes[j];
     const shared = topicWords(a.title).filter((word) => topicWords(b.title).includes(word));
     const linked = a.links?.some((link) => `${link.type}:${link.id}` === b.key) || b.links?.some((link) => `${link.type}:${link.id}` === a.key);
-    if (linked || shared.length >= 2) edges.push({ a: a.key, b: b.key, shared, linked: !!linked });
+    if (linked || shared.length >= 2 || shared.some(word => word.length >= 5)) edges.push({ a: a.key, b: b.key, shared, linked: !!linked });
   }
   return edges.slice(0, 60);
 }

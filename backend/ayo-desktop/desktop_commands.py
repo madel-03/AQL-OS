@@ -74,9 +74,9 @@ def open_service(action):
 
 
 def today_summary(token):
-    """Use the signed-in AQL user's existing calendar connection. No model call."""
+    """Use the signed-in Locken user's existing calendar connection. No model call."""
     if not token:
-        return "افتح نافذة عقل وسجّل دخولك، ثم اربط تقويم Google."
+        return "افتح نافذة لوكين وسجّل دخولك، ثم اربط تقويم Google."
     start = datetime.combine(date.today(), datetime.min.time())
     params = {"from": start.astimezone().isoformat(),
               "until": (start + timedelta(days=1)).astimezone().isoformat()}
@@ -87,7 +87,7 @@ def today_summary(token):
                                  headers={"Authorization": "Bearer " + token},
                                  allow_redirects=False, timeout=(4, 16))
             if result.status_code in (401, 409):
-                return "افتح عقل وتأكد من تسجيل الدخول وربط تقويم Google."
+                return "افتح لوكين وتأكد من تسجيل الدخول وربط تقويم Google."
             result.raise_for_status()
             data = result.json()
         events = data["events"]

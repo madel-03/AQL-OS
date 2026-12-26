@@ -1,6 +1,6 @@
 import { normalizeVoice, wakeMatch } from './wake-listener.js';
 export function voiceIntent(text, { calendarPending = false, taskPending = false } = {}) {
-  const raw = normalizeVoice(text); const withoutWake = wakeMatch(raw, 'جارفس');
+  const raw = normalizeVoice(text); const withoutWake = wakeMatch(raw, 'لوكين');
   const value = (withoutWake === null ? raw : withoutWake).replace(/^(?:(?:لو سمحت|من فضلك|ممكن|طيب|تمام|ايوه|نعم|please|yes|okay|ok)\s+){1,3}/, '').replace(/\s+(?:لو سمحت|من فضلك|please)$/, '');
   if (/^(وقف الاستماع|اوقف الاستماع|وقف المايك|stop listening|stop microphone)$/.test(value)) return { type: 'stop' };
   if (/^(افتح|open)\s+/.test(value)) {

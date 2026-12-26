@@ -7,6 +7,7 @@
     "dev": "vite",
     "test": "node --test tests/*.test.mjs",
     "build": "vite build",
+    "build:desktop": "node build-desktop.mjs",
     "lint": "eslint .",
     "preview": "vite preview",
     "test:appearance": "node --test tests/appearance.test.mjs",

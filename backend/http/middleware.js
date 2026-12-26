@@ -1,9 +1,10 @@
+import { siteOrigin, setting } from '../deployment.js';
 import express from 'express';
 import cors from 'cors';
 
 export function configureHttp(app) {
   app.disable('x-powered-by');
-  const configuredWebOrigins = (process.env.AQL_WEB_ORIGINS || '').split(',')
+  const configuredWebOrigins = (setting('WEB_ORIGINS') || '').split(',')
     .map(value => value.trim()).filter(value => /^https?:\/\/[^/?#@\s]+$/.test(value));
   app.use(cors({
     origin: [
@@ -11,7 +12,7 @@ export function configureHttp(app) {
       'http://localhost:5174',
       'http://127.0.0.1:5173',
       'http://127.0.0.1:5174',
-      'https://aql-os-orcin.vercel.app',
+      siteOrigin,
       ...configuredWebOrigins,
     ],
   }));

@@ -1,3 +1,4 @@
+import { brand } from '../../lib/brand.js';
 import { studySections, studyMap } from './lecture-study.js';
 import { lectureInline } from './lecture-reading.js';
 
@@ -6,11 +7,17 @@ export function printLecture(result, title, en) {
   if (!preview) return false;
   preview.opener = null;
   const doc = preview.document;
-  doc.title = title;
+  doc.title = title + ' · ' + (en ? brand.name : brand.arabic);
+  for (const key of ['surface', 'ink', 'muted', 'body', 'display']) {
+    doc.documentElement.style.setProperty('--lk-' + key, brand[key]);
+  }
+  if (document.fonts) for (const font of document.fonts) {
+    if (font.family === brand.body || font.family === brand.display) doc.fonts.add(font);
+  }
   doc.documentElement.lang = en ? 'en' : 'ar';
   doc.documentElement.dir = en ? 'ltr' : 'rtl';
   const style = doc.createElement('style');
-  style.textContent = 'body{font:16px/1.7 Arial,sans-serif;max-width:850px;margin:32px auto;padding:0 20px;color:#202735} h1,h2,h3{break-after:avoid} p{white-space:pre-wrap;overflow-wrap:anywhere} button{font:inherit;padding:6px 16px}h2{border-bottom:1px solid #cbd5e1;padding-bottom:5px;margin-top:26px}p{margin:0 0 10px}.item{border-inline-start:2px solid #64748b;padding-inline-start:12px;margin:12px 0}.answer{margin-inline-start:10px}bdi{font-size:.85em;color:#475569} .concept-map{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 30px;padding-inline-start:28px}.concept-map li{border:1px solid #94bbb5;border-radius:6px;padding:7px;break-inside:avoid} @page{size:A4;margin:18mm} @media print{body{margin:0;padding:0}button{display:none}}';
+  style.textContent = 'body{font:16px/1.7 var(--lk-body),sans-serif;max-width:850px;margin:32px auto;padding:0 20px;color:var(--lk-surface)} h1,h2,h3{break-after:avoid;font-family:var(--lk-display),var(--lk-body),serif;font-weight:600} p{white-space:pre-wrap;overflow-wrap:anywhere} button{font:inherit;padding:6px 16px}h2{border-bottom:1px solid var(--lk-ink);padding-bottom:5px;margin-top:26px}p{margin:0 0 10px}.item{border-inline-start:2px solid var(--lk-muted);padding-inline-start:12px;margin:12px 0}.answer{margin-inline-start:10px}bdi{font-size:.85em;color:var(--lk-surface)} .concept-map{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 30px;padding-inline-start:28px}.concept-map li{border:1px solid var(--lk-muted);border-radius:6px;padding:7px;break-inside:avoid} @page{size:A4;margin:18mm} @media print{body{margin:0;padding:0}button{display:none}}';
   doc.head.append(style);
   const add = (tag, text) => {
     const element = doc.createElement(tag);

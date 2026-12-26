@@ -8,7 +8,7 @@ import { companionRouter } from '../routes/companion.js';
 import { performStep } from '../windows-companion.js';
 
 test('desktop folder and note use the Windows desktop destination', async t => {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'aql-location-'));
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'locken-location-'));
   t.after(() => fs.rm(root, { recursive: true, force: true }));
   const desktop = path.join(root, 'redirected-desktop');
   await fs.mkdir(desktop);
@@ -21,7 +21,7 @@ test('desktop folder and note use the Windows desktop destination', async t => {
 });
 
 test('paired phone creates a note, reports its result and stops remaining steps', async t => {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'aql-companion-'));
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'locken-companion-'));
   t.after(() => fs.rm(root, { recursive: true, force: true }));
   const app = express();
   const steps = [{ type: 'folder', path: 'جامعة' }, { type: 'note', path: 'جامعة/واجب.txt', content: 'مراجعة المحاضرة' }];
@@ -76,7 +76,7 @@ test('paired phone creates a note, reports its result and stops remaining steps'
   assert.equal(await performStep(root, task.step), 'تم إنشاء الملف جامعة/مراجعة.md');
   assert.equal(await fs.readFile(path.join(root, 'جامعة/مراجعة.md'), 'utf8'), 'واجب.txt');
   await call('/tick', { report: { id: task.id, index: task.index, ok: true, message: 'تم' } }, token);
-  await call('/task', { message: 'يا جارفس شغّل تحديثات ستيم المعلّقة' });
+  await call('/task', { message: 'يا لوكين شغّل تحديثات ستيم المعلّقة' });
   const updateTask = await call('/tick', {}, token);
   assert.deepEqual(updateTask.step, { type: 'steam_updates' });
   await call('/tick', { report: { id: updateTask.id, index: updateTask.index, ok: false, message: 'تعذّر التحقق' } }, token);

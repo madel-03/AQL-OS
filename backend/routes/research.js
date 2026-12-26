@@ -1,3 +1,4 @@
+import { setting } from '../deployment.js';
 import express from 'express';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -24,7 +25,7 @@ export async function readPublicPage(rawUrl, redirects = 0) {
   const address = addresses.find((item) => item.family === 4) || addresses[0];
   return new Promise((resolve, reject) => {
     const request = https.get(url, {
-      headers: { 'User-Agent': 'AQL-Research/1.0', 'Accept': 'text/html,text/plain', 'Accept-Encoding': 'identity' },
+      headers: { 'User-Agent': 'Locken-Research/1.0', 'Accept': 'text/html,text/plain', 'Accept-Encoding': 'identity' },
       lookup: (_hostname, options, callback) => options.all ? callback(null, [address]) : callback(null, address.address, address.family),
     }, (response) => {
       if ([301, 302, 303, 307, 308].includes(response.statusCode) && response.headers.location) {
@@ -166,7 +167,7 @@ export async function runResearch({ topic, lang, generate, update, search = sear
   }
 }
 
-export function createResearchRouter({ requireAuth, generate, run = runResearch, directory = process.env.AQL_DATA_DIR || path.resolve('data/research') }) {
+export function createResearchRouter({ requireAuth, generate, run = runResearch, directory = setting('DATA_DIR') || path.resolve('data/research') }) {
   const router = express.Router();
   let active = 0; const users = new Set(); const activeJobs = new Set();
   let activeExports = 0;
@@ -221,7 +222,7 @@ export function createResearchRouter({ requireAuth, generate, run = runResearch,
       const file = await (format === 'pdf' ? exportPdf(job) : exportDocx(job));
       res.set({
         'Content-Type': format === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-        'Content-Disposition': `attachment; filename="aql-research-${job.id}.${format}"`,
+        'Content-Disposition': `attachment; filename="locken-research-${job.id}.${format}"`,
         'Cache-Control': 'no-store',
         'X-Content-Type-Options': 'nosniff',
       }).send(file);

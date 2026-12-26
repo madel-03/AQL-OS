@@ -19,10 +19,10 @@ from web_desktop import DesktopWindow
 
 class CommandTests(unittest.TestCase):
     def test_local_whisper_variants(self):
-        self.assertEqual(intent(wake_request("يا عقل، افتح تقويم")), "calendar")
-        self.assertEqual(intent(wake_request("يا جارفس افتح سبوتي فايا")), "spotify")
-        self.assertIn("خبز", notepad_draft(wake_request("يا جارفس افتح المفكرة وكتب ليقائمة المشترايات")))
-        self.assertIn("خبز", notepad_draft(wake_request("يا جارفس، افتح المفكرة واكتب ليقائمة المشتريات")))
+        self.assertEqual(intent(wake_request("يا لوكين، افتح تقويم")), "calendar")
+        self.assertEqual(intent(wake_request("يا لوكين افتح سبوتي فايا")), "spotify")
+        self.assertIn("خبز", notepad_draft(wake_request("يا لوكين افتح المفكرة وكتب ليقائمة المشترايات")))
+        self.assertIn("خبز", notepad_draft(wake_request("يا لوكين، افتح المفكرة واكتب ليقائمة المشتريات")))
         self.assertEqual(notepad_draft("افتح المفكرة واكتب لي مَرحبًا  بالعالم"), "مَرحبًا  بالعالم")
         self.assertIsNone(notepad_draft("لا تفتح المفكرة واكتب لي قائمة مشتريات"))
 
@@ -40,11 +40,12 @@ class CommandTests(unittest.TestCase):
         self.assertTrue(SCREEN.search("وش المشكلة اللي على شاشتي؟"))
 
     def test_wake_word_preserves_command(self):
-        self.assertEqual(wake_request("يا جَارفس، افتح المفكرة واكتب لي قائمة مشتريات"),
+        self.assertEqual(wake_request("يا لوكين، افتح المفكرة واكتب لي قائمة مشتريات"),
                          "افتح المفكرة واكتب لي قائمة مشتريات")
-        self.assertEqual(wake_request("يا عقل!"), "")
-        self.assertEqual(wake_request("Hey Jarvis, open Spotify"), "open Spotify")
-        self.assertIsNone(wake_request("مكتوب يا جارفس افتح التقويم"))
+        self.assertEqual(wake_request("يا لوكين!"), "")
+        self.assertIsNone(wake_request("Hey Jarvis, open Spotify"))
+        self.assertEqual(wake_request("Hey Locken, open Spotify"), "open Spotify")
+        self.assertIsNone(wake_request("مكتوب يا لوكين افتح التقويم"))
 
     @patch("desktop_commands.QDesktopServices.openUrl", return_value=True)
     def test_fixed_destinations(self, opener):
@@ -78,7 +79,7 @@ class CommandTests(unittest.TestCase):
 class OverlayTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication(["AQL-Orb-Tests"])
+        cls.app = QApplication.instance() or QApplication(["Locken-Orb-Tests"])
 
     def test_all_states_paint_and_pause_when_hidden(self):
         orb = DesktopOrb()
@@ -113,7 +114,10 @@ class OverlayTests(unittest.TestCase):
 
     @unittest.skipUnless(sys.platform == "win32", "Native Windows controls")
     def test_window_workflow(self):
-        with patch("web_desktop.QSettings", return_value=QSettings("AQL-Test", "Orb")), \
+        with patch("web_desktop.install_interface", return_value="<html></html>"), \
+                patch("web_desktop.existing_profile", return_value=None), \
+                patch("web_desktop.DesktopWindow.ensure_bridge"), \
+                patch("web_desktop.desktop_settings", return_value=QSettings("Locken-Test", "Orb")), \
                 patch("web_desktop.DesktopWindow.load_site") as load, \
                 patch("web_desktop.QSystemTrayIcon.show"), \
                 patch("notepad_control.subprocess.Popen") as writer, \
@@ -136,13 +140,13 @@ class OverlayTests(unittest.TestCase):
                 with patch.object(voice, "reply", side_effect=lambda _: setattr(voice, "busy", False)):
                     voice.handle_phrase("افتح سبوتيفاي")
                     launch.assert_not_called()
-                    voice.handle_phrase("يا جارفس")
+                    voice.handle_phrase("يا لوكين")
                     self.assertEqual(window.island.state, "listening")
                     voice.handle_phrase("افتح سبوتيفاي")
                     self.app.processEvents()
                     launch.assert_called_once_with("spotify")
                     self.assertEqual(window.island.state, "tool")
-                    voice.handle_phrase("يا جارفس افتح المفكرة واكتب لي قائمة مشتريات")
+                    voice.handle_phrase("يا لوكين افتح المفكرة واكتب لي قائمة مشتريات")
                     self.assertEqual(window.island.state, "approval")
                     self.assertIn("خبز", window.notepad_session.editor.toPlainText())
                     writer.assert_not_called()
@@ -156,23 +160,23 @@ class OverlayTests(unittest.TestCase):
                         window.open_control()
                         panel = window.control
                         self.assertTrue(panel.isVisible())
-                        voice.handle_phrase("يا جارفس افتح المفكرة واكتب لي قائمة مشتريات")
+                        voice.handle_phrase("يا لوكين افتح المفكرة واكتب لي قائمة مشتريات")
                         token.assert_not_called()
                         panel.share.setChecked(True)
-                        voice.handle_phrase("يا جارفس رتّب لي مقاضي الأسبوع لشخصين")
+                        voice.handle_phrase("يا لوكين رتّب لي مقاضي الأسبوع لشخصين")
                         token.assert_called_once()
                         self.assertIn("لشخصين", panel.original)
                         panel.on_plan(panel.generation, '{"action":"draft","text":"خبز وفاكهة"}')
                         self.assertEqual(window.island.state, "approval")
                         self.assertFalse(window.notepad_session.isVisible())
-                        voice.handle_phrase("يا جارفس توقف")
+                        voice.handle_phrase("يا لوكين توقف")
                         self.assertIsNone(panel.pending)
                         self.assertFalse(panel.share.isChecked())
                         writer.assert_not_called()
                         panel.reject()
                     window.analysis_mode = previous_mode
                     with patch.object(window, "capture_quick_frame") as capture:
-                        voice.handle_phrase("يا جارفس وش مكتوب على الشاشة")
+                        voice.handle_phrase("يا لوكين وش مكتوب على الشاشة")
                         capture.assert_called_once()
                         frame = QPixmap(20, 10)
                         frame.fill(Qt.white)

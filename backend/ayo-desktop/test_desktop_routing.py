@@ -10,13 +10,13 @@ from local_reply import FULL_LOCAL, HYBRID, OFFLINE, desktop_answer
 class LocalBridgePolicyTests(unittest.TestCase):
     def test_bridge_rejects_untrusted_origin_even_with_valid_key(self):
         handler = object.__new__(BridgeHandler)
-        handler.server = SimpleNamespace(origin="https://aql-os-orcin.vercel.app", server_port=8765)
+        handler.server = SimpleNamespace(origin="https://locken.example.com", server_port=8765)
         handler.path = "/v1/action"
         handler.headers = Message()
         handler.headers["Host"] = "127.0.0.1:8765"
         handler.headers["Origin"] = "https://untrusted.example"
         self.assertFalse(handler.trusted_request())
-        handler.headers.replace_header("Origin", "https://aql-os-orcin.vercel.app")
+        handler.headers.replace_header("Origin", "https://locken.example.com")
         self.assertTrue(handler.trusted_request())
         handler.headers["Origin"] = "https://untrusted.example"
         self.assertFalse(handler.trusted_request())
@@ -34,7 +34,7 @@ class LocalBridgePolicyTests(unittest.TestCase):
             self.assertIsNone(allowed_action(payload), payload)
 
     def test_origin_has_no_credentials_or_paths(self):
-        self.assertTrue(valid_origin("https://aql-os-orcin.vercel.app"))
+        self.assertTrue(valid_origin("https://locken.example.com"))
         self.assertTrue(valid_origin("http://localhost:5173"))
         self.assertFalse(valid_origin("http://public.example"))
         self.assertFalse(valid_origin("https://name@host.example"))

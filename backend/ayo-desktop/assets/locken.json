@@ -1,0 +1,18 @@
+{
+  "background": "#0F1A22",
+  "surface": "#162530",
+  "brass": "#C9A25E",
+  "ink": "#F4F0E6",
+  "muted": "#93A3AF",
+  "signal": "#C45142",
+  "hairline": 0.22,
+  "display": "Playfair Display",
+  "body": "IBM Plex Sans Arabic",
+  "mono": "JetBrains Mono",
+  "name": "Locken.",
+  "arabic": "لوكين",
+  "arch": "M4 43V21a18 18 0 0 1 36 0v16h-3V21a15 15 0 0 0-13.5-14.93v4.03A11 11 0 0 1 33 21v16h-3V21a8 8 0 0 0-16 0v26h23v-4H18v-3h22v10H11v-7Zm3-3h4V21a11 11 0 0 1 9.5-10.9V6.07A15 15 0 0 0 7 21ZM16 37V21a6 6 0 0 1 12 0v16ZM19.5 34l1.15-9a3 3 0 1 1 2.7 0l1.15 9Z",
+  "ringCount": 18,
+  "ringRadius": 38,
+  "ringAmplitude": 5.8
+}

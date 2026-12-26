@@ -73,7 +73,7 @@ class Controls(unittest.TestCase):
 class ControlPanel(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication(["AQL session tests"])
+        cls.app = QApplication.instance() or QApplication(["Locken session tests"])
 
     def setUp(self):
         self.host = Mock(analysis_mode=HYBRID)
@@ -99,9 +99,28 @@ class ControlPanel(unittest.TestCase):
         self.assertFalse(panel.share.isChecked())
         self.host.open_notepad_preview.assert_not_called()
 
+    def test_only_approved_edited_text_reaches_helper(self):
+        panel = self.panel
+        panel.targets.addItem("form", {"handle": 123, "app": "LockenTestForm"})
+        panel.targets.setCurrentIndex(1)
+        panel.view = VIEW
+        panel.expires_at = monotonic() + 60
+        panel.busy = True
+        panel.on_plan(panel.generation, '{"action":"fill","id":2,"text":"London"}')
+        helper = Mock()
+        helper.poll.return_value = None
+        panel.worker = helper
+        with patch("control_session.foreground", return_value=True), patch.object(panel, "exchange") as send:
+            panel.fill_text.setText("الرياض")
+            send.assert_not_called()
+            panel.commit()
+            QTest.qWait(500)
+            send.assert_called_once_with(helper, {"action":"fill", "id":2, "text":"الرياض"}, final=True)
+            self.assertIsNone(panel.pending)
+
     def test_edit_invalidates_and_stop_cancels_delay(self):
         panel = self.panel
-        panel.targets.addItem("form", {"handle": 123, "app": "AqlTestForm"})
+        panel.targets.addItem("form", {"handle": 123, "app": "LockenTestForm"})
         panel.targets.setCurrentIndex(1)
         panel.view = VIEW
         panel.expires_at = monotonic() + 60
@@ -134,7 +153,7 @@ class ControlPanel(unittest.TestCase):
 
     def test_resume_after_limit_rereads_without_replaying_or_reusing_permission(self):
         panel = self.panel
-        panel.targets.addItem("form", {"handle": 123, "app": "AqlTestForm"})
+        panel.targets.addItem("form", {"handle": 123, "app": "LockenTestForm"})
         panel.targets.setCurrentIndex(1)
         panel.share.setChecked(True)
         panel.history = [dict(action="fill", id=2, verified=True, text="test")]

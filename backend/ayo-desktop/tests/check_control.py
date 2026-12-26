@@ -40,30 +40,30 @@ def planner(context, *_):
                 (mode != "press" or n["name"] == "Update"))
     plan = {"id": item["id"], "action": mode}
     if mode == "fill":
-        plan["text"] = "تجربة عقل"
+        plan["text"] = "تجربة لوكين"
     return json.dumps(plan)
 
 
-app = QApplication(["AQL integration"])
+app = QApplication(["Locken integration"])
 desktop = Mock(analysis_mode=OFFLINE)
 desktop.voice_toggle = QAction()
-fixture = subprocess.Popen([str(ROOT / "build/AqlTestForm.exe")], stdout=subprocess.PIPE,
+fixture = subprocess.Popen([str(ROOT / "build/LockenTestForm.exe")], stdout=subprocess.PIPE,
                            creationflags=subprocess.CREATE_NO_WINDOW, text=True)
 panel = ControlSession(desktop)
 try:
     hwnd, started = fixture.stdout.readline().split()
     target = {"pid": fixture.pid, "handle": int(hwnd), "started": started,
-              "app": "AqlTestForm", "title": "AQL control test"}
+              "app": "LockenTestForm", "title": "Locken control test"}
     panel.move(15, 20)
     # The panel runs without stealing focus from the throwaway target.
     panel.targets.addItem("Test", target)
     panel.entry.setText("جرّب النموذج")
     if "--simulate-focus" in sys.argv:
-        os.environ["AQL_FIXTURE_FOCUS"] = "mock"
+        os.environ["LOCKEN_FIXTURE_FOCUS"] = "mock"
         focus = patch("control_session.foreground", return_value=True)
     else:
         focus = nullcontext()
-    with focus, patch("control_session.HELPER", ROOT / "build/AQL-TestWindow.exe"), \
+    with focus, patch("control_session.HELPER", ROOT / "build/Locken-TestWindow.exe"), \
             patch("control_session.generate", side_effect=planner):
         panel.submit()
         for index, kind in enumerate(["fill", "toggle", "press"]):

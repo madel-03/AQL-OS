@@ -61,8 +61,8 @@ export function createAttachmentsRouter({ requireAuth, generate }) {
       let part;
       let question;
       try {
-        const name = decodeURIComponent(req.get('X-Aql-File') || '');
-        question = decodeURIComponent(req.get('X-Aql-Question') || '').trim();
+        const name = decodeURIComponent(req.get('X-Locken-File') ?? req.get('X-Aql-File') ?? '');
+        question = decodeURIComponent(req.get('X-Locken-Question') ?? req.get('X-Aql-Question') ?? '').trim();
         if (question.length > 600 || name.length > 255 || !req.is('application/octet-stream')) throw new Error('Invalid attachment');
         await new Promise((resolve, reject) => readBody(req, res, error => error ? reject(error) : resolve()));
         controller.signal.throwIfAborted();

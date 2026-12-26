@@ -1,10 +1,12 @@
+import { openLockenDatabase } from '../../lib/legacy-storage.js';
+import { brand } from '../../lib/brand.js';
 import { createContext, useContext } from 'react';
 
 export const AppearanceContext = createContext(null);
 export const useAppearance = () => useContext(AppearanceContext);
-export const APPEARANCE_KEY = 'aql-appearance-v1';
-export const defaultAppearance = { surface: 'glass', wallpaper: 'signal', accent: 'ice', opacity: 40, blur: 20, darkness: 48, radius: 22, density: 'comfortable', motion: true, companion: true };
-export const accentColors = { ice: '#a4d7ff', lavender: '#b7a3ff', mint: '#91ebcf', peach: '#ffc59e', rose: '#f3b5d9' };
+export const APPEARANCE_KEY = 'locken-appearance-v1';
+export const defaultAppearance = { surface: 'solid', wallpaper: 'plain', accent: 'brass', opacity: 40, blur: 20, darkness: 48, radius: 22, density: 'comfortable', motion: true, companion: true };
+export const accentColors = { brass: brand.brass, mist: brand.muted, ivory: brand.ink };
 export const wallpaperOptions = ['signal', 'room', 'aurora', 'ocean', 'dusk', 'plain', 'custom'];
 const bounded = (value, fallback, low, high) => typeof value === 'number' && Number.isFinite(value) ? Math.min(high, Math.max(low, value)) : fallback;
 export function normalizeAppearance(input) {
@@ -21,13 +23,8 @@ export function normalizeAppearance(input) {
   };
 }
 
-async function wallpaperDatabase() {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open('aql-appearance', 1);
-    request.onupgradeneeded = () => request.result.createObjectStore('wallpapers');
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
+function wallpaperDatabase() {
+  return openLockenDatabase('appearance', 'wallpapers', db => db.createObjectStore('wallpapers'));
 }
 export async function readCustomWallpaper() {
   const db = await wallpaperDatabase();

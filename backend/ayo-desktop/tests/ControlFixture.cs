@@ -6,7 +6,7 @@ using System.Windows.Forms;
 class Fixture {
     [STAThread]
     static void Main() {
-        var window = new Form { Text = "AQL control test", Width = 390, Height = 210 };
+        var window = new Form { Text = "Locken control test", Width = 390, Height = 210 };
         var field = new TextBox { AccessibleName = "Title", Left = 25, Top = 24, Width = 260 };
         var flag = new CheckBox { Text = "Preview", Left = 25, Top = 70, Width = 120 };
         var button = new Button { Text = "Update", Left = 25, Top = 116 };

@@ -4,7 +4,7 @@ import { normalizeVoice } from '../voice/wake-listener.js';
 export function pendingCalendarReply(text, actions, en = false) {
   if (!actions.plan) return null;
   const value = normalizeVoice(text);
-  if (/(?:كرر|اقرا|تفاصيل)|\b(?:repeat|read|details)\b/.test(value)) return describeCalendarPlan(actions.plan, en, 'جارفس');
+  if (/(?:كرر|اقرا|تفاصيل)|\b(?:repeat|read|details)\b/.test(value)) return describeCalendarPlan(actions.plan, en);
   if (/(?:غير|عدل|بدل|خلي|اجعل|بعد|بكر|غدا|اليوم|الساع|دقيق|نص|نصف|ربع|صباح|مساء|[0-9٠-٩])|\b(?:change|instead|tomorrow|today|minutes?|hours?|am|pm)\b/.test(value)) return null;
   return en ? 'The appointment is ready for review. To save it, say “confirm appointment” or use the confirmation button. To change it, state the change explicitly.' : 'الموعد جاهز للمراجعة. لحفظه قل «أكّد الموعد» أو اضغط زر التأكيد. وإذا تبي تعديله، اذكر التغيير بوضوح.';
 }
@@ -20,6 +20,6 @@ export async function calendarConversation(text, actions, en = false, signal) {
   if (intent.type !== 'calendar-prepare' && !(actions.pending && intent.type === 'chat')) return null;
   if (intent.type === 'chat') { const reply = pendingCalendarReply(text, actions, en); if (reply !== null) return reply; }
   const proposal = await actions.prepare(text, signal, { followUp: intent.type === 'chat' });
-  if (proposal.kind === 'event') return `${describeCalendarPlan(proposal, en, 'جارفس')} ${en ? 'You can also type “confirm appointment” or use the confirmation button.' : 'تقدر أيضًا تكتب «أكّد الموعد» أو تستخدم زر التأكيد.'}`;
+  if (proposal.kind === 'event') return `${describeCalendarPlan(proposal, en)} ${en ? 'You can also type “confirm appointment” or use the confirmation button.' : 'تقدر أيضًا تكتب «أكّد الموعد» أو تستخدم زر التأكيد.'}`;
   return proposal.question || proposal.message || (en ? 'Please clarify the appointment.' : 'وضّح تفاصيل الموعد.');
 }

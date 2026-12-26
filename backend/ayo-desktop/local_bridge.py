@@ -3,6 +3,7 @@ import json
 import re
 import secrets
 import threading
+from time import monotonic
 from concurrent.futures import Future
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import urlsplit
@@ -60,7 +61,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
             self.wfile.write(body)
 
     def trusted_request(self):
-        return (self.path == "/v1/action"
+        return (self.path in ("/v1/action", "/v1/pair")
                 and self.headers.get_all("Host") == [f"127.0.0.1:{self.server.server_port}"]
                 and self.headers.get_all("Origin") == [self.server.origin])
 
@@ -73,6 +74,28 @@ class BridgeHandler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self.trusted_request():
             self.respond(403)
+            return
+        if self.path == "/v1/pair":
+            if (not self.server.pair_request or self.headers.get_all("Content-Length") != ["2"]
+                    or self.headers.get("Transfer-Encoding") or self.headers.get_content_type() != "application/json"
+                    or self.rfile.read(2) != b"{}"):
+                self.respond(400, {"error": "invalid_request"}, cors=True)
+                return
+            if monotonic() < self.server.next_pair:
+                self.respond(429, {"error": "wait"}, cors=True)
+                return
+            self.server.next_pair = monotonic() + 10
+            result = Future()
+            self.server.pair_request(result)
+            try:
+                key = result.result(timeout=30)
+            except TimeoutError:
+                result.cancel()
+                key = None
+            if key and self.server.authorized(key):
+                self.respond(200, {"ok": True, "key": key}, cors=True)
+            else:
+                self.respond(403, {"error": "declined"}, cors=True)
             return
         auth = self.headers.get_all("Authorization")
         supplied = auth[0][7:] if auth and len(auth) == 1 and auth[0].startswith("Bearer ") else ""
@@ -113,11 +136,13 @@ class BridgeHandler(BaseHTTPRequestHandler):
 
 
 class LocalBridge(HTTPServer):
-    def __init__(self, port, origin, dispatch):
+    def __init__(self, port, origin, dispatch, pair_request=None):
         if not valid_origin(origin):
-            raise ValueError("Invalid AQL origin")
+            raise ValueError("Invalid Locken origin")
         self.origin = origin
         self.dispatch = dispatch
+        self.pair_request = pair_request
+        self.next_pair = 0
         self.key = ""
         super().__init__(("127.0.0.1", port), BridgeHandler)
 

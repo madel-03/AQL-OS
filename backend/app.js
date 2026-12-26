@@ -36,7 +36,7 @@ export function createApp({ supabase, telegramStorage = telegramStore(supabase) 
   const calendar = calendarStore(supabase);
   const readCalendar = calendarReader({ store: calendar });
 
-  app.get('/api/health', (req, res) => res.json({ status: 'ok', service: 'AQL-OS backend' }));
+  app.get('/api/health', (req, res) => res.json({ status: 'ok', service: 'Locken backend' }));
   app.use('/api/documents', createDocumentExportRouter({ requireAuth }));
   app.use('/api/lectures', createLecturesRouter({ requireAuth }));
   app.use('/api/attachments', createAttachmentsRouter({ requireAuth, generate: generateAttachment }));

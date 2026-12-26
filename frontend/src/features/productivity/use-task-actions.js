@@ -39,7 +39,7 @@ export default function useTaskActions(lang) {
       if (!value.task?.id) throw new Error('لم يصل تأكيد حفظ المهمة.');
       current.current = null; setPlan(null); history.current = []; setQuestion(''); setAwaiting(false); setUncertain(false);
       const message = lang === 'en' ? `Task “${draft.task.title}” ${draft.action === 'complete' ? 'completed' : 'saved'}.` : `${draft.action === 'complete' ? 'أنجزت' : 'حفظت'} المهمة «${draft.task.title}».`;
-      setResult(message); window.dispatchEvent(new Event('aql-data-changed')); return message;
+      setResult(message); window.dispatchEvent(new Event('locken-data-changed')); return message;
     } catch {
       setUncertain(true);
       // Keep the same task ID: retry resolves an already-created task without duplication.

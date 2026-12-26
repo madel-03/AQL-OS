@@ -1,6 +1,6 @@
 import base64
 import json
-import os
+from desktop_config import voice_directory
 from pathlib import Path
 import re
 import threading
@@ -37,7 +37,7 @@ def wake_request(text):
     characters = [(index, character) for index, character in enumerate(text)
                   if not unicodedata.combining(character) and character != "ـ"]
     normalized = "".join(character for _, character in characters)
-    match = re.match(r"^[\s،.!]*(?:(?:يا\s*|hey\s+)?(?:جاري?[فڤب]س|جارفيس|جرفس|jarvis)|يا\s*عقل)\b[\s،:,.!?؟-]*(.*)",
+    match = re.match(r"^[\s،.!]*(?:يا\s*لوكين|hey\s+locken)\b[\s،:,.!?؟-]*(.*)",
                      normalized, re.IGNORECASE)
     if not match:
         return None
@@ -127,14 +127,14 @@ class VoiceAssistant(QObject):
             self.set_mic_state("المايك متوقف")
             self.update_activity()
             return
-        root = Path(os.environ["LOCALAPPDATA"]) / "AQL" / "voice"
-        script = Path(__file__).resolve().with_name("jarvis-listen.py")
+        root = voice_directory()
+        script = Path(__file__).resolve().with_name("locken-listen.py")
         if not script.exists():
             script = script.parent.parent / script.name
         python = root / "Scripts" / "python.exe"
         if not (python.is_file() and (root / "model/model.bin").is_file() and script.is_file()):
             self.set_mic_state("الصوت المحلي يحتاج إعداد")
-            self.status.emit("شغّل setup-jarvis-voice.cmd لتجهيز الصوت المحلي")
+            self.status.emit("محرك الصوت المحلي غير مثبّت. راجع دليل إعداد الصوت.")
             self.enabled = False
             self.stopped.emit()
             self.update_activity()
@@ -183,7 +183,7 @@ class VoiceAssistant(QObject):
             if event.get("ready"):
                 self.ready = True
                 self.update_activity()
-                self.set_mic_state("أستمع لنداء يا جارفس")
+                self.set_mic_state("أستمع لنداء يا لوكين")
             if event.get("error"):
                 self.listener_failure = "تعذر قراءة المايك: " + event["error"]
             if "level" in event:
@@ -248,7 +248,7 @@ class VoiceAssistant(QObject):
         self.update_activity()
         if action and action != "today":
             if action == "read_mail":
-                response = "ما عندي وصول مباشر لبريدك. افتح الرسالة وقل يا جارفس اقرأ الشاشة، ثم راجع اللقطة."
+                response = "ما عندي وصول مباشر لبريدك. افتح الرسالة وقل يا لوكين اقرأ الشاشة، ثم راجع اللقطة."
             else:
                 response = open_service(action)
                 self.tool_flash.start(480)
@@ -256,7 +256,7 @@ class VoiceAssistant(QObject):
             QTimer.singleShot(0, lambda: self.complete(request_id, response))
             return True
         if not typed:
-            self.status.emit("أراجع مواعيد اليوم…" if action else "جارفس يجهز الرد…")
+            self.status.emit("أراجع مواعيد اليوم…" if action else "لوكين يجهز الرد…")
 
         def run(token):
             try:
@@ -267,11 +267,11 @@ class VoiceAssistant(QObject):
             except requests.Timeout:
                 answer = "انتهت مهلة النموذج المحلي. جرّب مرة ثانية."
             except requests.ConnectionError:
-                answer = "ما قدرت أتصل بـ Ollama. تأكد أنه شغّال على الكمبيوتر."
+                answer = "ما قدرت أتصل بمحرك التحليل المحلي. تأكد أنه شغّال على الكمبيوتر."
             except requests.HTTPError as error:
-                answer = f"تعذر إكمال الطلب. Ollama رجّع خطأ {error.response.status_code}."
+                answer = f"تعذر إكمال الطلب. المحرك المحلي رجّع خطأ {error.response.status_code}."
             except (requests.RequestException, ValueError, KeyError):
-                answer = "تعذر الحصول على رد من Ollama المحلي."
+                answer = "تعذر الحصول على رد من المحرك المحلي."
             self.request_finished.emit(request_id, answer)
 
         started = False
@@ -307,8 +307,8 @@ class VoiceAssistant(QObject):
 
     def preview_voice(self):
         if not self.busy:
-            self.status.emit("أهلًا، معك جارفس.")
-            self.speaker.say("أهلًا، معك جارفس.")
+            self.status.emit("أهلًا، معك لوكين.")
+            self.speaker.say("أهلًا، معك لوكين.")
 
     def reply(self, text):
         self.busy = False

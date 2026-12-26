@@ -5,10 +5,35 @@ import { pastedImage } from '../chat/composer-image';
 import { requestDocument } from '../documents/assistant-documents';
 import { TodayCard } from '../productivity/ProductivityTools';
 import { useLang } from '../../lib/lang';
-import AppIcon from '../../components/AppIcon';
-import SignalSculpture from '../../components/SignalSculpture';
+import LectureStudio from '../lectures/LectureStudio';
+import { useStudio } from '../studio/studio-context';
+import { lectureCache } from '../lectures/lecture-cache';
+import { useEffect } from 'react';
+import { ProcessingBadge } from '../../components/Privacy';
 
-export default function HomePage({ displayName, onAsk, conversation, onNavigate }) {
+function LibraryCard({ en }) {
+  const { userId } = useStudio();
+  const [latest, setLatest] = useState(null);
+  useEffect(() => {
+    let active = true;
+    const update = () => lectureCache(userId, 'list').then(rows => {
+      if (active) setLatest(rows[0] || null);
+    }).catch(() => { if (active) setLatest(null); });
+    update();
+    window.addEventListener('locken-library-change', update);
+    return () => { active = false; window.removeEventListener('locken-library-change', update); };
+  }, [userId]);
+  return <section className="library-preview">
+    <header><h2>{en ? 'Lecture library' : 'المحاضرات المحفوظة'}</h2><ProcessingBadge en={en} local /></header>
+    {latest?.owner === userId && latest ? <>
+      <p dir="auto">{latest.name}</p>
+      <small>{en ? 'Saved' : 'حُفظت'} · {new Date(latest.time).toLocaleDateString(en ? 'en-GB' : 'ar-SA-u-ca-gregory')}</small>
+    </> : <p>{en ? 'Review a lecture and keep your notes in this browser.' : 'راجع محاضرة واحفظ ملاحظاتك في هذا المتصفح.'}</p>}
+    <LectureStudio />
+  </section>;
+}
+
+export default function HomePage({ displayName, onAsk, conversation }) {
   const { lang } = useLang(); const en = lang === 'en';
   const [command, setCommand] = useState('');
   const [image, setImage] = useState(null);
@@ -29,9 +54,10 @@ export default function HomePage({ displayName, onAsk, conversation, onNavigate 
 
   return <main className="work-hub" data-skip-i18n="1">
     <section id="home-assistant" className="home-assistant workspace-hero" aria-labelledby="home-assistant-title">
+      <div id="locken-voice-stage" className="voice-stage-slot" />
       <div className="hero-copy">
         <p className="personal-greeting">{en ? 'Hey' : 'أهلًا'} <bdi>{displayName?.split('@')[0]}</bdi></p>
-        <h1 id="home-assistant-title">{en ? 'What shall we do' : 'وش ننجز'} <em>{en ? 'today?' : 'اليوم؟'}</em></h1>
+        <h1 id="home-assistant-title">{en ? 'How can I help today?' : 'كيف أقدر أساعدك اليوم؟'}</h1>
         {!conversation && <form className="task-launcher" onPaste={paste} onSubmit={event => {
           event.preventDefault();
           const text = command.trim();
@@ -42,25 +68,22 @@ export default function HomePage({ displayName, onAsk, conversation, onNavigate 
           if (!text) return;
           onAsk(text);
         }}>
-          <label className="sr-only" htmlFor="home-assistant-input">{en ? 'Ask AQL' : 'اطلب من عقل'}</label>
-          <textarea id="home-assistant-input" maxLength={1500} value={command} onChange={event => setCommand(event.target.value)} placeholder={en ? 'Try: show my daily report…' : 'جرّب: طلع لي تقرير اليوم…'} />
+          <label className="sr-only" htmlFor="home-assistant-input">{en ? 'Ask Locken' : 'اطلب من لوكين'}</label>
+          <textarea dir={command ? "auto" : en ? "ltr" : "rtl"} rows="1" id="home-assistant-input" maxLength={1500} value={command} onChange={event => setCommand(event.target.value)} placeholder={en ? 'Ask Locken…' : 'اسأل لوكين…'} />
           {image && <div className="composer-image-row">
             <ComposerImage file={image} en={en} onRemove={() => { setImage(null); setImageConsent(false); setImageError(''); }} />
             <ImageConsent checked={imageConsent} onChange={setImageConsent} en={en} />
           </div>}
           {imageError && <p role="alert">{imageError}</p>}
-          <div className="launcher-bottom"><AssistantAttachment draft={command} /><button className="launch-button" disabled={image ? !imageConsent : !command.trim()}>{en ? 'Ask AQL' : 'اطلب من عقل'} ↗</button></div>
+          <div className="launcher-bottom"><AssistantAttachment draft={command} /><button className="launch-button" disabled={image ? !imageConsent : !command.trim()}>{en ? 'Ask Locken' : 'اطلب من لوكين'} ↗</button></div>
         </form>}
       </div>
-      <div className="atlas-print"><SignalSculpture /></div>
     </section>
     {conversation}
-    <nav className="atlas-shortcuts" aria-label={en ? 'Workspaces' : 'مساحات العمل'}>
-      {[['chat','chat','المحادثة','Conversation'],['studio','projects','مساحة العمل','Workspace'],['research','investigate','البحث والمكتبة','Research & library']].map(([id,icon,ar,english]) => <button key={id} onClick={() => onNavigate(id)}><AppIcon name={icon}/><strong>{en ? english : ar}</strong><span aria-hidden="true">↗</span></button>)}
-    </nav>
+
     <div className="atlas-day"><section id="home-day" className="home-day" aria-label={en ? 'My day' : 'يومي'}>
-      <TodayCard onNavigate={(id, taskId) => window.dispatchEvent(new CustomEvent('aql-navigate', { detail: { id, taskId } }))} />
+      <TodayCard onNavigate={(id, taskId) => window.dispatchEvent(new CustomEvent('locken-navigate', { detail: { id, taskId } }))} />
       <button className="secondary-action" onClick={() => void requestDocument(en ? 'show my daily report' : 'طلع لي تقرير اليوم', en)}>{en ? 'Open daily report' : 'طلع لي تقرير اليوم'} ↗</button>
-    </section><div id="aql-voice-stage" className="voice-stage-slot" /></div>
+    </section><LibraryCard en={en} /></div>
   </main>;
 }

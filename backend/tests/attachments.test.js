@@ -23,7 +23,7 @@ async function start(t, generate) {
   t.after(() => server.close());
   return ({ user = 'one', body = png, name = 'capture.png', query = '', signal } = {}) => fetch(`http://127.0.0.1:${server.address().port}/${query}`, {
     method: 'POST', body, signal,
-    headers: { 'Content-Type': 'application/octet-stream', 'X-Aql-File': name, 'X-Test-User': user },
+    headers: { 'Content-Type': 'application/octet-stream', 'X-Locken-File': name, 'X-Test-User': user },
   });
 }
 

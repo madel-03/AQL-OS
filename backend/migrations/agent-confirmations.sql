@@ -29,6 +29,7 @@ revoke all on function public.claim_agent_confirmation(uuid, uuid) from public, 
 grant execute on function public.claim_agent_confirmation(uuid, uuid) to service_role;
 
 create extension if not exists pg_cron with schema pg_catalog;
-select cron.schedule('aql-clean-agent-confirmations', '15 * * * *',
+select cron.unschedule(jobid) from cron.job where jobname = 'aql-clean-agent-confirmations' and username = current_user;
+select cron.schedule('locken-clean-agent-confirmations', '15 * * * *',
   $$delete from public.agent_confirmations where expires_at < now() - interval '1 day'$$);
 commit;

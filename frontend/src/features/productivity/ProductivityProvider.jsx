@@ -23,8 +23,8 @@ export default function ProductivityProvider({ children }) {
   }, []);
   const invalidate = useCallback(() => { version.current++; }, []);
   useEffect(() => { const timer = setTimeout(() => { void refresh(); }, 0); const update = () => { if (document.visibilityState === 'visible') void refresh(); }; const changed = () => { void refresh(); }; const onActivity = event => setActivity(event.detail);
-    window.addEventListener('aql-data-changed', changed); window.addEventListener('aql-device-activity', onActivity); document.addEventListener('visibilitychange', update); const interval = setInterval(() => { if (document.visibilityState === 'visible') void refresh(); }, 60000);
-    return () => { invalidate(); clearTimeout(timer); clearInterval(interval); window.removeEventListener('aql-data-changed', changed); window.removeEventListener('aql-device-activity', onActivity); document.removeEventListener('visibilitychange', update); };
+    window.addEventListener('locken-data-changed', changed); window.addEventListener('locken-device-activity', onActivity); document.addEventListener('visibilitychange', update); const interval = setInterval(() => { if (document.visibilityState === 'visible') void refresh(); }, 60000);
+    return () => { invalidate(); clearTimeout(timer); clearInterval(interval); window.removeEventListener('locken-data-changed', changed); window.removeEventListener('locken-device-activity', onActivity); document.removeEventListener('visibilitychange', update); };
   }, [refresh, invalidate]);
   return <ProductivityContext.Provider value={{ taskTarget, setTaskTarget, tasks, tasksUpdatedAt, events, calendar, errors, loading, day, refresh, activity }}>{children}</ProductivityContext.Provider>;
 }

@@ -14,7 +14,7 @@ try {
  const page=await browser.newPage();await page.setViewport({width:1440,height:1100});page.on('pageerror',error=>errors.push(error.message));
  await page.evaluateOnNewDocument((key,value)=>{localStorage.setItem(key,JSON.stringify(value));localStorage.setItem('tawazun-lang','ar');},`sb-${project}-auth-token`,session);
  await page.setRequestInterception(true);page.on('request',request=>{const url=new URL(request.url());const reply=value=>request.respond({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*'},body:JSON.stringify(value)});if(url.pathname.startsWith('/api/')){if(url.pathname==='/api/calendar/status')return reply({configured:false,connected:false});if(url.pathname==='/api/research')return reply({tasks:[]});if(url.pathname==='/api/tasks')return reply({tasks:[]});if(url.pathname==='/api/commitments')return reply({commitments:[]});if(url.pathname==='/api/goals')return reply({goals:[]});if(url.pathname==='/api/chat')return reply({messages:[]});return reply({});}if(url.hostname.endsWith('supabase.co'))return reply({user:session.user});return request.continue();});
- await page.goto('http://127.0.0.1:5175',{waitUntil:'networkidle2'});await page.waitForSelector('.aql-navigation');
+ await page.goto('http://127.0.0.1:5175',{waitUntil:'networkidle2'});await page.waitForSelector('.locken-navigation');
  assert.equal(await page.$$eval('.studio-tabs button',items=>items.length),3);
  for(const [target,selector] of [['tasks','.tasks-space'],['calendar','.calendar-space'],['projects','.projects-space'],['desk','.desk-space'],['device','.device-space'],['focus','.focus-space']]) {
   await page.click(`[data-destination="${target}"]`);await page.waitForSelector(`#studio-panel-${target}`);assert.equal(await page.$eval(`#studio-tab-${target}`, el => el.getAttribute('aria-selected')), 'true', target);
@@ -30,8 +30,8 @@ try {
  await page.click('[data-language-switch]');await page.waitForFunction(()=>document.documentElement.lang==='en');await page.screenshot({path:'data/navigation-qa/desktop-en.png'});
  assert(await page.$$eval('.navigation-link',items=>items.every(el=>el.scrollWidth<=el.clientWidth+1)),'Labels must fit');
  await page.setViewport({width:390,height:844});await page.evaluate(()=>scrollTo(0,0));
- assert.equal(await page.$eval('.aql-navigation',el=>getComputedStyle(el).display),'none');
- await page.click('.navigation-mobile button');await page.waitForSelector('.aql-navigation.is-open');assert.equal(await page.evaluate(()=>document.body.style.overflow),'hidden');
+ assert.equal(await page.$eval('.locken-navigation',el=>getComputedStyle(el).display),'none');
+ await page.click('.navigation-mobile button');await page.waitForSelector('.locken-navigation.is-open');assert.equal(await page.evaluate(()=>document.body.style.overflow),'hidden');
  await page.keyboard.press('Escape');assert.equal(await page.$eval('.navigation-mobile button',el=>el===document.activeElement),true);
  await page.click('.navigation-mobile button');await page.screenshot({path:'data/navigation-qa/mobile-menu-en.png'});await page.click('[data-destination="calendar"]');await page.waitForSelector('#studio-panel-calendar');assert.equal(await page.$('.navigation-backdrop'),null);
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));

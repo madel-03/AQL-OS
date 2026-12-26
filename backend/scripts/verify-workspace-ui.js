@@ -64,7 +64,7 @@ try {
     await page.click('.appearance-toggle:nth-of-type(1) input');
     await page.click('.appearance-toggle:nth-of-type(2) input');
     await page.click('.appearance-toggle:nth-of-type(3) input');
-    let saved = await page.evaluate(() => JSON.parse(localStorage.getItem('aql-appearance-v1')));
+    let saved = await page.evaluate(() => JSON.parse(localStorage.getItem('locken-appearance-v1')));
     assert.equal(saved.surface, 'solid'); assert.equal(saved.wallpaper, 'dusk'); assert.equal(saved.accent, 'mint'); assert.equal(saved.motion, false); assert.equal(saved.companion, false); assert.equal(saved.density, 'compact'); assert.equal(saved.darkness, 60); assert.equal(saved.radius, 30);
     await page.click('#appearance-dialog .icon-button');
     await page.reload({ waitUntil: 'networkidle2' });
@@ -92,7 +92,7 @@ try {
     await page.screenshot({ path: 'data/appearance-qa/settings-mobile.png' });
     assert(await page.$eval('#appearance-dialog', (element) => element.scrollWidth <= element.clientWidth + 1));
     await page.click('#appearance-dialog footer button:first-child');
-    saved = await page.evaluate(() => JSON.parse(localStorage.getItem('aql-appearance-v1')));
+    saved = await page.evaluate(() => JSON.parse(localStorage.getItem('locken-appearance-v1')));
     assert.equal(saved.surface, 'glass'); assert.equal(saved.wallpaper, 'room'); assert.equal(saved.motion, true); assert.equal(saved.companion, true);
     await page.click('.wallpaper-upload button:nth-child(2)');
     await page.waitForFunction(() => !document.querySelector('.wallpaper-custom'));
@@ -133,9 +133,9 @@ try {
   await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
   await page.screenshot({ path: 'data/workspace-qa/mobile-ar.png', fullPage: true });
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Mobile layout overflows');
-  await page.evaluate(() => window.dispatchEvent(new CustomEvent('aql-voice-state', { detail: 'listening' })));
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('locken-voice-state', { detail: 'listening' })));
   await page.waitForSelector('.state-listening');
-  await page.evaluate(() => window.dispatchEvent(new CustomEvent('aql-voice-state', { detail: 'idle' })));
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('locken-voice-state', { detail: 'idle' })));
   const languageButton = await page.$('[data-language-switch]');
   await languageButton.click();
   await page.waitForFunction(() => document.documentElement.lang === 'en');

@@ -77,14 +77,14 @@ export function createLecturesRouter({ requireAuth, config = process.env, fetche
   router.post('/export', requireAuth, async (req, res) => {
     if (exports >= 2) return res.status(429).json({ error: 'التصدير مشغول. أعد المحاولة بعد قليل.' });
     exports++;
-    try { const file = await exportLecture(req.body); res.setHeader('Cache-Control', 'no-store'); res.setHeader('Content-Disposition', `attachment; filename="aql-lecture.${file.extension}"`); res.type(file.mime).send(file.bytes); }
+    try { const file = await exportLecture(req.body); res.setHeader('Cache-Control', 'no-store'); res.setHeader('Content-Disposition', `attachment; filename="locken-lecture.${file.extension}"`); res.type(file.mime).send(file.bytes); }
     catch { res.status(400).json({ error: 'تعذّر تصدير المحاضرة. أعد المحاولة أو اختر Markdown.' }); }
     finally { exports--; }
   });
   const groqModel = config.LECTURE_GROQ_MODEL || 'openai/gpt-oss-120b';
   const request = async (url, key, body, signal) => {
     const response = await fetcher(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...key }, body: JSON.stringify(body), signal: AbortSignal.any([signal, AbortSignal.timeout(180000)]) });
-    if (!response.ok) throw Object.assign(new Error(`${url.includes('groq.com') ? 'Groq' : 'Gemini'} (${response.status}): ${response.status === 429 ? 'تجاوزت الخدمة حد الطلبات أو الحصة. انتظر قليلًا وراجع حصة حساب API.' : response.status === 401 || response.status === 403 ? 'راجع مفتاح الخدمة وصلاحياته في الخادم.' : response.status === 404 ? 'النموذج غير متاح؛ راجع إعداد النموذج في الخادم.' : response.status >= 500 ? 'خدمة الذكاء غير متاحة مؤقتًا. أعد المحاولة لاحقًا.' : 'رفض مزود الذكاء الطلب. راجع صيغة الملف وإعدادات النموذج.'}`), { providerStatus: response.status });
+    if (!response.ok) throw Object.assign(new Error(`${response.status === 429 ? 'تجاوزت الخدمة حد الطلبات أو الحصة. انتظر قليلًا وراجع حصة حساب API.' : response.status === 401 || response.status === 403 ? 'راجع مفتاح الخدمة وصلاحياته في الخادم.' : response.status === 404 ? 'النموذج غير متاح؛ راجع إعداد النموذج في الخادم.' : response.status >= 500 ? 'خدمة الذكاء غير متاحة مؤقتًا. أعد المحاولة لاحقًا.' : 'رفض مزود الذكاء الطلب. راجع صيغة الملف وإعدادات النموذج.'}`), { providerStatus: response.status });
     return response.json();
   };
   const groq = async (prompt, signal) => {
@@ -101,14 +101,14 @@ export function createLecturesRouter({ requireAuth, config = process.env, fetche
         data = await explain({ ...body, max_completion_tokens: 6000 });
       } catch (retryError) {
         if (retryError.providerStatus !== 400) throw retryError;
-        throw new Error('تعذّر إنشاء الشرح عبر Groq بعد إعادة المحاولة. النص المستخرج جاهز للعرض أو النسخ إلى NotebookLM.');
+        throw new Error('تعذّر إنشاء الشرح السحابي بعد إعادة المحاولة. النص المستخرج جاهز للعرض أو النسخ إلى NotebookLM.');
       }
     }
     if (data.choices?.[0]?.finish_reason !== 'stop') throw new Error('الشرح غير مكتمل؛ ارفع جزءًا أصغر.');
     return parseJSON(data.choices[0].message.content);
   };
   router.post('/analyze', requireAuth, (req, res, next) => {
-    if (!config.GEMINI_API_KEY || !config.GROQ_API_KEY) return res.status(503).json({ error: 'يلزم إعداد GEMINI_API_KEY وGROQ_API_KEY في الخادم لاستخدام نموذجين.' });
+    if (!config.GEMINI_API_KEY || !config.GROQ_API_KEY) return res.status(503).json({ error: 'يلزم إعداد خدمة التحليل السحابي على الخادم.' });
     if (active.size >= 3 && !active.has(req.user.id)) return res.status(429).json({ error: 'مساحة المحاضرات مشغولة الآن. أعد المحاولة بعد قليل.' });
     if (active.has(req.user.id)) return res.status(429).json({ error: 'تحليل آخر جارٍ لحسابك. انتظر أو ألغِه.' });
     const userId = req.user.id;
@@ -138,7 +138,7 @@ export function createLecturesRouter({ requireAuth, config = process.env, fetche
         ] } }) });
       send({ result: { ...result, models: [`Gemini · ${[...reader.usedModels].join(', ') || 'غير مستخدم'}: قراءة ومراجعة`, `Groq · ${groqModel}: شرح وتلخيص`] } }); res.end();
     } catch (error) {
-      const message = error instanceof SyntaxError ? 'لم يُرجع أحد النماذج محتوى صالحًا. أعد المحاولة.' : error.message;
+      const message = error instanceof SyntaxError ? 'لم يُرجع أحد النماذج محتوى صالحًا. أعد المحاولة.' : error.providerStatus ? 'تعذّر إكمال التحليل السحابي. حاول مجددًا.' : error.message;
       if (!res.destroyed) { if (res.headersSent) res.end(JSON.stringify({ error: message }) + '\n'); else res.status(400).json({ error: message }); }
     } finally { clearInterval(heartbeat); clearTimeout(deadline); res.locals.releaseLecture(); req.off('aborted', abort); res.off('close', abort); }
   });

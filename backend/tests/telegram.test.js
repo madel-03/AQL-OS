@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { createTelegramRouter, telegramClient, registerTelegramWebhook, telegramDay } from '../routes/telegram.js';
 import { calendarReader } from '../services/calendar-reader.js';
 import { calendarCrypto } from '../routes/calendar.js';
-const config = { TELEGRAM_BOT_TOKEN: `123456:${'t'.repeat(35)}`, TELEGRAM_WEBHOOK_SECRET: 's'.repeat(64), TELEGRAM_BOT_USERNAME: 'aql_jarvis_assistant_bot', TELEGRAM_WEBHOOK_URL: 'https://api.example/api/telegram/webhook', APP_URL: 'https://app.example' };
+const config = { TELEGRAM_BOT_TOKEN: `123456:${'t'.repeat(35)}`, TELEGRAM_WEBHOOK_SECRET: 's'.repeat(64), TELEGRAM_BOT_USERNAME: 'locken_test_bot', TELEGRAM_WEBHOOK_URL: 'https://api.example/api/telegram/webhook', APP_URL: 'https://app.example' };
 test('Telegram day uses the linked time zone including Riyadh midnight and DST days', () => {
   const value = telegramDay('Asia/Riyadh', Date.parse('2026-11-14T21:30:00Z'));
   assert.equal(value.day, '2026-11-15'); assert.equal(value.from, '2026-11-14T21:00:00.000Z'); assert.equal(value.until, '2026-11-15T21:00:00.000Z');
@@ -16,6 +16,7 @@ test('webhook registration validates the bot identity and uses the secret header
   const calls = []; const fetcher = async (url, options) => { const method = url.split('/').at(-1); calls.push({ method, body: JSON.parse(options.body) }); return { ok: true, json: async () => ({ ok: true, result: method === 'getMe' ? { username: config.TELEGRAM_BOT_USERNAME } : true }) }; };
   assert.equal(await registerTelegramWebhook(config, fetcher), true);
   assert.equal(calls[1].method, 'setWebhook'); assert.equal(calls[1].body.secret_token, config.TELEGRAM_WEBHOOK_SECRET); assert.deepEqual(calls[1].body.allowed_updates, ['message']);
+  assert.equal(await registerTelegramWebhook({ ...config, TELEGRAM_BOT_USERNAME: '' }, fetcher), true);
   await assert.rejects(registerTelegramWebhook({ ...config, TELEGRAM_BOT_USERNAME: 'another_bot' }, fetcher));
   const client = telegramClient({ token: config.TELEGRAM_BOT_TOKEN }, async url => { throw new Error(url); });
   await assert.rejects(client('sendMessage'), error => !error.message.includes(config.TELEGRAM_BOT_TOKEN));

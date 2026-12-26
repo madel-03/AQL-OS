@@ -1,3 +1,4 @@
+import { apiOrigin, setting } from './deployment.js';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { execFile, spawn } from 'node:child_process';
@@ -8,7 +9,7 @@ import { pathToFileURL } from 'node:url';
 import { validStep } from './routes/companion.js';
 import { createLocalQwen } from './services/local-qwen.js';
 
-const localAnswer = createLocalQwen({ config: { AQL_LOCAL_QWEN_MODEL: 'qwen3:0.6b' } });
+const localAnswer = createLocalQwen({ config: { LOCKEN_LOCAL_QWEN_MODEL: 'qwen3:0.6b' } });
 
 export async function performStep(root, step, desktop) {
   if (!validStep(step)) throw Error('خطوة غير مدعومة');
@@ -82,9 +83,13 @@ async function listEntries(dir) {
 }
 
 async function main() {
-  const base = (process.env.AQL_COMPANION_API || 'https://aql-os.onrender.com') + '/api/device/companion';
+  const base = (setting('COMPANION_API') || apiOrigin) + '/api/device/companion';
   const terminal = createInterface({ input: process.stdin, output: process.stdout });
-  const root = path.join(process.env.USERPROFILE || process.cwd(), 'AQL-Workspace');
+  const home = process.env.USERPROFILE || process.cwd();
+  const legacy = path.join(home, 'AQL-Workspace');
+  const current = path.join(home, 'Locken-Workspace');
+  const hasWorkspace = folder => fs.stat(folder).then(stat => stat.isDirectory(), () => false);
+  const root = await hasWorkspace(current) || !await hasWorkspace(legacy) ? current : legacy;
   await fs.mkdir(root, { recursive: true });
   const workspace = await fs.realpath(root);
   let desktop;
@@ -97,7 +102,7 @@ async function main() {
     } catch { /* Workspace tasks remain available. */ }
   }
   if (desktop) console.log('وجهة سطح المكتب:', desktop);
-  console.log('مجلد عمل جارفس:', workspace, '\nتُشارك أسماء العناصر في هذا المجلد مع حساب عقل لتخطيط طلباتك. Ctrl+C لإيقاف الاتصال.');
+  console.log('مجلد عمل لوكين:', workspace, '\nتُشارك أسماء العناصر في هذا المجلد مع حساب لوكين لتخطيط طلباتك. Ctrl+C لإيقاف الاتصال.');
   async function post(route, body, token) {
     const response = await fetch(base + route, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token && { Authorization: 'Bearer ' + token }) }, body: JSON.stringify(body), signal: AbortSignal.timeout(15000) });
     if (!response.ok) {
@@ -107,7 +112,7 @@ async function main() {
     return response.json();
   }
   let token;
-  const pairingFile = path.join(process.env.LOCALAPPDATA || path.dirname(workspace), 'AQL', 'companion-pairing.json');
+  const pairingFile = path.join(process.env.LOCALAPPDATA || path.dirname(workspace), 'Locken', 'companion-pairing.json');
   const readPairing = await fs.readFile(pairingFile, 'utf8').catch(e => {
     if (e.code !== 'ENOENT') throw e;
     return '{}';
@@ -123,10 +128,10 @@ async function main() {
   }
   try {
     while (!token) {
-      const pasted = await terminal.question('ألصق رمز الربط من خدمات الجهاز في عقل: ');
+      const pasted = await terminal.question('ألصق رمز الربط من خدمات الجهاز في لوكين: ');
       const code = pasted.replace(/[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim();
       if (!/^[A-Za-z0-9_-]{32}$/.test(code)) {
-        console.log('انسخ الرمز كاملًا من عقل والصقه وحده.');
+        console.log('انسخ الرمز كاملًا من لوكين والصقه وحده.');
         continue;
       }
       try {
@@ -135,13 +140,13 @@ async function main() {
         await fs.writeFile(pairingFile, JSON.stringify({ base, token }), { mode: 0o600 });
       }
       catch (e) {
-        if (e.reason === 'pair_storage_unavailable') throw Error('خادم عقل لم يتمكّن من حفظ الربط في قاعدة البيانات. راجع سجل Render.');
+        if (e.reason === 'pair_storage_unavailable') throw Error('خادم لوكين لم يتمكّن من حفظ الربط في قاعدة البيانات. راجع سجل Render.');
         if (e.reason !== 'invalid_code') throw e;
         console.log('الرمز غير صالح الآن. أنشئ رمز ربط جديدًا من الجوال والصقه هنا خلال دقيقتين.');
       }
     }
   } finally { terminal.close(); }
-  console.log('تم الربط. تقدر تقفل صفحة عقل وتترك هذه النافذة مفتوحة.');
+  console.log('تم الربط. تقدر تقفل صفحة لوكين وتترك هذه النافذة مفتوحة.');
   let report;
   for (;;) {
     try {

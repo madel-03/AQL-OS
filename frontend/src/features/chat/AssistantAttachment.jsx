@@ -1,3 +1,5 @@
+import { attachmentHeaders } from '../../lib/attachment-headers';
+import { ProcessingBadge } from '../../components/Privacy';
 import { API_URL as API } from '../../lib/api-config';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -104,8 +106,7 @@ export default function AssistantAttachment({ draft = '' }) {
         headers: {
           ...auth,
           'Content-Type': 'application/octet-stream',
-          'X-Aql-File': encodeURIComponent(file.name),
-          'X-Aql-Question': encodeURIComponent(question.trim()),
+          ...attachmentHeaders(file.name, question.trim()),
         },
         body: file,
         signal: run.signal,
@@ -129,12 +130,12 @@ export default function AssistantAttachment({ draft = '' }) {
           invalid_file: en ? 'Check the file format and size. Text files must be UTF-8 and up to 120 KB.' : 'راجع صيغة الملف وحجمه. الملفات النصية لازم تكون UTF-8 وبحجم حتى 120 كيلوبايت.',
           busy: en ? 'File analysis is busy. Try again shortly.' : 'تحليل الملفات مشغول. جرّب بعد شوي.',
           route_missing: en ? 'File analysis is unavailable on this server version.' : 'خدمة تحليل الملفات غير متاحة في نسخة الخادم الحالية.',
-          provider_limit: en ? 'Gemini has reached its request limit. Try again later.' : 'Gemini وصل لحد الطلبات. جرّب لاحقًا.',
-          provider_busy: en ? 'Gemini is temporarily unavailable. Try again shortly.' : 'خدمة Gemini غير متاحة مؤقتًا. جرّب بعد شوي.',
-          provider_rejected: en ? 'Gemini rejected the file or request. Try a PDF containing only the pages you need.' : 'Gemini رفض الملف أو الطلب. جرّب نسخة PDF فيها الصفحات المطلوبة فقط.',
-          provider_unavailable: en ? 'Gemini could not process this request. Try again later.' : 'تعذّر على Gemini معالجة الطلب. جرّب لاحقًا.',
+          provider_limit: en ? 'Cloud analysis has reached its request limit. Try again later.' : 'Cloud analysis وصل لحد الطلبات. جرّب لاحقًا.',
+          provider_busy: en ? 'Cloud analysis is temporarily unavailable. Try again shortly.' : 'خدمة المحلل السحابي غير متاحة مؤقتًا. جرّب بعد شوي.',
+          provider_rejected: en ? 'Cloud analysis rejected the file or request. Try a PDF containing only the pages you need.' : 'Cloud analysis رفض الملف أو الطلب. جرّب نسخة PDF فيها الصفحات المطلوبة فقط.',
+          provider_unavailable: en ? 'Cloud analysis could not process this request. Try again later.' : 'تعذّر على المحلل السحابي معالجة الطلب. جرّب لاحقًا.',
           output_limit: en ? 'The result exceeded the response limit. Ask for a smaller page range.' : 'النتيجة تجاوزت حد الرد. حدّد نطاق صفحات أصغر.',
-          empty_reply: en ? 'Gemini returned no answer. Try a narrower request.' : 'Gemini ما رجّع إجابة. جرّب طلبًا أكثر تحديدًا.',
+          empty_reply: en ? 'Cloud analysis returned no answer. Try a narrower request.' : 'Cloud analysis ما رجّع إجابة. جرّب طلبًا أكثر تحديدًا.',
         };
         setError(Object.hasOwn(messages, failure.message) ? messages[failure.message] : en ? 'Analysis failed. Try again.' : 'تعذّر تحليل الملف. جرّب مرة ثانية.');
       }
@@ -163,14 +164,14 @@ export default function AssistantAttachment({ draft = '' }) {
           <button type="button" className="secondary-action" disabled={busy} onClick={() => { picker.current.value = ''; selectFile(null); }}>{en ? 'Remove image' : 'أزل الصورة'}</button>
         </div>}
         <small>{en ? 'Images, recordings, video, PDF, PPTX and text. One file up to 12 MB.' : 'صور، تسجيلات، فيديو، PDF، PPTX وملفات نصية. ملف واحد حتى 12 ميغابايت.'}</small>
-        <label>{en ? 'What should AQL do with it?' : 'وش تبغى عقل يسوي بالملف؟'}
+        <label>{en ? 'What should Locken do with it?' : 'وش تبغى لوكين يسوي بالملف؟'}
           <textarea ref={questionField} dir="auto" value={question} disabled={busy} maxLength={600} onChange={event => setQuestion(event.target.value)} placeholder={en ? 'For example, transcribe this recording' : 'مثلاً فرّغ هذا التسجيل أو اشرح اللي في الصورة'} />
         </label>
         <label className="assistant-attachment-consent"><input type="checkbox" checked={consent} disabled={busy} onChange={event => setConsent(event.target.checked)} />
-          {en ? 'I agree to send the file content and question to Gemini for analysis.' : 'أوافق على إرسال محتوى الملف والسؤال إلى Gemini للتحليل.'}
-        </label>
+          {en ? 'I agree to send the file content and question for cloud analysis.' : 'أوافق على إرسال محتوى الملف والسؤال إلى المحلل السحابي للتحليل.'}
+        </label><ProcessingBadge en={en} /><details className="privacy-details"><summary>{en ? "Privacy details" : "تفاصيل الخصوصية"}</summary>Gemini</details>
         <div className="assistant-attachment-heading">
-          <button className="primary-action" disabled={busy || !file || !consent}>{busy ? (en ? 'Analyzing…' : 'جاري التحليل…') : (en ? 'Send to AQL' : 'أرسل لعقل')}</button>
+          <button className="primary-action" disabled={busy || !file || !consent}>{busy ? (en ? 'Analyzing…' : 'جاري التحليل…') : (en ? 'Send to Locken' : 'أرسل للوكين')}</button>
           {!busy && file && Object.hasOwn(IMAGES, file.type) && <button value="product" className="secondary-action" disabled={!consent}>{en ? 'Find this product' : 'ابحث عن هذا المنتج'}</button>}
           {busy && <button type="button" className="secondary-action" onClick={() => controller.current?.abort()}>{en ? 'Cancel analysis' : 'ألغِ التحليل'}</button>}
         </div>

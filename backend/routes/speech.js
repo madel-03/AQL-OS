@@ -2,7 +2,7 @@ import { Router, raw } from 'express';
 export function createSpeechRouter({ requireAuth, config = process.env, fetcher = fetch }) {
   const router = Router(); const key = String(config.GROQ_API_KEY || '').trim();
   router.post('/transcribe', requireAuth, raw({ type: ['audio/*', 'video/webm'], limit: '8mb' }), async (req, res) => {
-    if (!key) return res.status(503).json({ error: 'تحويل التسجيل يحتاج GROQ_API_KEY في الخادم.' });
+    if (!key) return res.status(503).json({ error: 'تحويل التسجيل يحتاج إعداد خدمة الصوت على الخادم.' });
     const mime = String(req.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
     const ext = { 'audio/webm': 'webm', 'video/webm': 'webm', 'audio/mp4': 'm4a', 'audio/ogg': 'ogg', 'audio/wav': 'wav', 'audio/mpeg': 'mp3' }[mime];
     if (!ext || !Buffer.isBuffer(req.body) || req.body.length < 100) return res.status(400).json({ error: 'التسجيل فارغ أو صيغته غير مدعومة. جرّب مجددًا.' });

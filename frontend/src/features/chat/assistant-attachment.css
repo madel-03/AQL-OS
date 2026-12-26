@@ -3,12 +3,12 @@
   max-height: 85dvh;
   overflow: auto;
   padding: 1.25rem;
-  border: 1px solid #64748b;
+  border: 1px solid var(--lk-muted);
   border-radius: 1rem;
-  background: #171b28;
-  color: #f1f5f9;
+  background: var(--lk-background);
+  color: var(--lk-ink);
 }
-.assistant-attachment::backdrop { background: #060915b8; }
+.assistant-attachment::backdrop { background: color-mix(in srgb, var(--lk-background) 72%, transparent); }
 .assistant-attachment form, .assistant-attachment label { display: grid; gap: .6rem; }
 .assistant-attachment form { gap: 1rem; }
 .assistant-attachment-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
@@ -16,7 +16,7 @@
 .assistant-attachment input, .assistant-attachment textarea { min-width: 0; max-width: 100%; }
 .assistant-attachment textarea { min-height: 5rem; padding: .65rem; }
 .assistant-attachment .assistant-attachment-consent { display: flex; align-items: baseline; }
-.assistant-attachment-reply { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.8; border-top: 1px solid #64748b; padding-top: .75rem; }
+.assistant-attachment-reply { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.8; border-top: 1px solid var(--lk-muted); padding-top: .75rem; }
 
 .assistant-attachment-preview { display: flex; align-items: flex-start; gap: .75rem; }
 .assistant-attachment-preview img { max-width: min(70%, 18rem); max-height: 12rem; object-fit: contain; border-radius: .5rem; }

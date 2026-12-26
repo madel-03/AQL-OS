@@ -64,17 +64,17 @@ export function createCalendarRouter({ requireAuth, store, config = process.env,
   // Top-level navigation establishes a first-party cookie even when API and app use different domains.
   router.get('/start', requireConfig, asyncRoute(async (req, res) => {
     const row = await store.takeState(digest(String(req.query.ticket || '')));
-    if (!row || row.binder !== null || Date.parse(row.expires_at) < Date.now()) return res.status(400).send('Connection link expired. Start again from AQL.');
+    if (!row || row.binder !== null || Date.parse(row.expires_at) < Date.now()) return res.status(400).send('Connection link expired. Start again from Locken.');
     const state = randomBytes(32).toString('hex'); const binder = randomBytes(32).toString('hex');
     await store.state(digest(state), row.user_id, digest(binder), new Date(Date.now() + 600000).toISOString());
-    const cookieName = `aql_calendar_${state.slice(0, 12)}`;
+    const cookieName = `locken_calendar_${state.slice(0, 12)}`;
     res.cookie(cookieName, binder, { httpOnly: true, secure: config.GOOGLE_REDIRECT_URI.startsWith('https:'), sameSite: 'lax', maxAge: 600000, path: '/api/calendar' });
     const url = new URL('https://accounts.google.com/o/oauth2/v2/auth');
     url.search = new URLSearchParams({ client_id: config.GOOGLE_CLIENT_ID, redirect_uri: config.GOOGLE_REDIRECT_URI, response_type: 'code', scope, access_type: 'offline', prompt: 'consent', state }).toString();
     res.redirect(url.toString());
   }));
   router.get('/callback', requireConfig, asyncRoute(async (req, res) => {
-    const state = String(req.query.state || ''); const name = `aql_calendar_${state.slice(0, 12)}`;
+    const state = String(req.query.state || ''); const name = `locken_calendar_${state.slice(0, 12)}`;
     const cookies = Object.fromEntries((req.headers.cookie || '').split(';').map(part => part.trim().split('=')));
     const row = await store.takeState(digest(state));
     res.clearCookie(name, { path: '/api/calendar' });

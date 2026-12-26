@@ -31,7 +31,7 @@ function App() {
     return () => { active = false; subscription.unsubscribe(); };
   }, []);
 
-  if (!authReady) return <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', color: '#94a3b8' }}>⏳ عَقْل يتحقق من الهوية...</div>;
+  if (!authReady) return <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', color: 'var(--lk-muted)' }}>⏳ لوكين يتحقق من الهوية...</div>;
   if (!session) return (<><FloatingLangButton /><AuthScreen /></>);
   return <AccountApp key={session.user.id} session={session} />;
 }

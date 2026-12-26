@@ -10,7 +10,7 @@ export function createDocumentExportRouter({ requireAuth }) {
     try {
       const job = { topic: title, report, lang: lang === 'en' ? 'en' : 'ar', sources, kind: 'document' };
       const bytes = format === 'md' ? Buffer.from(report) : await (format === 'pdf' ? exportPdf(job) : exportDocx(job));
-      res.setHeader('Cache-Control','no-store'); res.setHeader('Content-Disposition',`attachment; filename="aql-document.${format}"`);
+      res.setHeader('Cache-Control','no-store'); res.setHeader('Content-Disposition',`attachment; filename="locken-document.${format}"`);
       res.type(format === 'pdf' ? 'application/pdf' : format === 'docx' ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' : 'text/markdown; charset=utf-8').send(bytes);
     } catch { res.status(500).json({ error: 'Could not export document' }); } finally { running--; }
   }); return router;

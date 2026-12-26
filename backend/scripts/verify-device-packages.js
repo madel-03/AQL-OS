@@ -6,7 +6,7 @@ import { createDeviceBridge } from '../device-bridge.js';
 
 await fs.mkdir('data/device-qa', { recursive: true });
 const root = await fs.mkdtemp(path.resolve('data/device-qa/npm-'));
-await fs.writeFile(path.join(root, 'package.json'), JSON.stringify({ name: 'aql-package-smoke', version: '1.0.0', private: true, dependencies: { 'is-number': '7.0.0' }, scripts: { verify: 'node -e "if (!require(\'is-number\')(42)) process.exit(1); console.log(\'installed-package-ok\')"' } }));
+await fs.writeFile(path.join(root, 'package.json'), JSON.stringify({ name: 'locken-package-smoke', version: '1.0.0', private: true, dependencies: { 'is-number': '7.0.0' }, scripts: { verify: 'node -e "if (!require(\'is-number\')(42)) process.exit(1); console.log(\'installed-package-ok\')"' } }));
 const bridge = await createDeviceBridge({ workspace: root, allowRun: true, jobOptions: { timeoutMs: 60000 } });
 const server = bridge.app.listen(0, '127.0.0.1'); await new Promise(resolve => server.once('listening', resolve));
 const request = async (route, body) => {

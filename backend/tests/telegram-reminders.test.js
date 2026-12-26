@@ -81,7 +81,7 @@ test('large batches progress beyond already-delivered items and concurrent runne
   assert.deepEqual(await runTelegramReminders(concurrent.options), { busy: true }); release({ message_id: 2 }); await first;
 });
 test('reminder API separates scheduler credentials from user sessions and installs only its fixed server URL', async t => {
-  const f = fixture(); let installed; const config = { TELEGRAM_BOT_TOKEN: `123456:${'t'.repeat(35)}`, TELEGRAM_WEBHOOK_SECRET: 'w'.repeat(64), TELEGRAM_BOT_USERNAME: 'aql_jarvis_assistant_bot', TELEGRAM_WEBHOOK_URL: 'https://api.example/api/telegram/webhook', APP_URL: 'https://app.example', TELEGRAM_REMINDER_SECRET: 'r'.repeat(64) };
+  const f = fixture(); let installed; const config = { TELEGRAM_BOT_TOKEN: `123456:${'t'.repeat(35)}`, TELEGRAM_WEBHOOK_SECRET: 'w'.repeat(64), TELEGRAM_BOT_USERNAME: 'locken_test_bot', TELEGRAM_WEBHOOK_URL: 'https://api.example/api/telegram/webhook', APP_URL: 'https://app.example', TELEGRAM_REMINDER_SECRET: 'r'.repeat(64) };
   f.store.install = async (...args) => { installed = args; }; f.store.heartbeat = async () => new Date(start).toISOString(); f.store.recent = async () => [];
   const fetcher = async (_url, options) => { const body = JSON.parse(options.body); assert.equal(body.chat_id, '100'); return { ok: true, json: async () => ({ ok: true, result: { message_id: 5 } }) }; };
   const app = express(); app.use(express.json()); app.use('/reminders', createTelegramReminderRouter({ config, store: f.store, readCalendar: f.options.readCalendar, fetcher, requireAuth: (req, res, next) => { if (!req.headers.authorization) return res.sendStatus(401); req.user = { id: req.headers.authorization }; next(); } }));

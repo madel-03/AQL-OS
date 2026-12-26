@@ -1,4 +1,4 @@
-# إعداد Google Calendar لعقل
+# إعداد Google Calendar للوكين
 
 هذه الخطوات لصاحب المشروع، مرة واحدة. لا تضع Client Secret أو مفتاح التشفير في
 الواجهة أو المحادثة أو متغيرات VITE، ولا ترفعها إلى Git.
@@ -6,7 +6,7 @@
 ## 1. مشروع Google
 
 1. افتح https://console.cloud.google.com/ وسجّل الدخول بحساب Google الذي ستختبر به.
-2. من محدد المشاريع أعلى الصفحة اختر **New project**، وسمّه `AQL Assistant`.
+2. من محدد المشاريع أعلى الصفحة اختر **New project**، وسمّه `Locken Assistant`.
 3. من **APIs & Services → Library** ابحث عن **Google Calendar API** واضغط **Enable**.
 4. افتح **Google Auth Platform** واضغط **Get started**. اكتب اسم التطبيق وبريد الدعم
    وبريد التواصل. اختر **External** إذا لم يكن المشروع محصورًا بمؤسسة Workspace.
@@ -43,7 +43,7 @@
    GOOGLE_CLIENT_ID=YOUR_CLIENT_ID
    GOOGLE_CLIENT_SECRET=YOUR_CLIENT_SECRET
    GOOGLE_REDIRECT_URI=https://YOUR-BACKEND.example/api/calendar/callback
-   APP_URL=https://aql-os-orcin.vercel.app
+   APP_URL=https://locken.example.com
    CALENDAR_TOKEN_KEY=YOUR_GENERATED_BASE64_KEY
    ```
 
@@ -53,7 +53,7 @@
 
 ## 4. الاستخدام والاختبار
 
-من عقل افتح **تقويمي → اربط Google Calendar** ثم اختر حساب الاختبار ووافق على
+من لوكين افتح **تقويمي → اربط Google Calendar** ثم اختر حساب الاختبار ووافق على
 الصلاحية. ستعود للواجهة وتظهر مواعيد تقويمك الأساسي للأسبوعين القادمين.
 أنشئ موعدًا تجريبيًا، راجع العنوان والبداية والنهاية والمنطقة الزمنية، ثم أكّد الحفظ.
 افتح Google Calendar وتحقق منه. لا تُضاف دعوات أو ضيوف من هذه الواجهة.
@@ -68,7 +68,7 @@
   الصلاحيات؛ أعد الربط أثناء التطوير. الانتقال لاستخدام عام قد يتطلب تحقق Google
   بحسب النطاقات والجمهور. لا تتجاوز شاشة التحذير لتطبيق لا تملكه.
 - `redirect_uri_mismatch`: راجع التطابق الحرفي بين رابط العودة في Google ومتغير الخادم.
-- `access_denied`: تأكد أن الحساب مضاف في Test users، ثم ابدأ الربط من عقل مجددًا.
+- `access_denied`: تأكد أن الحساب مضاف في Test users، ثم ابدأ الربط من لوكين مجددًا.
 - «التخزين غير متاح» أو فشل الربط رغم صحة المفاتيح: تأكد من تشغيل ملف SQL ووجود
   مفتاح Supabase service role الصحيح في backend.
 - نظّف صفوف OAuth المنتهية دوريًا:

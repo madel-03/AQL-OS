@@ -1,10 +1,11 @@
+import { brand } from '../../lib/brand.js';
 import { studySections, studyMap } from './lecture-study.js';
 import { lectureBlocks, lectureInline } from './lecture-reading.js';
 
 export function downloadLecturePdf(result, title, en) {
   return downloadReadingPdf({
     title, en,
-    label: en ? 'AQL   /   STUDY NOTES' : 'عقل  /  مذكرة دراسية',
+    label: en ? 'Locken   /   STUDY NOTES' : 'لوكين  /  مذكرة دراسية',
     sections: studySections(result, en),
     map: studyMap(result, en),
     draft: result.isDraft,
@@ -14,7 +15,7 @@ export function downloadLecturePdf(result, title, en) {
 export function downloadAttachmentPdf({ title, text, en, partial }) {
   return downloadReadingPdf({
     title, en,
-    label: en ? 'AQL   /   FILE RESULT' : 'عقل  /  نتيجة الملف',
+    label: en ? 'Locken   /   FILE RESULT' : 'لوكين  /  نتيجة الملف',
     notice: partial ? (en ? 'Partial result' : 'نتيجة جزئية') : '',
     sections: [{ blocks: lectureBlocks(text) }],
     map: [],
@@ -24,6 +25,8 @@ export function downloadAttachmentPdf({ title, text, en, partial }) {
 async function downloadReadingPdf({ title, en, label, sections, map, draft, notice }) {
   const { jsPDF } = await import('jspdf');
   const pdf = new jsPDF({ compress: true });
+  pdf.setProperties({ title, creator: brand.name });
+  await document.fonts?.ready;
   const canvas = document.createElement('canvas');
   const width = 794, height = 1123, margin = 54;
   canvas.width = width * 2;
@@ -38,22 +41,22 @@ async function downloadReadingPdf({ title, en, label, sections, map, draft, noti
   let y, page = 0;
 
   const paint = (text, size, color, bold = false, inset = 0) => {
-    ctx.font = (bold ? '700 ' : '') + size + 'px Arial, sans-serif';
+    ctx.font = (bold ? "600 " : "400 ") + size + 'px "' + brand.body + '", sans-serif';
     ctx.fillStyle = color;
     ctx.fillText(text, x + (en ? inset : -inset), y);
   };
   const reset = () => {
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, width, height);
-    ctx.fillStyle = '#14746f';
+    ctx.fillStyle = brand.brass;
     ctx.fillRect(0, 0, width, 12);
     y = 42;
-    paint(label, 15, '#14746f', true);
+    paint(label, 15, brand.brass, true);
     y += 36;
   };
   const flush = () => {
     y = height - 42;
-    paint(String(++page), 13, '#475569');
+    paint(String(++page), 13, brand.surface);
     if (page > 1) pdf.addPage();
     pdf.addImage(canvas.toDataURL('image/jpeg', 0.94), 'JPEG', 0, 0, 210, 297);
   };
@@ -63,7 +66,7 @@ async function downloadReadingPdf({ title, en, label, sections, map, draft, noti
   const write = (text, size, color, bold = false, inset = 0) => {
     const maxWidth = width - margin * 2 - inset;
     const fits = value => {
-      ctx.font = (bold ? '700 ' : '') + size + 'px Arial, sans-serif';
+      ctx.font = (bold ? "600 " : "400 ") + size + 'px "' + brand.body + '", sans-serif';
       return ctx.measureText(value).width <= maxWidth;
     };
     const lineHeight = Math.ceil(size * 1.55);
@@ -83,20 +86,20 @@ async function downloadReadingPdf({ title, en, label, sections, map, draft, noti
   };
 
   reset();
-  write(title, 32, '#13253b', true);
-  if (draft) write(en ? 'Draft awaiting review' : 'مسودة بانتظار المراجعة', 16, '#854d0e', true);
-  if (notice) write(notice, 16, '#854d0e', true);
+  write(title, 32, brand.surface, true);
+  if (draft) write(en ? 'Draft awaiting review' : 'مسودة بانتظار المراجعة', 16, brand.surface, true);
+  if (notice) write(notice, 16, brand.surface, true);
   if (map.length > 1) {
     ensure(42);
     y += 14;
-    write(en ? 'Concept map' : 'خريطة المفاهيم', 22, '#115e59', true);
+    write(en ? 'Concept map' : 'خريطة المفاهيم', 22, brand.surface, true);
     for (const [index, label] of map.entries()) {
       ensure(70);
-      ctx.fillStyle = '#edf5fa';
+      ctx.fillStyle = brand.ink;
       ctx.fillRect(margin, y, width - 2 * margin, 55);
       y += 9;
       const start = y;
-      write(String(index + 1) + ' · ' + label, 17, '#23445e', true, 14);
+      write(String(index + 1) + ' · ' + label, 17, brand.surface, true, 14);
       y = Math.max(y + 8, start + 53);
     }
   }
@@ -105,17 +108,17 @@ async function downloadReadingPdf({ title, en, label, sections, map, draft, noti
     ensure(105);
     y += 18;
     if (section.title) {
-      ctx.fillStyle = '#e6f3f0';
+      ctx.fillStyle = brand.ink;
       ctx.fillRect(margin, y, width - 2 * margin, 43);
       y += 9;
-      paint(String(index + 1) + ' · ' + section.title, 22, '#115e59', true, 12);
+      paint(String(index + 1) + ' · ' + section.title, 22, brand.surface, true, 12);
       y += 47;
     }
     for (const block of section.blocks) {
       const prefix = block.type === 'item' ? (block.number ? block.number + '. ' : '• ') : '';
       ensure(55);
-      write(prefix + lectureInline(block.text).map(part => part.text).join(''), 18, '#202735', block.type === 'heading' || !!block.answer, block.type === 'item' ? 12 : 0);
-      if (block.answer) write(block.answer, 17, '#334155', false, 26);
+      write(prefix + lectureInline(block.text).map(part => part.text).join(''), 18, brand.surface, block.type === 'heading' || !!block.answer, block.type === 'item' ? 12 : 0);
+      if (block.answer) write(block.answer, 17, brand.surface, false, 26);
       y += 9;
     }
   }

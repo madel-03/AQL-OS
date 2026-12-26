@@ -20,7 +20,7 @@ export default function LectureNotebook({ en, result, title }) {
     }
   };
   const source = result?.sources?.length
-    ? [title, en ? 'Notes extracted by AQL; references may be approximate.' : 'ملاحظات استخرجها عقل؛ قد تكون المراجع تقريبية.', ...result.sources.map(({ ref, text }) => ref + '\n' + text)].join('\n\n')
+    ? [title, en ? 'Notes extracted by Locken; references may be approximate.' : 'ملاحظات استخرجها لوكين؛ قد تكون المراجع تقريبية.', ...result.sources.map(({ ref, text }) => ref + '\n' + text)].join('\n\n')
     : '';
   return (
     <details className="lecture-notebook">

@@ -26,7 +26,7 @@ export function createLectureGemini({ config, request, onRetry = () => {}, sleep
         if (error.providerStatus === 404 && index === 0) index = 1;
       }
     }
-    throw new Error(lastError?.providerStatus === 404 ? 'نماذج Gemini المحددة غير متاحة. راجع إعدادات نماذج المحاضرات في Render.' : 'خدمة Gemini غير متاحة مؤقتًا حتى بعد إعادة المحاولة وتجربة النماذج البديلة. أعد المحاولة لاحقًا؛ هذا الخطأ لا يعني أن ملفك كبير أو تالف.');
+    throw new Error(lastError?.providerStatus === 404 ? 'نماذج المحاضرات غير متاحة. راجع إعدادات الخادم.' : 'خدمة التحليل السحابي غير متاحة مؤقتًا حتى بعد إعادة المحاولة وتجربة النماذج البديلة. أعد المحاولة لاحقًا؛ هذا الخطأ لا يعني أن ملفك كبير أو تالف.');
   };
   return { generate, usedModels };
 }

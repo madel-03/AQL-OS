@@ -13,8 +13,8 @@ using System.Windows.Automation;
 class WindowAccess {
     static readonly JavaScriptSerializer Json = new JavaScriptSerializer { MaxJsonLength = 4000000 };
     static readonly HashSet<string> Apps = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
-#if AQL_FIXTURE
-        "AqlTestForm"
+#if LOCKEN_FIXTURE
+        "LockenTestForm"
 #else
         "notepad", "wordpad", "calculator", "calculatorapp", "calc", "mspaint", "paint",
         "winword", "excel", "powerpnt", "onenote", "spotify", "vlc", "photos", "microsoft.photos"
@@ -179,9 +179,9 @@ class WindowAccess {
     static bool CurrentTarget(Window expected, IntPtr h, Box bounds) {
         Box actual;
         bool focused = GetForegroundWindow() == h;
-#if AQL_FIXTURE
+#if LOCKEN_FIXTURE
         // The test build accepts only the disposable form, never a user app.
-        if (expected.app == "AqlTestForm" && Environment.GetEnvironmentVariable("AQL_FIXTURE_FOCUS") == "mock")
+        if (expected.app == "LockenTestForm" && Environment.GetEnvironmentVariable("LOCKEN_FIXTURE_FOCUS") == "mock")
             focused = true;
 #endif
         return focused && Same(expected, Describe(h)) &&

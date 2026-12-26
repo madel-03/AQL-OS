@@ -3,15 +3,15 @@ import { API_URL } from '../../lib/api-config';
 import { speechAudioElement } from './speech-audio';
 import { speechLanguage, speechVoice } from './speech-voice';
 
-let jarvisAudio = null;
+let lockenAudio = null;
 
-let jarvisSession = 0;
+let lockenSession = 0;
 
-let jarvisController = null;
+let lockenController = null;
 
 let cancelPlayback = null;
 
-export const voiceState = (state) => window.dispatchEvent(new CustomEvent('aql-voice-state', { detail: state }));
+export const voiceState = (state) => window.dispatchEvent(new CustomEvent('locken-voice-state', { detail: state }));
 
 function b64ToBlob(base64, type) {
   const bin = atob(base64);
@@ -35,14 +35,14 @@ function pcmToWav(base64, sampleRate) {
   return new Blob([buffer], { type: 'audio/wav' });
 }
 
-export function jarvisStop() {
+export function lockenStop() {
   voiceState('idle');
-  jarvisSession++;
-  jarvisController?.abort();
-  jarvisController = null;
+  lockenSession++;
+  lockenController?.abort();
+  lockenController = null;
   cancelPlayback?.();
   cancelPlayback = null;
-  if (jarvisAudio) { jarvisAudio.pause(); jarvisAudio = null; }
+  if (lockenAudio) { lockenAudio.pause(); lockenAudio = null; }
   if ('speechSynthesis' in window) window.speechSynthesis.cancel();
 }
 
@@ -140,14 +140,14 @@ function playPreparedAudio(blob, signal) {
       finished = true;
       audio.onended = audio.onerror = null;
       audio.pause();
-      if (jarvisAudio === audio) jarvisAudio = null;
+      if (lockenAudio === audio) lockenAudio = null;
       if (cancelPlayback === cancel) cancelPlayback = null;
       signal.removeEventListener('abort', cancel);
       URL.revokeObjectURL(url);
       resolve(ok);
     };
     const cancel = () => finish(false);
-    jarvisAudio = audio;
+    lockenAudio = audio;
     cancelPlayback = cancel;
     signal.addEventListener('abort', cancel, { once: true });
     audio.onended = () => finish(true);
@@ -157,12 +157,12 @@ function playPreparedAudio(blob, signal) {
   });
 }
 
-export function jarvisSpeak(text, lang, onEnd, voice, onFallback, onAudioFailure) {
-  jarvisStop();
+export function lockenSpeak(text, lang, onEnd, voice, onFallback, onAudioFailure) {
+  lockenStop();
   voiceState('thinking');
-  const my = jarvisSession;
+  const my = lockenSession;
   const controller = new AbortController();
-  jarvisController = controller;
+  lockenController = controller;
   const { signal } = controller;
   const spokenText = String(text || '');
   const spokenLanguage = speechLanguage(spokenText, lang);
@@ -171,19 +171,19 @@ export function jarvisSpeak(text, lang, onEnd, voice, onFallback, onAudioFailure
     const chunks = chunkText(spokenText);
     let pending = chunks.length ? prepareChunkTTS(chunks[0], spokenLanguage, selectedVoice, signal) : null;
     for (let i = 0; i < chunks.length; i++) {
-      if (my !== jarvisSession) return;
+      if (my !== lockenSession) return;
       const blob = await pending;
-      if (my !== jarvisSession) return;
+      if (my !== lockenSession) return;
       pending = i + 1 < chunks.length ? prepareChunkTTS(chunks[i + 1], spokenLanguage, selectedVoice, signal) : null;
       const ok = blob && await playPreparedAudio(blob, signal);
-      if (my !== jarvisSession) return;
+      if (my !== lockenSession) return;
       if (!ok) {
         onFallback?.();
         const localPlayed = await playChunkLocal(chunks[i], signal, selectedVoice);
         if (!localPlayed && !signal.aborted) { onAudioFailure?.(); break; }
       }
-      if (my !== jarvisSession) return;
+      if (my !== lockenSession) return;
     }
-    if (my === jarvisSession) { voiceState('idle'); onEnd && onEnd(); }
-  })().catch(() => { if (my === jarvisSession && !signal.aborted) { onAudioFailure?.(); voiceState('idle'); onEnd?.(); } });
+    if (my === lockenSession) { voiceState('idle'); onEnd && onEnd(); }
+  })().catch(() => { if (my === lockenSession && !signal.aborted) { onAudioFailure?.(); voiceState('idle'); onEnd?.(); } });
 }

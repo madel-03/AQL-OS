@@ -48,13 +48,13 @@ function translateDom(lang, origMap) {
 }
 
 export function LangProvider({ children }) {
-  const [lang, setLang] = useState(() => localStorage.getItem('tawazun-lang') || 'en');
+  const [lang, setLang] = useState(() => localStorage.getItem('locken-lang') || 'en');
   const origMap = useRef(new WeakMap());
 
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
-    localStorage.setItem('tawazun-lang', lang);
+    localStorage.setItem('locken-lang', lang);
   }, [lang]);
 
   useEffect(() => {

@@ -1,3 +1,4 @@
+begin;
 create extension if not exists pg_cron with schema pg_catalog;
 
 create table if not exists public.screen_requests (
@@ -11,8 +12,10 @@ alter table public.screen_requests enable row level security;
 revoke all on public.screen_requests from anon, authenticated;
 grant select, insert, update, delete on public.screen_requests to service_role;
 
+select cron.unschedule(jobid) from cron.job where jobname = 'aql-expire-screen-requests' and username = current_user;
 select cron.schedule(
-  'aql-expire-screen-requests',
+  'locken-expire-screen-requests',
   '* * * * *',
   'delete from public.screen_requests where expires_at <= now();'
 );
+commit;

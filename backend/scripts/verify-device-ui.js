@@ -15,7 +15,7 @@ await fs.mkdir('data/device-qa', { recursive: true });
 const root = await fs.mkdtemp(path.resolve('data/device-qa/workspace-'));
 await fs.writeFile(path.join(root, 'note.md'), 'Original local note');
 await fs.writeFile(path.join(root, 'broken.cjs'), "throw new Error('repair-fixture-failure');");
-await fs.writeFile(path.join(root, 'package.json'), JSON.stringify({ name: 'aql-device-ui-qa', private: true, version: '1.0.0', scripts: { dev: 'node server.js' } }));
+await fs.writeFile(path.join(root, 'package.json'), JSON.stringify({ name: 'locken-device-ui-qa', private: true, version: '1.0.0', scripts: { dev: 'node server.js' } }));
 await fs.writeFile(path.join(root, 'server.js'), "const http = require('node:http'); const server = http.createServer((req, res) => res.end('actual local server')); server.listen(0, '127.0.0.1', () => console.log('http://127.0.0.1:' + server.address().port));");
 const bridge = await createDeviceBridge({ workspace: root, allowRun: true, token: 'isolated-qa-device-key', origins: ['http://127.0.0.1:5175'] });
 const server = bridge.app.listen(47831, '127.0.0.1'); await new Promise((resolve, reject) => { server.once('listening', resolve); server.once('error', reject); });
@@ -35,7 +35,7 @@ try {
         const body = JSON.parse(request.postData()); plans.push(body);
         if (body.diagnostic) return reply({ summary: 'Fix the selected failing program and verify it', operations: [{ type: 'write_file', path: 'broken.cjs', content: "console.log('repair-verified');" }, { type: 'check_javascript', path: 'broken.cjs' }, { type: 'run_node', path: 'broken.cjs' }] });
         if (body.attachment) return reply({ summary: 'Update the selected note', operations: [{ type: 'write_file', path: body.attachment.path, content: 'Updated after review' }] });
-        return reply({ summary: 'Build a new local project', operations: [{ type: 'write_file', path: 'demo/index.html', content: '<!doctype html><html lang="ar"><h1>مشروعي الأول</h1></html>' }, { type: 'write_file', path: 'demo/app.js', content: 'const hello = "AQL";\nconsole.log(hello);' }, { type: 'check_javascript', path: 'demo/app.js' }] });
+        return reply({ summary: 'Build a new local project', operations: [{ type: 'write_file', path: 'demo/index.html', content: '<!doctype html><html lang="ar"><h1>مشروعي الأول</h1></html>' }, { type: 'write_file', path: 'demo/app.js', content: 'const hello = "Locken";\nconsole.log(hello);' }, { type: 'check_javascript', path: 'demo/app.js' }] });
       }
       if (url.pathname === '/api/research') return reply({ tasks: [] });
       if (url.pathname === '/api/commitments') return reply({ commitments: [] });

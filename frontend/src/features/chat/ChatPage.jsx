@@ -1,3 +1,6 @@
+import { attachmentHeaders } from '../../lib/attachment-headers';
+import AppIcon from '../../components/AppIcon';
+import { PrivacyDetails } from '../../components/Privacy';
 import { useState, useEffect, useRef } from 'react';
 import AssistantAttachment from './AssistantAttachment';
 import { ComposerImage, ImageConsent } from './ComposerImage';
@@ -15,7 +18,7 @@ import { useStudio } from '../studio/studio-context';
 import { supabase } from '../../lib/supabase';
 import useCalendarActions from '../calendar/use-calendar-actions';
 import { createWakeListener } from '../voice/wake-listener';
-import { voiceState, jarvisStop, jarvisSpeak } from '../voice/playback';
+import { voiceState, lockenStop, lockenSpeak } from '../voice/playback';
 
 export default function ChatPage({ initialDraft = '', initialImage = null, onConsumeImage, inline = false, onConsumeQuestion }) {
   const messageList = useRef(null);
@@ -34,8 +37,8 @@ export default function ChatPage({ initialDraft = '', initialImage = null, onCon
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [listening, setListening] = useState(false);
-  const [micLanguage, setMicLanguage] = useState('ar-SA'); const chatMic = useRef(null);
-  useEffect(() => { let active = true; supabase.auth.getSession().then(({ data }) => { if (!active) return; try { const value = localStorage.getItem(`aql-wake-name:${data.session?.user.id || 'local'}:speech-language`); if (['ar-SA', 'en-US'].includes(value)) setMicLanguage(value); } catch { /* local preference */ } }); return () => { active = false; chatMic.current?.stop(); }; }, []);
+  const [micLanguage, setMicLanguage] = useState(lang === 'en' ? 'en-US' : 'ar-SA'); const chatMic = useRef(null);
+  useEffect(() => { let active = true; supabase.auth.getSession().then(({ data }) => { if (!active) return; try { const value = localStorage.getItem(`locken-wake-name:${data.session?.user.id || 'local'}:speech-language`); if (['ar-SA', 'en-US'].includes(value)) setMicLanguage(value); } catch { /* local preference */ } }); return () => { active = false; chatMic.current?.stop(); }; }, []);
   useEffect(() => { const hide = () => { if (document.visibilityState === 'hidden' && chatMic.current?.enabled) { chatMic.current.hide(); setListening(false); voiceState('idle'); } }; document.addEventListener('visibilitychange', hide); return () => document.removeEventListener('visibilitychange', hide); }, []);
   const [speakingId, setSpeakingId] = useState(null);
   const [autoSpeak, setAutoSpeak] = useState(true);
@@ -62,19 +65,19 @@ export default function ChatPage({ initialDraft = '', initialImage = null, onCon
   const speak = (text, id) => {
     setError('');
     setSpeakingId(id);
-    jarvisSpeak(text, lang, () => setSpeakingId(null), voiceName, () => {
+    lockenSpeak(text, lang, () => setSpeakingId(null), voiceName, () => {
       setError(lang === 'ar' ? 'تعذّر تشغيل الصوت المختار؛ يُستخدم صوت المتصفح الاحتياطي.' : 'The selected voice is unavailable; using the browser fallback voice.');
     });
   };
-  const stopSpeaking = () => { jarvisStop(); setSpeakingId(null); };
+  const stopSpeaking = () => { lockenStop(); setSpeakingId(null); };
 
   const startListening = () => {
     if (chatMic.current?.enabled) { chatMic.current.stop(); setListening(false); voiceState('idle'); return; }
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) { setError('متصفحك لا يدعم الأوامر الصوتية — جرّب Chrome.'); return; }
-    stopSpeaking(); setError(''); window.dispatchEvent(new Event('aql-mic-claim'));
+    stopSpeaking(); setError(''); window.dispatchEvent(new Event('locken-mic-claim'));
     let submitted = false;
-    chatMic.current = createWakeListener({ name: 'جارفس', lang: micLanguage, requireWake: false, continuous: true, createRecognition: () => new SR(),
+    chatMic.current = createWakeListener({ name: 'لوكين', lang: micLanguage, requireWake: false, continuous: true, createRecognition: () => new SR(),
       onHeard: text => setInput(text), onCapture: text => { if (text) setInput(text); },
       onStatus: phase => { setListening(['starting', 'waiting', 'command'].includes(phase)); if (['starting', 'waiting', 'command'].includes(phase)) voiceState('listening'); else if (['off', 'hidden', 'error'].includes(phase) && !submitted) voiceState('idle'); },
       onError: () => { setError('تعذّر سماع الجملة كاملة. جرّب مجددًا أو اكتبها.'); setListening(false); voiceState('idle'); },
@@ -141,7 +144,7 @@ export default function ChatPage({ initialDraft = '', initialImage = null, onCon
       if (productMode) params.set('mode', 'product');
       const response = await fetch(`${API_URL}/api/attachments?${params}`, {
         method: 'POST',
-        headers: { ...headers, 'Content-Type': 'application/octet-stream', 'X-Aql-File': encodeURIComponent(file.name), 'X-Aql-Question': encodeURIComponent(text.slice(0, 600)) },
+        headers: { ...headers, 'Content-Type': 'application/octet-stream', ...attachmentHeaders(file.name, text.slice(0, 600)) },
         body: file,
         signal: run.signal,
       });
@@ -217,33 +220,33 @@ export default function ChatPage({ initialDraft = '', initialImage = null, onCon
     <>
     <div ref={chatPanel} className="glass-panel hud-panel chat-shell" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', height: '70vh' }}>
       <header className="dialogue-header">
-        <h2>{lang === 'ar' ? 'حديث مع عقل' : 'Talk to AQL'}</h2>
+        <h2>{lang === 'ar' ? 'المساعد' : 'Assistant'}</h2>
         <details className="dialogue-settings">
           <summary>{lang === 'ar' ? 'إعدادات الصوت' : 'Voice settings'}</summary>
           <div>
         <select
           aria-label={lang === 'ar' ? 'صوت المساعد' : 'Assistant voice'}
           value={voiceName}
-          onChange={(e) => { stopSpeaking(); setError(''); setVoiceName(e.target.value); localStorage.setItem('aql-voice', e.target.value); localStorage.setItem(e.target.value.startsWith('ar-') ? 'aql-voice-ar' : 'aql-voice-en', e.target.value); }}
+          onChange={(e) => { stopSpeaking(); setError(''); setVoiceName(e.target.value); localStorage.setItem('locken-voice', e.target.value); localStorage.setItem(e.target.value.startsWith('ar-') ? 'locken-voice-ar' : 'locken-voice-en', e.target.value); }}
           style={{ ...fieldStyle, width: '170px' }}
         >
-          <option value="en-GB-RyanNeural">🎩 Ryan — British Butler</option>
-          <option value="en-GB-ThomasNeural">🌑 Thomas — Deep Calm</option>
-          <option value="en-US-ChristopherNeural">⚙️ Christopher — US Calm</option>
-          <option value="en-GB-SoniaNeural">🕵️ Sonia — Female Intel</option>
-          <option value="ar-SA-HamedNeural">حامد — عربي</option>
-          <option value="ar-SA-ZariyahNeural">زارية — عربي</option>
+          <option value="en-GB-RyanNeural">Ryan — English (UK)</option>
+          <option value="en-GB-ThomasNeural">Thomas — English (UK)</option>
+          <option value="en-US-ChristopherNeural">Christopher — English (US)</option>
+          <option value="en-GB-SoniaNeural">Sonia — English (UK)</option>
+          <option value="ar-SA-HamedNeural">{lang === 'ar' ? 'حامد — عربي' : 'Hamed — Arabic'}</option>
+          <option value="ar-SA-ZariyahNeural">{lang === 'ar' ? 'زارية — عربي' : 'Zariyah — Arabic'}</option>
         </select>
-        <select aria-label="لغة المايك" value={micLanguage} disabled={listening || busy} onChange={event => setMicLanguage(event.target.value)} style={{ ...fieldStyle, width: '150px' }}><option value="ar-SA">المايك: عربي</option><option value="en-US">Mic: English</option></select>
-        <button type="button" onClick={() => speak(voiceName.startsWith('ar-') ? 'مرحبًا يا سيدي، أنا عَقْل. كيف أخدمك اليوم؟' : 'At your service, sir.', 'test')}
-          style={{ padding: '7px 14px', borderRadius: '999px', fontSize: '0.8rem', fontWeight: 800, cursor: 'pointer', background: 'rgba(139,92,246,0.12)', border: '1px solid rgba(139,92,246,0.35)', color: '#c4b5fd' }}>
+        <select aria-label={lang === 'ar' ? 'لغة المايك' : 'Microphone language'} value={micLanguage} disabled={listening || busy} onChange={event => setMicLanguage(event.target.value)} style={{ ...fieldStyle, width: '150px' }}><option value="ar-SA">{lang === 'ar' ? 'المايك بالعربي' : 'Mic · Arabic'}</option><option value="en-US">{lang === 'ar' ? 'المايك بالإنجليزي' : 'Mic · English'}</option></select>
+        <button type="button" onClick={() => speak(voiceName.startsWith('ar-') ? 'مرحبًا يا سيدي، أنا لوكين. كيف أخدمك اليوم؟' : 'At your service, sir.', 'test')}
+          style={{ padding: '7px 14px', borderRadius: '999px', fontSize: '0.8rem', fontWeight: 800, cursor: 'pointer', background: 'color-mix(in srgb, var(--lk-brass) 12%, transparent)', border: '1px solid color-mix(in srgb, var(--lk-brass) 35%, transparent)', color: 'var(--lk-brass)' }}>
           🔊 جرّب الصوت
         </button>
         <button onClick={() => { setAutoSpeak(!autoSpeak); if (autoSpeak) stopSpeaking(); }}
-          style={{ padding: '7px 14px', borderRadius: '999px', fontSize: '0.8rem', fontWeight: 800, cursor: 'pointer', border: autoSpeak ? '1px solid rgba(16,185,129,0.4)' : '1px solid rgba(148,163,184,0.25)', background: autoSpeak ? 'rgba(16,185,129,0.12)' : 'rgba(148,163,184,0.08)', color: autoSpeak ? '#6ee7b7' : '#94a3b8' }}>
+          style={{ padding: '7px 14px', borderRadius: '999px', fontSize: '0.8rem', fontWeight: 800, cursor: 'pointer', border: autoSpeak ? '1px solid color-mix(in srgb, var(--lk-brass) 40%, transparent)' : '1px solid color-mix(in srgb, var(--lk-muted) 25%, transparent)', background: autoSpeak ? 'color-mix(in srgb, var(--lk-brass) 12%, transparent)' : 'color-mix(in srgb, var(--lk-muted) 8%, transparent)', color: autoSpeak ? 'var(--lk-ink)' : 'var(--lk-muted)' }}>
           {autoSpeak ? '🔊 الصوت: مفعّل' : '🔇 الصوت: مطفأ'}
         </button>
-          </div>
+          <PrivacyDetails en={lang === 'en'} /></div>
         </details>
       </header>
 
@@ -262,7 +265,7 @@ export default function ChatPage({ initialDraft = '', initialImage = null, onCon
           return (
             <div key={mid} className={`chat-bubble ${m.role === 'user' ? 'chat-bubble-user' : 'chat-bubble-assistant'}`}>
               {m.image && <ComposerImage file={m.image} en={lang === 'en'} />}
-              <span data-skip-i18n="1">{m.content}</span>
+              <span className="message-body" dir="auto" data-skip-i18n="1">{m.content}</span>
               {m.memorySuggestion && <div>
                 <p dir="auto" data-skip-i18n="1">{m.memorySuggestion}</p>
                 <button type="button" className="secondary-action" disabled={m.memorySaved} onClick={() => {
@@ -280,35 +283,35 @@ export default function ChatPage({ initialDraft = '', initialImage = null, onCon
               {m.role === 'assistant' && (
                 <div style={{ marginTop: '6px' }}>
                   <button onClick={() => (speakingId === mid ? stopSpeaking() : speak(m.content, mid))}
-                    style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, color: speakingId === mid ? '#4ade80' : '#94a3b8', fontSize: '0.8rem', fontWeight: 700 }}>
-                    {speakingId === mid ? '⏸️ إيقاف' : '🔊 استمع'}
+                    style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, color: speakingId === mid ? 'var(--lk-brass)' : 'var(--lk-muted)', fontSize: '0.8rem', fontWeight: 700 }}>
+                    {speakingId === mid ? (lang === 'en' ? 'Stop' : 'إيقاف') : (lang === 'en' ? 'Listen' : 'استمع')}
                   </button>
                 </div>
               )}
             </div>
           );
         })}
-        {busy && <div style={{ alignSelf: 'flex-start', color: '#94a3b8', fontSize: '0.85rem', padding: '0.4rem 0.8rem' }}>⚡ عَقْل يفكر...</div>}
+        {busy && <div style={{ alignSelf: 'flex-start', color: 'var(--lk-muted)', fontSize: '0.85rem', padding: '0.4rem 0.8rem' }}>⚡ لوكين يفكر...</div>}
       </div>
 
-      {error && <div style={{ color: '#fecaca', fontSize: '0.85rem', margin: '0.5rem 0' }}>⚠️ {error}</div>}
+      {error && <div style={{ color: 'var(--lk-brass)', fontSize: '0.85rem', margin: '0.5rem 0' }}>⚠️ {error}</div>}
 
       <form onSubmit={send} className="chat-composer" onPaste={paste}>
         {image && <div className="composer-image-row">
           <ComposerImage file={image} en={lang === 'en'} disabled={busy} onRemove={() => { setImage(null); setImageConsent(false); }} />
           <ImageConsent checked={imageConsent} onChange={setImageConsent} disabled={busy} en={lang === 'en'} />
         </div>}
-        <input id="chat-compose" disabled={busy} aria-label={lang === 'en' ? 'Message AQL' : 'رسالة لعقل'} value={input} onChange={(e) => setInput(e.target.value)} placeholder={lang === 'en' ? 'Write a message…' : 'اكتب رسالتك…'} style={{ ...fieldStyle, fontSize: '1.1rem' }} />
+        <input dir="auto" id="chat-compose" disabled={busy} aria-label={lang === 'en' ? 'Message Locken' : 'رسالة للوكين'} value={input} onChange={(e) => setInput(e.target.value)} placeholder={lang === 'en' ? 'Write a message…' : 'اكتب رسالتك…'} style={{ ...fieldStyle, fontSize: '1.1rem' }} />
         <AssistantAttachment draft={input} />
         {image && <button type="submit" value="product" className="secondary-action" disabled={!canSend}>{lang === 'en' ? 'Find this product' : 'ابحث عن هذا المنتج'}</button>}
         {!image && input.trim() && <a className="secondary-action" href={shoppingLink(productSearchQuery(input) || input.trim())} target="_blank" rel="noopener noreferrer">{lang === 'en' ? 'Find a product' : 'ابحث عن منتج'}</a>}
-        <button type="button" onClick={startListening} disabled={busy || Boolean(image)} title="تكلّم مع عَقْل"
-          style={{ padding: '12px 16px', background: listening ? 'rgba(239,68,68,0.2)' : 'rgba(56,189,248,0.1)', border: `1px solid ${listening ? 'rgba(239,68,68,0.5)' : 'rgba(56,189,248,0.35)'}`, color: listening ? '#fca5a5' : '#7dd3fc', borderRadius: '10px', cursor: 'pointer', fontSize: '1.1rem', boxShadow: listening ? '0 0 18px rgba(239,68,68,0.4)' : 'none' }}>
-          {listening ? '🎙️ أسمعك...' : '🎤'}
+        <button type="button" onClick={startListening} disabled={busy || Boolean(image)} aria-label={lang === 'en' ? 'Talk to Locken' : 'تكلّم مع لوكين'} title={lang === 'en' ? 'Talk to Locken' : 'تكلّم مع لوكين'}
+          style={{ padding: '12px 16px', background: listening ? 'var(--lk-line)' : 'color-mix(in srgb, var(--lk-brass) 10%, transparent)', border: `1px solid ${listening ? 'color-mix(in srgb, var(--lk-brass) 50%, transparent)' : 'color-mix(in srgb, var(--lk-brass) 35%, transparent)'}`, color: listening ? 'var(--lk-brass)' : 'var(--lk-brass)', borderRadius: '10px', cursor: 'pointer', fontSize: '1.1rem', boxShadow: listening ? '0 0 18px color-mix(in srgb, var(--lk-brass) 40%, transparent)' : 'none' }}>
+          {listening ? (lang === 'en' ? 'Listening…' : 'أسمعك…') : <AppIcon name="mic" />}
         </button>
         <button type="submit" disabled={!canSend}
-          style={{ padding: '12px 26px', fontSize: '1.05rem', background: 'linear-gradient(90deg,#0284c7,#6366f1)', color: 'white', border: 'none', borderRadius: '10px', fontWeight: '700', cursor: canSend ? 'pointer' : 'not-allowed', opacity: canSend ? 1 : 0.6 }}>
-          إرسال 📨
+          style={{ padding: '12px 26px', fontSize: '1.05rem', background: 'linear-gradient(90deg,var(--lk-brass),var(--lk-brass))', color: 'white', border: 'none', borderRadius: '10px', fontWeight: '700', cursor: canSend ? 'pointer' : 'not-allowed', opacity: canSend ? 1 : 0.6 }}>
+          {lang === 'en' ? 'Send' : 'إرسال'}
         </button>
       </form>
     </div>

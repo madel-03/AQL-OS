@@ -1,5 +1,7 @@
+import { setting } from '../deployment.js';
+
 export function createLocalQwen({ config = process.env, fetcher = fetch } = {}) {
-  const model = config.AQL_LOCAL_QWEN_MODEL?.trim();
+  const model = setting('LOCAL_QWEN_MODEL', config)?.trim();
   if (!model) return null;
 
   return async (messages, { json = false, signal } = {}) => {

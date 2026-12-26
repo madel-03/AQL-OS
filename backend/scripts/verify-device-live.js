@@ -23,7 +23,7 @@ const run = process.argv.includes('--run');
 const bridge = await createDeviceBridge({ workspace: root, allowRun: run });
 const server = bridge.app.listen(0, '127.0.0.1'); await new Promise(resolve => server.once('listening', resolve));
 try {
-  const message = run ? 'ابنِ وشغّل موقعًا عربيًا بسيطًا لمقهى عقل داخل مجلد coffee-demo. بدون تبعيات خارجية. اكتب server.cjs يستخدم node:http ويعرض HTML وCSS مضمّن، يستمع على 127.0.0.1 مع port 0 ويطبع رابط http://127.0.0.1:PORT الفعلي إلى console بعد الاستماع. أضف run_node كآخر عملية لتشغيل الخادم. الأسعار أمثلة فقط.' : 'أنشئ صفحة عربية بسيطة لمقهى اسمه قهوة عقل، ملف HTML واحد بتنسيق CSS مضمّن، داخل مجلد coffee-demo. لا تضف روابط خارجية أو مكتبات. اكتب قائمة مشروبات وأسعارًا افتراضية مع توضيح أنها مثال.';
+  const message = run ? 'ابنِ وشغّل موقعًا عربيًا بسيطًا لمقهى لوكين داخل مجلد coffee-demo. بدون تبعيات خارجية. اكتب server.cjs يستخدم node:http ويعرض HTML وCSS مضمّن، يستمع على 127.0.0.1 مع port 0 ويطبع رابط http://127.0.0.1:PORT الفعلي إلى console بعد الاستماع. أضف run_node كآخر عملية لتشغيل الخادم. الأسعار أمثلة فقط.' : 'أنشئ صفحة عربية بسيطة لمقهى اسمه قهوة لوكين، ملف HTML واحد بتنسيق CSS مضمّن، داخل مجلد coffee-demo. لا تضف روابط خارجية أو مكتبات. اكتب قائمة مشروبات وأسعارًا افتراضية مع توضيح أنها مثال.';
   const response = await fetch(`http://127.0.0.1:${planner.address().port}/api/device/plan`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lang: 'ar', executionAllowed: run, message }) });
   const plan = await response.json(); assert.equal(response.status, 200, JSON.stringify(plan));
   const request = async (route, body) => {

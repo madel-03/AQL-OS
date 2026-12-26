@@ -8,7 +8,7 @@ $recognizers = [System.Speech.Recognition.SpeechRecognitionEngine]::InstalledRec
 if ($Check) { $recognizers | Select-Object Name,Culture; return }
 
 $form = [Windows.Forms.Form]::new()
-$form.Text = 'AQL | Jarvis'
+$form.Text = 'Locken. | لوكين'
 $form.ClientSize = [Drawing.Size]::new(480,285)
 $panel = [Windows.Forms.FlowLayoutPanel]::new()
 $panel.Dock = 'Fill'
@@ -16,7 +16,10 @@ $form.Controls.Add($panel)
 $language = [Windows.Forms.ComboBox]::new()
 $language.DropDownStyle = 'DropDownList'
 foreach ($recognizer in $recognizers) { [void]$language.Items.Add($recognizer.Culture.Name) }
-$voiceRoot = Join-Path $env:LOCALAPPDATA 'AQL/voice'
+$voiceRoot = Join-Path $env:LOCALAPPDATA 'Locken/voice'
+if (!(Test-Path -LiteralPath "$voiceRoot/model/model.bin") -and (Test-Path -LiteralPath "$env:LOCALAPPDATA/AQL/voice/model/model.bin")) {
+    $voiceRoot = Join-Path $env:LOCALAPPDATA 'AQL/voice'
+}
 $voicePython = Join-Path $voiceRoot 'Scripts/python.exe'
 $voiceModel = Join-Path $voiceRoot 'model'
 $localVoice = (Test-Path -LiteralPath $voicePython) -and (Test-Path -LiteralPath (Join-Path $voiceModel 'model.bin'))
@@ -29,7 +32,7 @@ $stop.Text = 'Stop'
 $status = [Windows.Forms.Label]::new()
 $status.Width = 455
 $status.Height = 65
-$status.Text = 'Say Jarvis and your request. Keep this app running while playing.'
+$status.Text = 'Say Hey Locken and your request. Keep this app running while playing.'
 $inputBox = [Windows.Forms.TextBox]::new()
 $inputBox.Width = 360
 $send = [Windows.Forms.Button]::new()
@@ -42,6 +45,19 @@ $transcript = [Windows.Forms.Label]::new()
 $transcript.Width = 455
 $transcript.Height = 45
 $transcript.Text = 'Last heard: —'
+$theme = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'ayo-desktop/assets/locken.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+$form.BackColor = [Drawing.ColorTranslator]::FromHtml($theme.background)
+$form.ForeColor = [Drawing.ColorTranslator]::FromHtml($theme.ink)
+$form.Icon = [Drawing.Icon]::new((Join-Path $PSScriptRoot 'ayo-desktop/assets/locken.ico'))
+$fontSet = [Drawing.Text.PrivateFontCollection]::new()
+$fontSet.AddFontFile((Join-Path $PSScriptRoot 'ayo-desktop/assets/fonts/IBMPlexSansArabic-Regular.ttf'))
+$form.Font = [Drawing.Font]::new($fontSet.Families[0], 10)
+foreach ($control in @($language,$inputBox,$transcript,$start,$stop,$send)) {
+    $control.BackColor = [Drawing.ColorTranslator]::FromHtml($theme.surface)
+    $control.ForeColor = $form.ForeColor
+}
+$start.ForeColor = $send.ForeColor = [Drawing.ColorTranslator]::FromHtml($theme.brass)
+$stop.ForeColor = [Drawing.ColorTranslator]::FromHtml($theme.signal)
 $panel.Controls.AddRange(@($language,$start,$stop,$status,$meter,$transcript,$inputBox,$send))
 $speaker = [System.Speech.Synthesis.SpeechSynthesizer]::new()
 $timer = [Windows.Forms.Timer]::new()
@@ -50,14 +66,15 @@ $script:engine = $null
 $script:voiceProcess = $null
 $script:pending = $null
 $script:armedUntil = [datetime]::MinValue
-$sourceId = 'AQL.Jarvis.Speech'
-$preferencesPath = Join-Path $env:LOCALAPPDATA 'AQL/jarvis-preferences.json'
+$sourceId = 'Locken.Speech'
+$preferencesPath = Join-Path $env:LOCALAPPDATA 'Locken/preferences.json'
+[void][System.IO.Directory]::CreateDirectory((Split-Path -Parent $preferencesPath))
 $start.Add_Click({
     if ($script:engine -or $script:voiceProcess) { return }
     try {
         if ($language.SelectedItem -eq 'Arabic (local)') {
             $info = [Diagnostics.ProcessStartInfo]::new($voicePython)
-            $info.Arguments = '"' + (Join-Path $PSScriptRoot 'jarvis-listen.py') + '" "' + $voiceModel + '"'
+            $info.Arguments = '"' + (Join-Path $PSScriptRoot 'locken-listen.py') + '" "' + $voiceModel + '"'
             $info.UseShellExecute = $false
             $info.CreateNoWindow = $true
             $info.RedirectStandardOutput = $true
@@ -74,7 +91,7 @@ $start.Add_Click({
         $script:engine.RecognizeAsync([System.Speech.Recognition.RecognizeMode]::Multiple)
         Register-ObjectEvent $script:engine SpeechRecognized -SourceIdentifier $sourceId
         $language.Enabled = $false
-        $status.Text = 'Listening for Jarvis'
+        $status.Text = 'Listening for Hey Locken'
         $timer.Start()
     } catch {
         if ($script:engine) { $script:engine.Dispose(); $script:engine = $null }
@@ -167,7 +184,7 @@ $timer.Add_Tick({
         } else {
             $script:voiceLine = $script:voiceProcess.StandardOutput.ReadLineAsync()
             $eventData = $line | ConvertFrom-Json
-            if ($eventData.ready) { $status.Text = 'Listening locally for Jarvis' }
+            if ($eventData.ready) { $status.Text = 'Listening locally for Hey Locken' }
             if ($null -ne $eventData.level) { $meter.Value = [int]$eventData.level }
             if ($eventData.error) { $status.Text = 'Microphone error: ' + $eventData.error }
             if ($eventData.text) {
@@ -184,7 +201,7 @@ $timer.Add_Tick({
     }
 })
 function Test-NearWakeName($candidate) {
-    foreach ($name in 'جارفس','جارفيس','جارڤيس','جارفز') {
+    foreach ($name in 'لوكين') {
         if ($candidate -eq $name) { return $true }
         if ($candidate.Length -eq $name.Length) {
             $differences = 0
@@ -206,7 +223,7 @@ function Test-NearWakeName($candidate) {
 function Receive-VoicePhrase($text) {
         if ($script:pending -or $speaker.State -ne 'Ready') { return }
         $request = $text.Trim() -replace '[\u064b-\u065f]', ''
-        if ($request -match '^(?:(?:hey\s+|يا\s*))?(?:jarvis|جارفس|جارفيس|جارڤيس|جارفز)(?=$|[\s,،.!؟:])[\s,،.!؟:]*' -or
+        if ($request -match '^(?:(?:hey\s+|يا\s*))?(?:locken|لوكين)(?=$|[\s,،.!؟:])[\s,،.!؟:]*' -or
             ($request -match '^يا\s*(?<name>[\p{IsArabic}]+)(?=$|[\s,،.!؟:])[\s,،.!؟:]*' -and (Test-NearWakeName $Matches.name))) {
             $request = $request.Substring($Matches[0].Length).Trim()
             $script:armedUntil = [datetime]::UtcNow.AddSeconds(10)

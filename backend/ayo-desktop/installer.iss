@@ -1,20 +1,21 @@
 [Setup]
-AppId=AQL.Desktop
-AppName=AQL
+AppId=Locken.Desktop
+AppName=Locken.
+SetupIconFile=assets\locken.ico
 AppVersion=0.1.0
-DefaultDirName={localappdata}\Programs\AQL
+DefaultDirName={localappdata}\Programs\Locken
 PrivilegesRequired=lowest
 OutputDir=dist\installer
-OutputBaseFilename=AQL-Setup
+OutputBaseFilename=Locken-Setup
 Compression=lzma2
 SolidCompression=yes
-UninstallDisplayIcon={app}\AQL-Desktop.exe
+UninstallDisplayIcon={app}\Locken-Desktop.exe
 
 [Files]
-Source: "dist\product-links\AQL-Desktop\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
+Source: "dist\product-links\Locken-Desktop\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 
 [Icons]
-Name: "{userprograms}\AQL"; Filename: "{app}\AQL-Desktop.exe"
+Name: "{userprograms}\Locken"; Filename: "{app}\Locken-Desktop.exe"
 
 [Run]
-Filename: "{app}\AQL-Desktop.exe"; Description: "Open AQL"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\Locken-Desktop.exe"; Description: "Open Locken"; Flags: postinstall nowait skipifsilent

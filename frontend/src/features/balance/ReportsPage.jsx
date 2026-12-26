@@ -1,3 +1,4 @@
+import { localDate } from '../../lib/regional';
 import { useState, useEffect } from 'react';
 import { getAuthHeaders } from '../../lib/api';
 import { API_URL } from '../../lib/api-config';
@@ -5,25 +6,6 @@ import { useLang } from '../../lib/lang';
 import { typeLabels, typeColors, slotLabels, riskOf } from '../commitments/commitment';
 import { Gauge, Donut, VBars } from './Charts';
 
-function HoloDecor() {
-  const bars = [35, 60, 45, 80, 55, 70, 40, 90, 65, 50, 75, 60, 85, 45];
-  return (
-    <div className="holo-strip" aria-hidden="true">
-      <div className="holo-cell">
-        <div className="holo-label">POWER</div>
-        <div className="holo-bars">{bars.map((h, i) => <span key={i} style={{ height: `${h}%`, animationDelay: `${i * 0.12}s` }} />)}</div>
-      </div>
-      <div className="holo-cell">
-        <div className="holo-label">SIGNAL</div>
-        <div className="holo-dots">{Array.from({ length: 40 }).map((_, i) => <span key={i} className={[7, 12, 21, 28, 33].includes(i) ? 'on' : ''} />)}</div>
-      </div>
-      <div className="holo-cell">
-        <div className="holo-label">UPLINK</div>
-        <div className="holo-code">01.1.25.9.55.88.144<br />AQL.220.14.07.118<br />NODE.01R.ACTIVE</div>
-      </div>
-    </div>
-  );
-}
 
 function buildSmoothPath(points) {
   if (!points.length) return '';
@@ -72,31 +54,31 @@ function ProjectionChart({ commitments }) {
   return (
     <div className="glass-panel hud-panel" style={{ padding: '1.5rem', marginBottom: '1.5rem' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.8rem', marginBottom: '0.8rem' }}>
-        <h3 style={{ margin: 0, color: '#f8fafc' }}>🔮 إسقاط المسار المستقبلي (محاكاة سنة)</h3>
-        <div style={{ display: 'flex', gap: '14px', fontSize: '0.8rem', color: '#94a3b8', flexWrap: 'wrap' }}>
-          <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><span style={{ width: '16px', height: '3px', background: '#f97316', borderRadius: '2px' }}></span> المسار الحالي</span>
-          <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><span style={{ width: '16px', height: '3px', background: '#22c55e', borderRadius: '2px' }}></span> المسار بعد توصيات عَقْل</span>
+        <h3 style={{ margin: 0, color: 'var(--lk-ink)' }}>إسقاط المسار المستقبلي (محاكاة سنة)</h3>
+        <div style={{ display: 'flex', gap: '14px', fontSize: '0.8rem', color: 'var(--lk-muted)', flexWrap: 'wrap' }}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><span style={{ width: '16px', height: '3px', borderTop: '2px dashed var(--lk-muted)' }}></span> المسار الحالي</span>
+          <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><span style={{ width: '16px', height: '3px', background: 'var(--lk-brass)', borderRadius: '2px' }}></span> المسار بعد توصيات لوكين</span>
         </div>
       </div>
       <div style={{ direction: 'ltr' }}>
         <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto', display: 'block' }}>
-          {[0.25, 0.5, 0.75].map((g) => (<line key={g} x1={PAD} x2={W - PAD} y1={PAD + g * (H - PAD * 2)} y2={PAD + g * (H - PAD * 2)} stroke="rgba(148,163,184,0.08)" strokeWidth="1" />))}
-          {[0, 0.5, 1].map((t) => (<line key={t} x1={PAD + t * (W - PAD * 2)} x2={PAD + t * (W - PAD * 2)} y1={PAD} y2={H - PAD} stroke="rgba(148,163,184,0.12)" strokeWidth="1" strokeDasharray="4 6" />))}
-          <line x1={PAD} x2={W - PAD} y1={baseY} y2={baseY} stroke="rgba(248,250,252,0.25)" strokeWidth="1" strokeDasharray="6 6" />
-          <path d={dCur} fill="none" stroke="#f97316" strokeWidth="3" className="path-animate" style={{ filter: 'drop-shadow(0 0 6px rgba(249,115,22,0.6))' }} />
-          <path d={dSim} fill="none" stroke="#22c55e" strokeWidth="3" className="path-animate" style={{ filter: 'drop-shadow(0 0 8px rgba(34,197,94,0.7))' }} />
-          <circle cx={currentPoints[0].x} cy={currentPoints[0].y} r="5" fill="#f8fafc" />
-          <circle cx={lastSim.x} cy={lastSim.y} r="8" fill="none" stroke="#22c55e" strokeWidth="2" opacity="0.5" />
-          <circle cx={lastSim.x} cy={lastSim.y} r="4" fill="#22c55e" style={{ filter: 'drop-shadow(0 0 10px #22c55e)' }} />
-          <text x={currentPoints[0].x + 10} y={currentPoints[0].y + 18} fill="#fdba74" fontSize="13" fontWeight="700">المسار الحالي</text>
-          <text x={lastSim.x - 170} y={lastSim.y - 14} fill="#4ade80" fontSize="13" fontWeight="800">الهدف متحقق 🎯</text>
-          <text x={PAD} y={H - 12} fill="#64748b" fontSize="11">اليوم</text>
-          <text x={W / 2 - 18} y={H - 12} fill="#64748b" fontSize="11">٦ أشهر</text>
-          <text x={W - PAD - 28} y={H - 12} fill="#64748b" fontSize="11">سنة</text>
+          {[0.25, 0.5, 0.75].map((g) => (<line key={g} x1={PAD} x2={W - PAD} y1={PAD + g * (H - PAD * 2)} y2={PAD + g * (H - PAD * 2)} stroke="color-mix(in srgb, var(--lk-muted) 8%, transparent)" strokeWidth="1" />))}
+          {[0, 0.5, 1].map((t) => (<line key={t} x1={PAD + t * (W - PAD * 2)} x2={PAD + t * (W - PAD * 2)} y1={PAD} y2={H - PAD} stroke="color-mix(in srgb, var(--lk-muted) 12%, transparent)" strokeWidth="1" strokeDasharray="4 6" />))}
+          <line x1={PAD} x2={W - PAD} y1={baseY} y2={baseY} stroke="var(--lk-line)" strokeWidth="1" strokeDasharray="6 6" />
+          <path d={dCur} fill="none" stroke="var(--lk-muted)" strokeDasharray="7 5" strokeWidth="2" />
+          <path d={dSim} fill="none" stroke="var(--lk-brass)" strokeWidth="2.5" />
+          <circle cx={currentPoints[0].x} cy={currentPoints[0].y} r="5" fill="var(--lk-ink)" />
+          <circle cx={lastSim.x} cy={lastSim.y} r="8" fill="none" stroke="var(--lk-brass)" strokeWidth="2" opacity="0.5" />
+          <circle cx={lastSim.x} cy={lastSim.y} r="4" fill="var(--lk-brass)" style={{ filter: 'drop-shadow(0 0 10px var(--lk-brass))' }} />
+          <text x={currentPoints[0].x + 10} y={currentPoints[0].y + 18} fill="var(--lk-muted)" fontSize="13" fontWeight="700">المسار الحالي</text>
+          <text x={lastSim.x - 170} y={lastSim.y - 14} fill="var(--lk-muted)" fontSize="13" fontWeight="800">الهدف متحقق </text>
+          <text x={PAD} y={H - 12} fill="var(--lk-muted)" fontSize="11">اليوم</text>
+          <text x={W / 2 - 18} y={H - 12} fill="var(--lk-muted)" fontSize="11">٦ أشهر</text>
+          <text x={W - PAD - 28} y={H - 12} fill="var(--lk-muted)" fontSize="11">سنة</text>
         </svg>
       </div>
-      <p style={{ color: '#94a3b8', fontSize: '0.85rem', marginTop: '0.8rem', lineHeight: 1.7 }}>
-        🟠 الخط البرتقالي: استمرار نمطك الحالي كما هو دون تغيير. 🟢 الخط الأخضر: مسارك المتوقع إذا طبّقت توصيات عَقْل هذا الأسبوع.
+      <p style={{ color: 'var(--lk-muted)', fontSize: '0.85rem', marginTop: '0.8rem', lineHeight: 1.7 }}>
+        الخط المتقطّع: استمرار نمطك الحالي كما هو دون تغيير. الخط النحاسي: مسارك المتوقع إذا طبّقت توصيات لوكين هذا الأسبوع.
       </p>
     </div>
   );
@@ -106,7 +88,7 @@ export default function ReportsPage() {
   const [commitments, setCommitments] = useState([]);
   const [logs, setLogs] = useState([]);
   const [loaded, setLoaded] = useState(false);
-  const { t, hs } = useLang();
+  const { t, hs, lang } = useLang();
 
   useEffect(() => {
     (async () => {
@@ -122,7 +104,7 @@ export default function ReportsPage() {
     })();
   }, []);
 
-  if (!loaded) return <p style={{ color: '#94a3b8' }}>⏳ جاري تجهيز التقارير...</p>;
+  if (!loaded) return <p style={{ color: 'var(--lk-muted)' }}>⏳ جاري تجهيز التقارير...</p>;
 
   const totalHours = commitments.reduce((s, c) => s + Number(c.hours_per_week || 0), 0);
   const highHours = commitments.filter((c) => c.intensity === 'high').reduce((s, c) => s + Number(c.hours_per_week), 0);
@@ -136,7 +118,7 @@ export default function ReportsPage() {
     value: commitments.filter((c) => c.type === k).reduce((s, c) => s + Number(c.hours_per_week), 0),
     color: typeColors[k],
   }));
-  const slotColors = { morning: '#00e5ff', afternoon: '#2979ff', evening: '#4dd8ff', late_night: '#ff4d4d', mixed: '#7d9bb8' };
+  const slotColors = { morning: 'var(--lk-ink)', afternoon: 'var(--lk-brass)', evening: 'var(--lk-muted)', late_night: 'color-mix(in srgb, var(--lk-ink), var(--lk-brass))', mixed: 'color-mix(in srgb, var(--lk-muted), var(--lk-surface))' };
   const slotData = Object.keys(slotLabels).map((k) => ({
     label: t(slotLabels[k]),
     value: commitments.filter((c) => c.timeSlot === k).reduce((s, c) => s + Number(c.hours_per_week), 0),
@@ -146,11 +128,11 @@ export default function ReportsPage() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
       <ProjectionChart commitments={commitments} />
-      <HoloDecor />
+
       <div className="glass-panel hud-panel" style={{ padding: '1.5rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '1rem', justifyItems: 'center' }}>
-        <Gauge value={totalHours} max={168} label={t('إجمالي الالتزامات:')} color="#2979ff" suffix={hs} />
-        <Gauge value={highHours} max={Math.max(totalHours, 1)} label={t('حمل ذهني عالٍ:')} color="#ff9100" suffix={hs} />
-        <Gauge value={rigidHours} max={Math.max(totalHours, 1)} label={t('ساعات صارمة:')} color="#ff2d78" suffix={hs} />
+        <Gauge value={totalHours} max={168} label={t('إجمالي الالتزامات:')} color="var(--lk-brass)" suffix={hs} />
+        <Gauge value={highHours} max={Math.max(totalHours, 1)} label={t('حمل ذهني عالٍ:')} color="var(--lk-brass)" suffix={hs} />
+        <Gauge value={rigidHours} max={Math.max(totalHours, 1)} label={t('ساعات صارمة:')} color="var(--lk-brass)" suffix={hs} />
         <Gauge value={riskPct} max={100} label={t('مستوى الخطر:')} color={risk.color} suffix="%" />
       </div>
 
@@ -175,14 +157,14 @@ export default function ReportsPage() {
               <div key={log.id} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}>
                 <div style={{
                   width: 34, height: 34, borderRadius: '50%',
-                  border: `2px solid ${log.burnout_risk === 'Critical' ? '#ef4444' : log.burnout_risk === 'Low' ? '#00e676' : '#ff9100'}`,
-                  boxShadow: `0 0 12px ${log.burnout_risk === 'Critical' ? '#ef4444' : log.burnout_risk === 'Low' ? '#00e676' : '#ff9100'}66`,
+                  border: `2px solid ${log.burnout_risk === 'Critical' ? 'var(--lk-brass)' : log.burnout_risk === 'Low' ? 'var(--lk-brass)' : 'var(--lk-brass)'}`,
+                  boxShadow: `0 0 12px ${log.burnout_risk === 'Critical' ? 'var(--lk-brass)' : log.burnout_risk === 'Low' ? 'var(--lk-brass)' : 'var(--lk-brass)'}66`,
                   display: 'grid', placeItems: 'center',
-                  fontSize: '0.55rem', fontFamily: 'Orbitron', color: 'var(--text)',
+                  fontSize: '0.55rem', fontFamily: 'inherit', color: 'var(--text)',
                 }}>
                   {log.burnout_risk.slice(0, 4)}
                 </div>
-                <span style={{ color: 'var(--muted)', fontSize: '0.6rem' }}>{new Date(log.created_at).toLocaleDateString('ar-SA')}</span>
+                <span style={{ color: 'var(--muted)', fontSize: '0.6rem' }}>{localDate(log.created_at, lang === 'en')}</span>
               </div>
             ))}
           </div>

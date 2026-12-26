@@ -2,7 +2,7 @@ import { BASEER_PERSONA } from './prompts.js';
 import { chatProviders, geminiGenerate, parseBrainJson } from './models.js';
 
 export async function askBaseerBrain(evidence, lang = 'ar') {
-  const langNote = lang === 'en' ? '\nIMPORTANT: Respond FULLY in English, JARVIS style, address the user as "sir". Keep the same JSON keys.' : '\nأسلوب الكلام: خاطب المستخدم بلقب "سيدي"، بأسلوب جارفس.';
+  const langNote = lang === 'en' ? '\nIMPORTANT: Respond FULLY in English, in a calm tone, address the user as "sir". Keep the same JSON keys.' : '\nأسلوب الكلام: خاطب المستخدم بلقب "سيدي"، بأسلوب هادئ وواضح.';
   const systemPrompt = BASEER_PERSONA + langNote;
   const userMsg = JSON.stringify(evidence, null, 2);
   for (const [provider, chat] of chatProviders) {
@@ -22,7 +22,7 @@ export async function askBaseerBrain(evidence, lang = 'ar') {
       generationConfig: { temperature: 0.9 },
     });
     const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
-    console.log('🧠 عَقْل فكر عبر Gemini');
+    console.log('🧠 لوكين فكر عبر Gemini');
     return parseBrainJson(text);
   } catch (err) {
     console.log('🧠 Gemini brain failed:', err.message);

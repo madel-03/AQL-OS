@@ -1,0 +1,234 @@
+/* Layout and shared controls. The generated palette lives in tokens.css. */
+:root, .appearance-root, .appearance-root .app-layout:has(.atlas-bar) {
+  --bg:var(--lk-background); --panel:var(--lk-surface); --glass-panel:var(--lk-surface);
+  --ink:var(--lk-ink); --paper:var(--lk-surface); --slate:var(--lk-surface);
+  --text:var(--lk-ink); --muted:var(--lk-muted); --rule:var(--lk-line);
+  --cyan:var(--lk-brass); --blue:var(--lk-brass); --warn:var(--lk-brass);
+  --danger:var(--lk-brass); --line:var(--lk-line); --line-soft:var(--lk-line);
+  --appearance-border:var(--lk-line); --lk-tint:color-mix(in srgb,var(--lk-ink) 6%,transparent);
+  color-scheme:dark; accent-color:var(--lk-brass);
+}
+html {font-size:16px}
+body,body:has(.appearance-root),.app-shell {background:var(--lk-background);color:var(--lk-ink)}
+body::before,body::after,.background-grid::before,.scan-line::after,.appearance-root[data-wallpaper=plain]::before {display:none}
+body,button,input,textarea,select,option,summary,dialog,.appearance-root .mono,.section-kicker,.hud-chip {
+  font-family:var(--lk-body),sans-serif !important; letter-spacing:normal !important;
+}
+html body :is(h1,h2,h3,h4,h5,h6) {
+  font-family:var(--lk-display),var(--lk-body),serif !important; font-weight:600 !important;
+  color:var(--lk-ink) !important; letter-spacing:normal !important; text-transform:none; text-shadow:none !important;
+}
+html body :is(h1,h2,h3,h4,h5,h6):dir(rtl){font-family:var(--lk-body),sans-serif !important}
+kbd,code,pre,samp, .shortcut {font:500 .92em var(--lk-mono),monospace !important}
+button:focus-visible,a:focus-visible,summary:focus-visible {outline:2px solid var(--lk-brass); outline-offset:3px}
+button,input,select,textarea {max-width:100%}
+body :is(input:not([type=checkbox],[type=radio],[type=range],[type=file]),textarea,select) {
+  color:var(--lk-ink)!important; background:var(--lk-background)!important;
+  border:1px solid var(--lk-line)!important; border-radius:9px;box-shadow:none!important;
+}
+body :is(input,textarea,select):focus {border-color:var(--lk-brass)!important;outline:none}
+body :is(input,textarea)::placeholder {color:var(--lk-muted)!important;opacity:1}
+html body dialog,html body .appearance-root .app-layout :is(.hud-panel,.glass-panel,.today-card,.living-space,.workspace-section,.balance-disclosure,.research-launchpad,.dialogue-settings>div,.voice-calendar-card,.studio-card,.chat-shell),
+html body .appearance-root .app-layout .glass-panel.hud-panel:not(.chat-shell) {
+  background:var(--lk-surface)!important; color:var(--lk-ink)!important; border:1px solid var(--lk-line)!important;
+  box-shadow:none!important; border-radius:14px; backdrop-filter:none!important;
+}
+body dialog::backdrop {background:color-mix(in srgb,var(--lk-background) 75%,transparent);backdrop-filter:blur(4px)}
+html body :is(.primary-action,.services-primary,.launch-button,.entry-form button[type=submit],.chat-composer button[type=submit]:last-child,.btn-primary,.studio-primary,.btn-neon) {
+  background:var(--lk-brass)!important;color:var(--lk-background)!important; border:1px solid var(--lk-brass)!important;
+  box-shadow:none!important; border-radius:9px; font-weight:600!important; text-shadow:none!important;
+}
+html body :is(.primary-action,.services-primary,.launch-button,.entry-form button[type=submit]):not(:disabled):hover {filter:brightness(1.1)}
+body .appearance-root :is(.secondary-action,.services-trigger,.atlas-actions button,.studio-text-button,.attachment-trigger,.voice-settings-link, .dialogue-settings summary) {
+  background:transparent!important;color:var(--lk-ink)!important;border-color:var(--lk-line)!important;box-shadow:none!important
+}
+body .appearance-root :is(.secondary-action,.services-trigger,.studio-text-button,.atlas-actions button,.attachment-trigger):hover {color:var(--lk-brass)!important}
+body .appearance-root [role=alert],.entry-form [role=alert] {background:transparent!important;color:var(--lk-ink)!important;border-color:var(--lk-line)!important}
+body :is(.processing-badge,.local-badge) {
+  display:inline-flex; align-items:center; gap:6px; border:1px solid var(--lk-line); background:var(--lk-background);
+  padding:3px 9px; border-radius:6px; color:var(--lk-brass); font:500 .8rem/1.5 var(--lk-body),sans-serif; white-space:nowrap;
+}
+.privacy-details {margin-block:8px;font-size:.9rem;line-height:1.65;color:var(--lk-muted);overflow-wrap:anywhere}
+.privacy-details summary {cursor:pointer;color:var(--lk-ink);padding-block:5px}
+.privacy-details p {margin-block:6px 12px}
+.locken-signature {display:inline-flex;align-items:center;gap:.27em;font-size:32px;color:var(--lk-ink);white-space:nowrap}
+.locken-signature>svg {height:1.95em!important;width:1.59em!important;flex-shrink:0}
+.locken-signature>span {display:grid;text-align:start}
+.locken-signature strong {font:600 1em/1.1 var(--lk-display),serif;letter-spacing:-.025em}
+.locken-signature b {font:600 .86em/1.18 var(--lk-body),sans-serif;text-align:center}
+.locken-orb {
+  --dot:var(--lk-muted);display:inline-grid;position:relative;place-items:center;flex:none;isolation:isolate;
+  width:var(--orb-size,160px);aspect-ratio:1;color:var(--lk-brass);
+}
+.locken-orb::before {content:'';position:absolute;inset:16%;border-radius:50%;box-shadow:0 0 28px 9px currentColor,inset 0 0 19px 3px currentColor;opacity:.14;z-index:-1}
+.locken-orb>svg {display:block;width:100%!important;height:100%!important;animation:locken-turn 66s linear infinite}
+.locken-orb>i {position:absolute;inset:15% 10% auto auto;width:7px;height:7px;border-radius:100%;background:var(--dot)}
+.locken-orb[data-state=listening] {--dot:var(--lk-ink)}
+.locken-orb[data-state=listening] svg {animation-duration:12s}
+.locken-orb[data-state=draft] {--dot:var(--lk-brass)}
+.locken-orb:is([data-state=inspecting],[data-state=approval]) {--dot:var(--lk-signal)}
+.locken-orb:is([data-state=paused],[data-state=hidden],[data-state=stopped]) svg {opacity:.5;animation:none}
+.locken-orb:is([data-state=paused],[data-state=stopped]) i {background:none;border:1px solid var(--lk-muted)}
+@keyframes locken-turn {to {transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.locken-orb>svg{animation:none}}
+[data-motion=off] .locken-orb>svg {animation:none}
+.assistant-presence .locken-orb {--orb-size:38px}
+.assistant-presence .locken-orb i {width:5px;height:5px}
+.entry-layout {min-height:100dvh; display:grid;place-items:center;padding:28px;background:var(--lk-background)}
+.entry-spread {width:min(980px,100%);display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--lk-line);border-radius:18px;overflow:hidden}
+.entry-cover {display:flex;align-items:center;justify-content:center;gap:38px;flex-direction:column;padding:48px 16px;--orb-size:clamp(180px,21vw,250px)}
+.entry-form {padding:clamp(32px,4.4vw,62px);min-width:0;background:var(--lk-surface)}
+.entry-heading h1 {margin:0;font-size:clamp(32px,3.4vw,48px);line-height:1.25}
+.entry-heading p,.entry-form p,.entry-form label {color:var(--lk-muted)!important}
+.entry-heading {margin-bottom:28px}
+.entry-form input,.entry-form button[type=submit]{min-height:46px}
+.entry-form button:not([type=submit]) {color:var(--lk-brass)!important}
+.entry-form button:disabled{opacity:.55}
+
+/* Dock and navigation use the existing page and workspace switches. */
+.atlas-bar .atlas-brand {padding:0;background:none;border:none;letter-spacing:normal}
+.atlas-bar .atlas-brand,.atlas-bar .atlas-directory {display:inline-flex;align-items:center}
+.appearance-root .app-layout .locken-navigation.is-open {background:var(--lk-surface);border:1px solid var(--lk-line)}
+.navigation-brand .locken-signature {font-size:25px}
+body .appearance-root .app-layout .atlas-bar {background:var(--lk-surface);color:var(--lk-ink)}
+@media(min-width:761px) {
+  .appearance-root .app-layout:has(.atlas-bar){--desk-width:clamp(194px,17.5vw,244px);padding-inline-start:var(--desk-width)}
+  .appearance-root .app-layout .atlas-bar {
+    position:fixed;inset-block:0;inset-inline-start:0;width:var(--desk-width);height:100dvh;overflow-y:auto;
+    padding:32px 0 18px;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:36px;
+    border:none;border-inline-end:1px solid var(--lk-line);
+  }
+  .atlas-bar .atlas-brand {margin-inline:22px;justify-content:start}
+  .atlas-bar .locken-signature {font-size:clamp(24px,2.1vw,32px)}
+  .atlas-bar .atlas-routes,.atlas-bar .atlas-actions,.desk-links {display:flex;flex-direction:column;align-items:stretch;gap:3px}
+  .desk-links {border-top:1px solid var(--lk-line);margin-top:20px;padding-block-start:20px}
+  .atlas-bar .atlas-actions {margin-block-start:auto;padding:16px 15px 0;border-top:1px solid var(--lk-line);gap:10px}
+  .atlas-bar .atlas-actions button {min-height:42px;gap:12px}
+  .atlas-bar .atlas-actions button span,.atlas-routes .navigation-link svg {display:inline}
+  body .appearance-root .atlas-bar .atlas-routes button.navigation-link {
+    display:flex;align-items:center;justify-content:flex-start;font-size:1rem;line-height:1.4;font-weight:400;
+    color:var(--lk-muted);width:100%;gap:13px;border:0;border-inline-start:3px solid transparent;
+    border-radius:0;padding:12px 19px;background:transparent;box-shadow:none;
+  }
+  body .appearance-root .atlas-bar .atlas-routes button.navigation-link:is(.active,:hover) {
+    background:var(--lk-tint);color:var(--lk-ink);border-inline-start-color:var(--lk-brass)
+  }
+  .atlas-routes button.active svg {color:var(--lk-brass)}
+}
+body .appearance-root .work-hub:has(#home-assistant) {width:min(100%,1000px);margin:auto;display:block}
+body .appearance-root .work-hub .home-assistant.workspace-hero {
+  display:flex;align-items:center;flex-direction:column;overflow:visible;gap:0;padding:clamp(18px,5vh,72px) 0 24px;
+  min-height:0;border:0;box-shadow:none;background:transparent!important;
+}
+.home-assistant .voice-stage-slot,.home-assistant .voice-presence {display:contents}
+.home-assistant .locken-orb {order:0;--orb-size:clamp(145px,23vh,210px)}
+.home-assistant .hero-copy {order:1;width:min(100%,660px);min-width:0;text-align:center;padding:0}
+.appearance-root .home-assistant .personal-greeting {font-size:.95rem;margin:10px 0 0;color:var(--lk-muted)}
+.appearance-root .home-assistant .hero-copy h1 {margin:6px 0 24px;font-size:clamp(32px,3.4vw,51px);line-height:1.32;text-wrap:balance}
+body .appearance-root[data-surface] .home-assistant .task-launcher {
+  display:flex;flex-wrap:wrap;align-items:center;gap:8px; min-width:0; min-height:0;width:100%;margin:0;
+  padding:10px 12px 10px 16px;background:var(--lk-surface)!important;border:1px solid var(--lk-line);border-radius:13px;box-shadow:none;
+}
+body .appearance-root[data-surface] .home-assistant .task-launcher:focus-within {border-color:var(--lk-brass)}
+body .appearance-root .home-assistant .task-launcher textarea#home-assistant-input {
+  width:auto;min-width:0;flex:1 1 230px;min-height:40px;height:42px;max-height:175px;field-sizing:content;
+  padding:8px 4px!important;font-size:1rem;line-height:1.5;background:transparent!important;border:none!important;
+  color:var(--lk-ink)!important;resize:vertical;text-align:start;
+}
+.home-assistant .task-launcher .launcher-bottom {width:auto;display:flex;align-items:center;gap:10px;margin:0;padding:0}
+.home-assistant .task-launcher .composer-image-row {flex-basis:100%;order:2}
+.home-assistant .launch-button {min-height:41px;padding:8px 16px}
+.home-assistant .orb-controls {order:2;margin:14px auto 0;width:min(100%,660px);text-align:center}
+.orb-controls .voice-presence-heading {justify-content:center;gap:8px}
+.orb-controls .voice-presence-tag {color:var(--lk-muted);letter-spacing:normal;font-size:.87rem}
+.orb-controls h2 {font-size:1.15rem;margin:3px auto}
+.orb-controls .voice-presence-hint {margin:6px auto 12px;color:var(--lk-muted)}
+.orb-controls .voice-presence-actions {margin:0;gap:12px}
+.orb-controls .voice-main-toggle {color:var(--lk-brass);background:none;border-color:var(--lk-line);font-weight:500;border-radius:9px;padding:8px 14px}
+.orb-controls .voice-main-toggle.is-enabled {border-color:var(--lk-signal);color:var(--lk-ink)}
+.orb-controls .voice-brief-privacy {margin:9px auto 0;max-width:560px;font-size:.79rem;line-height:1.6;color:var(--lk-muted)}
+.voice-off .orb-controls:not(:has(.recorded-voice)) {display:flex;justify-content:center;gap:12px;flex-wrap:wrap;align-items:center}
+.voice-off .orb-controls:not(:has(.recorded-voice)) :is(.voice-presence-heading,.voice-presence-hint) {display:none}
+.voice-off .orb-controls:not(:has(.recorded-voice)) .voice-brief-privacy {margin-top:0;flex-basis:100%}
+.voice-off .orb-controls:not(:has(.recorded-voice)) h2 {margin:0 6px;font-size:1rem}
+body .appearance-root .atlas-day {display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:stretch;margin:14px auto 0}
+body .appearance-root .app-layout .atlas-day :is(.home-day,.library-preview) {
+  min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:14px;
+  padding:22px 24px;background:var(--lk-surface);border:1px solid var(--lk-line);border-radius:13px
+}
+body .appearance-root .app-layout .atlas-day .home-day .today-card {margin:0;padding:0;background:none!important;border:none!important}
+.atlas-day .library-preview header {display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}
+.atlas-day .section-kicker {display:none}
+body .atlas-day :is(.today-card,.library-preview) h2 {font-size:1.4rem;margin:0 0 5px}
+.atlas-day .library-preview p,.atlas-day small {color:var(--lk-muted);overflow-wrap:anywhere;margin:0}
+.atlas-day .library-preview>.lecture-trigger, .atlas-day .home-day>.secondary-action {margin-block-start:auto;align-self:start;border:1px solid var(--lk-line);border-radius:8px;padding:7px 12px}
+.atlas-day .today-columns {gap:15px}
+.atlas-day .today-columns h3 {font-size:1rem}
+html body .appearance-root .app-layout .chat-shell .chat-bubble {background:var(--lk-tint)!important;color:var(--lk-ink);border:1px solid transparent;box-shadow:none!important}
+html body .appearance-root .app-layout .chat-shell .chat-bubble.chat-bubble-user {background:var(--lk-background)!important;border-color:var(--lk-line)}
+@media(max-width:1000px) {
+  body .appearance-root .atlas-day {grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:760px) {
+  .entry-layout {padding:64px 14px 26px;align-items:start}
+  .entry-spread {grid-template-columns:minmax(0,1fr)}
+  .entry-cover {padding:20px;gap:20px;flex-direction:row;--orb-size:85px}
+  .entry-cover .locken-signature {font-size:24px}
+  .entry-form {padding:24px 20px}
+  .atlas-bar .locken-signature {font-size:21px}
+  .atlas-bar {gap:6px;justify-content:space-between;padding:11px 15px;border-bottom:1px solid var(--lk-line)}
+  .atlas-bar .atlas-actions button {padding:8px 10px}
+  .appearance-root .app-layout .home-mobile-dock {background:var(--lk-surface)!important;border:1px solid var(--lk-line);backdrop-filter:none;box-shadow:none;border-radius:0}
+  .home-mobile-dock button.navigation-link {color:var(--lk-muted);font-size:.8rem}
+  .home-mobile-dock button.navigation-link.active {color:var(--lk-brass);background:none}
+  body .appearance-root .work-hub .home-assistant.workspace-hero {padding:6px 0 12px}
+  .home-assistant .locken-orb {--orb-size:135px}
+  .appearance-root .home-assistant .hero-copy h1 {font-size:1.85rem;margin:4px 0 17px}
+  .home-assistant .task-launcher .launcher-bottom {width:100%;justify-content:space-between}
+  .home-assistant .task-launcher .launcher-bottom button {font-size:.88rem}
+  body .appearance-root .app-layout .atlas-day :is(.home-day,.library-preview) {padding:16px}
+  .orb-controls .voice-brief-privacy {font-size:.76rem}
+  .orb-controls .recorded-voice {padding:10px;max-width:100%}
+}
+
+.atlas-routes .navigation-link>span {flex:none;text-align:start}
+.appearance-root .atlas-bar .atlas-routes button.navigation-link>span {margin:0;text-align:start;flex:0 1 auto}
+.appearance-root .home-assistant .task-launcher textarea#home-assistant-input {resize:none;overflow-y:auto;height:auto;min-height:38px;max-height:140px}
+.orb-controls .voice-presence-heading {margin:0}
+.orb-controls .voice-settings {color:var(--lk-ink)}
+.orb-controls .recorded-voice {display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;border:0;background:none;padding:0;margin:0}
+.orb-controls .recorded-voice>p {margin:0 0 4px;flex-basis:100%;color:var(--lk-muted);font-size:.85rem;line-height:1.5}
+.orb-controls .recorded-voice .privacy-details {margin:0}
+.orb-controls .recorded-voice .privacy-details[open] {flex-basis:100%}
+.orb-controls .recorded-voice .record-toggle {min-height:40px;padding:6px 11px;margin:0;justify-content:center}
+.orb-controls .recorded-voice[data-recording=recording] .record-toggle {border-color:var(--lk-signal)}
+.orb-controls .wake-test-voice {font-size:.82rem}
+body .appearance-root .app-layout .chat-shell .chat-composer button {line-height:1.4}
+.dialogue-settings .privacy-details {text-align:start;max-width:100%}
+body .appearance-root .app-layout .page-content :is(button[style*="linear-gradient"],.studio-primary) {
+  background:var(--lk-brass)!important;box-shadow:none!important;color:var(--lk-background)!important;
+}
+body .appearance-root .app-layout .page-content :is([style*="drop-shadow"],.glitch,.radar-dot) {filter:none!important; text-shadow:none!important}
+body .appearance-root .app-layout .page-content :is([style*="box-shadow: 0 0"],.hud-panel,.glass-panel) {box-shadow:none!important}
+body :is(.hud-panel,.glass-panel)::before,body :is(.hud-panel,.glass-panel)::after {display:none}
+body .appearance-root .app-layout .page-content :is(.section-kicker,.studio-kicker) {font-size:.76rem;letter-spacing:.03em;color:var(--lk-muted)}
+body .appearance-root .app-layout .page-content .task-launcher textarea:not(#home-assistant-input) {padding:12px!important}
+@media(max-width:400px){
+  .orb-controls .recorded-voice {column-gap:7px}
+  .orb-controls .recorded-voice .record-toggle {font-size:.83rem}
+  .orb-controls .recorded-voice .privacy-details {font-size:.8rem}
+}
+
+[data-companion=off] :is(.home-assistant,.assistant-presence) .locken-orb {display:none}
+[data-motion=off] .locken-orb svg {animation:none!important}
+.storage-location {display:block;grid-column:1/-1;line-height:1.25;margin-top:3px}
+.storage-location .processing-badge {font-size:.72rem;padding:1px 6px}
+body .appearance-root[data-surface=glass] .app-layout:has(.atlas-bar) {
+  --glass-panel:color-mix(in srgb,var(--lk-surface) calc(70% + 30% * var(--appearance-opacity)),transparent)
+}
+body .appearance-root[data-surface=glass] .app-layout .page-content :is(.work-card,.living-space,.workspace-section,.research-launchpad,.home-day,.library-preview) {
+  background:var(--glass-panel)!important;backdrop-filter:blur(var(--appearance-blur))!important
+}
+@media(max-width:760px) {
+  .home-assistant .locken-orb[data-state=listening] {--orb-size:min(52vw,195px)}
+}

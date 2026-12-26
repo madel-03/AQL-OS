@@ -55,7 +55,7 @@ export function useCalendarActionsState(lang) {
       current.current = null; setPlan(null); history.current = []; setQuestion(''); setAwaiting(false); setUncertain(false);
       const message = lang === 'en' ? `Saved “${draft.event.title}” in Google Calendar.` : `حفظت موعد «${draft.event.title}» في تقويم Google.`;
       setResult(message);
-      window.dispatchEvent(new Event('aql-data-changed'));
+      window.dispatchEvent(new Event('locken-data-changed'));
       const reminder = await reminderHint(draft, signal);
       const confirmation = reminder ? `${message} ${reminder}` : message;
       setResult(confirmation);

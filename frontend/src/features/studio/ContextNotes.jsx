@@ -17,7 +17,7 @@ export function ContextSettings({ en }) {
     }, () => setStatus(en ? 'Check location permission.' : 'تحقّق من إذن الموقع.'), { timeout: 15000, enableHighAccuracy: true });
   }
   return <section className="device-preview"><h4>{en ? 'Context reminders' : 'تذكيرات السياق'}</h4>
-    <label><input type="checkbox" checked={!!state.contextEnabled} onChange={e => commit(old => ({ ...old, contextEnabled: e.target.checked }))} /> {en ? 'Show related notes near appointments or a saved place while AQL is open.' : 'ذكّرني بملاحظاتي المرتبطة بموعد قريب أو بمكان محفوظ أثناء فتح عقل.'}</label>
+    <label><input type="checkbox" checked={!!state.contextEnabled} onChange={e => commit(old => ({ ...old, contextEnabled: e.target.checked }))} /> {en ? 'Show related notes near appointments or a saved place while Locken is open.' : 'ذكّرني بملاحظاتي المرتبطة بموعد قريب أو بمكان محفوظ أثناء فتح لوكين.'}</label>
     {state.contextEnabled && <><p>{en ? 'Place matching stays on this device. Use its name in your note.' : 'مطابقة الموقع تتم على جهازك. اذكر اسم المكان في الملاحظة، مثل «خذ دفتر الجامعة».'}</p>
       {state.reminderPlace && <p>{state.reminderPlace.name} <button type="button" onClick={() => commit(old => ({ ...old, reminderPlace: null }))}>{en ? 'Forget place' : 'احذف المكان'}</button></p>}
       <label>{en ? 'Name this location' : 'اسم موقعك الحالي'} <input value={name} maxLength={80} onChange={e => setName(e.target.value)} /></label>

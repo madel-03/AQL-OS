@@ -3,8 +3,12 @@ import assert from 'node:assert/strict';
 import { dueReminders, reminderRecord, reminderSettings } from '../src/features/reminders/reminders.js';
 const now = new Date(2026, 10, 14, 9, 0).getTime();
 const settings = reminderSettings({ enabled: true });
-test('reminders default off and validate scheduling preferences', () => {
-  assert.equal(reminderSettings().enabled, false);
+test('in-app task reminders default on and validate scheduling preferences', () => {
+  assert.equal(reminderSettings().enabled, true);
+  assert.equal(reminderSettings().calendar, false);
+  const tasks = [{id:'test',due_date:'2026-11-14'}];
+  assert.equal(dueReminders({tasks,settings:reminderSettings(), now}).length,1);
+  assert.equal(dueReminders({tasks,settings:reminderSettings({enabled:false}), now}).length,0);
   assert.deepEqual(dueReminders({ settings: reminderSettings(), now }), []);
   assert.equal(reminderSettings({ lead: 900, taskTime: '25:00' }).lead, 10);
   assert.equal(reminderSettings({ taskTime: '25:00' }).taskTime, '09:00');

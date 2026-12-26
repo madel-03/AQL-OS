@@ -1,5 +1,6 @@
 """User-driven, interruptible Windows sessions. Only the native approval button can commit."""
 import base64
+from locken_theme import T, panel_style
 import ctypes
 import json
 import subprocess
@@ -10,14 +11,14 @@ from time import monotonic
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QHBoxLayout, QLabel, QLineEdit,
-                               QPushButton, QPlainTextEdit, QVBoxLayout)
+                               QPushButton, QPlainTextEdit, QVBoxLayout, QScrollArea)
 
 from control_plan import (ACTIONS, STEPS, Approval, ControlError, ModelUnavailable, generate, plan_context,
                           safe_label, validate)
 from local_reply import HYBRID, windows_ocr
 
 ROOT = Path(__file__).resolve().parent
-HELPER = ROOT / "AQL-Window.exe"
+HELPER = ROOT / "Locken-Window.exe"
 if not HELPER.is_file():
     HELPER = ROOT / "build" / HELPER.name
 
@@ -53,30 +54,17 @@ class ControlSession(QDialog):
     def __init__(self, desktop):
         super().__init__(None, Qt.Window | Qt.WindowStaysOnTopHint)
         self.desktop = desktop
-        self.setWindowTitle("عقل  ·  جلسة تحكم")
+        self.setWindowTitle("لوكين  ·  جلسة تحكم")
         self.setLayoutDirection(Qt.RightToLeft)
         self.setMinimumWidth(402)
         self.resize(440, 620)
-        self.setStyleSheet("""
-            QDialog { background: #141418; }
-            QWidget { font: 14px 'Segoe UI'; color: #fff4ed; }
-            QLabel { color: #d1c8c5; }
-            QComboBox, QPlainTextEdit, QLineEdit { background: #211f25; padding: 8px;
-                border: 1px solid #524448; border-radius: 8px; selection-background-color: #773623; }
-            QComboBox QAbstractItemView { background: #211f25; color: #fff4ed; }
-            QLineEdit:focus { border-color: #ff9373; }
-            QPushButton { padding: 8px 12px; background: #352d34; border-radius: 8px; }
-            QPushButton:hover { background: #4b3d42; }
-            QPushButton#go { background: #ff9373; color: #25130e; font-weight: bold; }
-            QPushButton#stop { background: #512326; color: #ffcdc4; }
-            QPushButton:disabled { background: #2d272c; color: #8e8185; }
-        """)
+        self.setStyleSheet(panel_style())
         box = QVBoxLayout(self)
         box.setContentsMargins(18, 16, 18, 18)
         box.setSpacing(10)
         header = QHBoxLayout()
-        title = label("عقل   /   جلسة تحكم")
-        title.setStyleSheet("font: bold 19px 'Segoe UI'; color: #fff4ed;")
+        title = label("لوكين   /   جلسة تحكم")
+        title.setStyleSheet("font-weight:600; font-size:18px; color:{ink};".format(**T))
         header.addWidget(title, 1)
         self.stop_button = button("إيقاف  ·  Esc", self.stop, "stop")
         header.addWidget(self.stop_button)
@@ -85,27 +73,48 @@ class ControlSession(QDialog):
         self.targets = QComboBox()
         self.targets.setMinimumWidth(140)
         self.targets.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
-        self.targets.setAccessibleName("النافذة التي يراها عقل")
+        self.targets.setAccessibleName("النافذة التي يراها لوكين")
         picker.addWidget(self.targets, 1)
         picker.addWidget(button("تحديث", self.refresh))
         box.addLayout(picker)
         self.privacy = label()
+        self.location = label()
+        self.location.setStyleSheet("color:{brass}; border: 1px solid {line}; border-radius:6px; padding:3px 8px;".format(**T))
+        box.addWidget(self.location, 0, Qt.AlignRight)
         box.addWidget(self.privacy)
-        self.share = QCheckBox("مشاركة الطلب ونص النافذة مع نموذج عقل طوال الجلسة")
+        self.share = QCheckBox("مشاركة الطلب ونص النافذة مع نموذج لوكين طوال الجلسة")
         box.addWidget(self.share)
         self.preview = label("اختر نافذة مفتوحة أو ابدأ بمسودة جديدة.")
         self.preview.setMinimumHeight(152)
         self.preview.setAlignment(Qt.AlignCenter)
-        self.preview.setStyleSheet("background: #0e0f13; color: #c7b6af; border-radius: 10px;")
+        self.preview.setStyleSheet("background:{surface}; color:{muted}; border:1px solid {line}; border-radius:10px;".format(**T))
         box.addWidget(self.preview)
+        self.large = None
+        self.zoom = button("تكبير المعاينة", self.enlarge)
+        self.zoom.setEnabled(False)
+        tools = QHBoxLayout()
+        tools.addWidget(self.zoom)
+        self.privacy_toggle = button("تفاصيل الخصوصية", self.privacy_info)
+        self.privacy_toggle.setCheckable(True)
+        tools.addWidget(self.privacy_toggle)
+        self.disclosure = label()
+        self.disclosure.hide()
+        box.addWidget(self.disclosure)
+        box.addLayout(tools)
         self.status = label()
-        self.status.setStyleSheet("color: #ffb097; font-weight: bold;")
+        self.status.setStyleSheet("color: {brass}; font-weight: 600;".format(**T))
         box.addWidget(self.status)
         self.details = QPlainTextEdit()
         self.details.setReadOnly(True)
-        self.details.setPlaceholderText("هنا يظهر اقتراح عقل والنتيجة بعد كل خطوة.")
+        self.details.setPlaceholderText("هنا يظهر اقتراح لوكين والنتيجة بعد كل خطوة.")
         self.details.setMinimumHeight(92)
         box.addWidget(self.details, 1)
+        self.fill_text = QLineEdit()
+        self.fill_text.setMaxLength(1000)
+        self.fill_text.setAccessibleName("النص قبل الكتابة")
+        self.fill_text.setPlaceholderText("عدّل النص قبل الموافقة")
+        self.fill_text.hide()
+        box.addWidget(self.fill_text)
         self.approve = button("موافقة", self.commit, "go")
         self.approve.setEnabled(False)
         box.addWidget(self.approve)
@@ -151,14 +160,69 @@ class ControlSession(QDialog):
     def update_mic(self, *_):
         self.mic.setText("وقّف المايك" if self.desktop.voice_toggle.isChecked() else "شغّل المايك")
 
+    def privacy_info(self):
+        info = ("يُرسل نص النافذة إلى Groq أو Cerebras بموافقتك. لا تُرسل صورة النافذة."
+                if self.mode == HYBRID else "يعمل التحليل على جهازك باستخدام Ollama.")
+        self.disclosure.setText(info)
+        self.disclosure.setVisible(self.privacy_toggle.isChecked())
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        if not hasattr(ctypes, "WinDLL"):
+            return
+        self.hotkey = ctypes.WinDLL("user32").RegisterHotKey(
+            ctypes.c_void_p(int(self.winId())), 0x4151, 0x4006, ord("X"))
+        self.stop_button.setText("إيقاف · Ctrl+Shift+X" if self.hotkey else "إيقاف · Esc (الاختصار العام غير متاح)")
+
+    def hideEvent(self, event):
+        if getattr(self, "hotkey", False):
+            ctypes.WinDLL("user32").UnregisterHotKey(ctypes.c_void_p(int(self.winId())), 0x4151)
+            self.hotkey = False
+        super().hideEvent(event)
+
+    def nativeEvent(self, event_type, message):
+        if event_type == b"windows_generic_MSG" and getattr(self, "hotkey", False):
+            from ctypes.wintypes import MSG
+            msg = MSG.from_address(int(message))
+            if msg.message == 0x0312 and msg.wParam == 0x4151:
+                self.stop()
+                return True, 0
+        return super().nativeEvent(event_type, message)
+
+    def enlarge(self):
+        if not self.large:
+            return
+        dialog = QDialog(self)
+        dialog.setWindowTitle("مراجعة النافذة المحددة")
+        area = QScrollArea()
+        view = QLabel()
+        view.setPixmap(self.large)
+        area.setWidget(view)
+        box = QVBoxLayout(dialog)
+        box.addWidget(area)
+        rect = self.screen().availableGeometry()
+        dialog.resize(int(rect.width()*.82), int(rect.height()*.8))
+        self.enlarged = dialog
+        dialog.exec()
+        self.enlarged = None
+        dialog.deleteLater()
+
+    def clear_preview(self):
+        self.large = None
+        self.zoom.setEnabled(False)
+        if getattr(self, "enlarged", None):
+            self.enlarged.reject()
+
     def start(self):
         if not self.isVisible():
             self.mode = self.desktop.analysis_mode
+            self.location.setText("تحليل سحابي" if self.mode == HYBRID else "محلي على جهازك")
+            self.privacy_info()
             self.share.setVisible(self.mode == HYBRID)
             self.share.setChecked(False)
             self.privacy.setText(
-                "الصورة تبقى على الجهاز. يُرسل الطلب والنص المقروء وأسماء العناصر وقيمها إلى Groq أو Cerebras عند الطلب وبعد كل خطوة. تجنب النوافذ الحساسة."
-                if self.mode == HYBRID else "المعالجة محلية عبر Ollama. تُقرأ النافذة عند الطلب وبعد كل خطوة."
+                "الصورة تبقى على الجهاز. يُرسل الطلب والنص المقروء وأسماء العناصر وقيمها للتحليل السحابي عند الطلب وبعد كل خطوة. تجنب النوافذ الحساسة."
+                if self.mode == HYBRID else "التحليل محلي على جهازك. تُقرأ النافذة عند الطلب وبعد كل خطوة."
             )
             self.show()
             self.refresh()
@@ -172,6 +236,9 @@ class ControlSession(QDialog):
             self.status.setText("أوقفت الخطوات التالية. أرسل التعديل لاقتراح جديد.")
 
     def invalidate(self):
+        self.fill_text.clear()
+        self.fill_text.hide()
+        self.clear_preview()
         self.cancel.set()
         self.cancel = threading.Event()
         self.generation += 1
@@ -287,7 +354,7 @@ class ControlSession(QDialog):
             self.detach()
             for item in msg["windows"]:
                 self.targets.addItem(item["app"] + "  ·  " + safe_label(item["title"])[:65], item)
-            self.status.setText("اختر النافذة ثم اكتب أو نادِ «يا جارفس»." if msg["windows"] else
+            self.status.setText("اختر النافذة ثم اكتب أو نادِ «يا لوكين»." if msg["windows"] else
                                 "افتح الحاسبة أو المفكرة أو تطبيق Office ثم اضغط تحديث.")
         elif msg["type"] == "snapshot":
             self.view = msg
@@ -322,10 +389,14 @@ class ControlSession(QDialog):
         if node:
             p = QPainter(pix)
             p.scale(pix.width()/max(1, view["width"]), pix.height()/max(1, view["height"]))
-            p.setPen(QPen(QColor("#ff7652"), 5))
-            p.setBrush(QColor(255, 134, 85, 65))
+            p.setPen(QPen(QColor(T["brass"]), 5))
+            tint = QColor(T["brass"])
+            tint.setAlpha(42)
+            p.setBrush(tint)
             p.drawRect(*node["rect"])
             p.end()
+        self.large = pix
+        self.zoom.setEnabled(True)
         self.preview.setPixmap(pix.scaled(354, 152, Qt.KeepAspectRatio, Qt.SmoothTransformation))
 
     def spoken(self, request):
@@ -397,8 +468,8 @@ class ControlSession(QDialog):
             except ControlError as error:
                 result = error
             except Exception:
-                result = ModelUnavailable("تعذر الاتصال بنموذج عقل." if mode == HYBRID else
-                                          "تعذر تشغيل نموذج الجهاز. تحقق من Ollama أو اختر الوضع التلقائي.")
+                result = ModelUnavailable("تعذر الاتصال بنموذج لوكين." if mode == HYBRID else
+                                          "تعذر تشغيل نموذج الجهاز. تحقق من الخدمة المحلية أو اختر الوضع التلقائي.")
             try:
                 self.planned.emit(gen, result)
             except RuntimeError:
@@ -436,7 +507,7 @@ class ControlSession(QDialog):
             self.details.setPlainText(plan["text"])
             self.previous = plan
             self.invalidate()
-            self.status.setText("رد عقل  ·  تقدر تكمل على نفس الطلب")
+            self.status.setText("رد لوكين  ·  تقدر تكمل على نفس الطلب")
             return
         if monotonic() >= self.expires_at:
             self.expire()
@@ -449,7 +520,10 @@ class ControlSession(QDialog):
             self.render_preview(node)
             title = safe_label(node["name"]) or node["kind"] + " #" + str(node["id"])
             self.details.setPlainText(ACTIONS[action] + "  ·  " + title + "\n" +
-                                      self.targets.currentText() + "\n" + plan.get("text", node["value"]))
+                                      self.targets.currentText() + ("\nعدّل النص أدناه قبل الكتابة" if action == "fill" else "\n" + node["value"]))
+            if action == "fill":
+                self.fill_text.setText(plan["text"])
+                self.fill_text.show()
             self.approve.setText("أوافق على " + ACTIONS[action] + " هذا العنصر")
         self.pending = Approval(generation, plan, self.expires_at)
         self.previous = plan
@@ -462,7 +536,13 @@ class ControlSession(QDialog):
         if not self.pending:
             return
         try:
+            if self.pending.plan["action"] == "fill":
+                edited = dict(self.pending.plan, text=self.fill_text.text())
+                validate(json.dumps(edited, ensure_ascii=False), self.view)
             plan = self.pending.consume(self.generation)
+            if plan["action"] == "fill":
+                plan["text"] = self.fill_text.text()
+                self.fill_text.hide()
         except ControlError as error:
             self.fail(str(error))
             return

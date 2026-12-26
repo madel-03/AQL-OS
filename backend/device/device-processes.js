@@ -95,7 +95,7 @@ export function createProcessJobs({ maxJobs = 2, timeoutMs = 15 * 60000, outputL
 export async function npmInvocation(type, cwd, script) {
   const cli = await findNpmCli();
   // Empty user/global config prevents forwarding npm authentication from the bridge account.
-  const configFolder = await fs.mkdtemp(path.join(os.tmpdir(), 'aql-npm-config-'));
+  const configFolder = await fs.mkdtemp(path.join(os.tmpdir(), 'locken-npm-config-'));
   const config = path.join(configFolder, 'user.npmrc'); const globalConfig = path.join(configFolder, 'global.npmrc');
   await fs.writeFile(config, ''); await fs.writeFile(globalConfig, '');
   const args = [cli, ...(type === 'npm_install' ? ['install', '--ignore-scripts', '--no-audit', '--no-fund', '--registry=https://registry.npmjs.org/'] : ['run', script, '--ignore-scripts']), `--userconfig=${config}`, `--globalconfig=${globalConfig}`, '--workspaces=false'];

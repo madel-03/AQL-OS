@@ -42,10 +42,10 @@ export default function CommitmentsPage({ commitments, refresh }) {
 
   return (
     <div>
-      {error && <div className="glass-panel" style={{ padding: '1rem 1.2rem', marginBottom: '1.2rem', borderColor: 'rgba(239,68,68,0.4)', color: '#fecaca' }}>⚠️ {error}</div>}
-      {message && <div className="glass-panel" style={{ padding: '1rem 1.2rem', marginBottom: '1.2rem', borderColor: 'rgba(16,185,129,0.4)', color: '#bbf7d0' }}>{message}</div>}
+      {error && <div className="glass-panel" style={{ padding: '1rem 1.2rem', marginBottom: '1.2rem', borderColor: 'color-mix(in srgb, var(--lk-brass) 40%, transparent)', color: 'var(--lk-brass)' }}>⚠️ {error}</div>}
+      {message && <div className="glass-panel" style={{ padding: '1rem 1.2rem', marginBottom: '1.2rem', borderColor: 'color-mix(in srgb, var(--lk-brass) 40%, transparent)', color: 'var(--lk-brass)' }}>{message}</div>}
       {commitments.length === 0 ? (
-        <div className="glass-panel hud-panel" style={{ padding: '2rem', textAlign: 'center', color: '#94a3b8' }}>لا توجد التزامات محفوظة. اذهب لغرفة التحليل وأضف أول قرار. 🔍</div>
+        <div className="glass-panel hud-panel" style={{ padding: '2rem', textAlign: 'center', color: 'var(--lk-muted)' }}>لا توجد التزامات محفوظة. اذهب لغرفة التحليل وأضف أول قرار. </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
           {commitments.map((item) => (
@@ -71,22 +71,22 @@ export default function CommitmentsPage({ commitments, refresh }) {
                       <option value="flexible">مرن</option><option value="rigid">صارم</option>
                     </select></div>
                   <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'end' }}>
-                    <button onClick={saveEdit} style={{ flex: 1, padding: '10px', background: 'linear-gradient(90deg,#059669,#10b981)', color: 'white', border: 'none', borderRadius: '8px', fontWeight: '700', cursor: 'pointer' }}>💾 حفظ</button>
-                    <button onClick={() => { setEditingId(null); setEditForm(null); }} style={{ padding: '10px 14px', background: 'rgba(148,163,184,0.1)', color: '#cbd5e1', border: '1px solid rgba(148,163,184,0.3)', borderRadius: '8px', cursor: 'pointer' }}>إلغاء</button>
+                    <button onClick={saveEdit} style={{ flex: 1, padding: '10px', background: 'linear-gradient(90deg,var(--lk-muted),var(--lk-muted))', color: 'white', border: 'none', borderRadius: '8px', fontWeight: '700', cursor: 'pointer' }}>💾 حفظ</button>
+                    <button onClick={() => { setEditingId(null); setEditForm(null); }} style={{ padding: '10px 14px', background: 'color-mix(in srgb, var(--lk-muted) 10%, transparent)', color: 'var(--lk-ink)', border: '1px solid color-mix(in srgb, var(--lk-muted) 30%, transparent)', borderRadius: '8px', cursor: 'pointer' }}>إلغاء</button>
                   </div>
                 </div>
               ) : (
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
                   <div>
-                    <div style={{ color: '#f8fafc', fontWeight: '700' }}>{item.title}</div>
-                    <div style={{ color: '#94a3b8', fontSize: '0.85rem', marginTop: '4px' }}>
+                    <div style={{ color: 'var(--lk-ink)', fontWeight: '700' }}>{item.title}</div>
+                    <div style={{ color: 'var(--lk-muted)', fontSize: '0.85rem', marginTop: '4px' }}>
                       {item.hours_per_week} ساعة | {typeLabels[item.type] || item.type} | حمل: {item.intensity} | فترة: {item.timeSlot}
                     </div>
                   </div>
                   <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: '0.8rem', padding: '5px 12px', borderRadius: '999px', border: '1px solid rgba(56,189,248,0.25)', color: '#38bdf8' }}>{item.flexible ? 'مرن' : 'صارم'}</span>
-                    <button onClick={() => startEdit(item)} style={{ fontSize: '0.8rem', padding: '5px 12px', borderRadius: '999px', border: '1px solid rgba(56,189,248,0.35)', background: 'rgba(56,189,248,0.1)', color: '#7dd3fc', cursor: 'pointer', fontWeight: '700' }}>تعديل ✏️</button>
-                    <button onClick={() => remove(item.id)} style={{ fontSize: '0.8rem', padding: '5px 12px', borderRadius: '999px', border: '1px solid rgba(239,68,68,0.35)', background: 'rgba(239,68,68,0.1)', color: '#fca5a5', cursor: 'pointer', fontWeight: '700' }}>حذف 🗑️</button>
+                    <span style={{ fontSize: '0.8rem', padding: '5px 12px', borderRadius: '999px', border: '1px solid var(--lk-line)', color: 'var(--lk-muted)' }}>{item.flexible ? 'مرن' : 'صارم'}</span>
+                    <button onClick={() => startEdit(item)} style={{ fontSize: '0.8rem', padding: '5px 12px', borderRadius: '999px', border: '1px solid color-mix(in srgb, var(--lk-brass) 35%, transparent)', background: 'color-mix(in srgb, var(--lk-brass) 10%, transparent)', color: 'var(--lk-muted)', cursor: 'pointer', fontWeight: '700' }}>تعديل ✏️</button>
+                    <button onClick={() => remove(item.id)} style={{ fontSize: '0.8rem', padding: '5px 12px', borderRadius: '999px', border: '1px solid color-mix(in srgb, var(--lk-brass) 35%, transparent)', background: 'color-mix(in srgb, var(--lk-brass) 10%, transparent)', color: 'var(--lk-brass)', cursor: 'pointer', fontWeight: '700' }}>حذف 🗑️</button>
                   </div>
                 </div>
               )}

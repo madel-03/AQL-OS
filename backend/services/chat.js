@@ -31,7 +31,7 @@ export async function generateReply(systemPrompt, history, message, lang) {
       reply = result.content;
       return { reply, model: result.model, provider: 'ollama' };
     } catch {
-      return { error: lang === 'en' ? 'Local Qwen is unavailable. Check Ollama and try again.' : 'كوين المحلي غير متاح. تأكد أن Ollama يعمل ثم جرّب مجددًا.' };
+      return { error: lang === 'en' ? 'Local analysis is unavailable. Check the local service and try again.' : 'التحليل المحلي غير متاح. شغّل الخدمة المحلية ثم جرّب مجددًا.' };
     }
   }
 
@@ -39,7 +39,7 @@ export async function generateReply(systemPrompt, history, message, lang) {
     try {
       const data = await chat(systemPrompt, messagesPayload, null, true);
       const text = data.choices?.[0]?.message?.content;
-      if (text?.trim()) return { reply: text, model: data.aqlRequestedModel, provider };
+      if (text?.trim()) return { reply: text, model: data.lockenRequestedModel, provider };
     } catch (error) {
       console.warn(provider, 'chat failed:', error.message);
     }

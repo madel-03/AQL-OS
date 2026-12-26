@@ -1,5 +1,5 @@
 import { useLang } from '../../lib/lang';
-export default function VoiceCalendarCard({ actions, name = 'جارفس' }) {
+export default function VoiceCalendarCard({ actions, name = 'لوكين' }) {
   const { lang } = useLang(); const en = lang === 'en';
   if (!actions.plan && !actions.question && !actions.error && !actions.result && !actions.busy) return null;
   const plan = actions.plan;

@@ -1,6 +1,6 @@
-export const reminderDefaults = { enabled: false, calendar: true, tasks: true, lead: 10, taskTime: '09:00', desktop: false };
+export const reminderDefaults = { enabled: true, calendar: false, tasks: true, lead: 10, taskTime: '09:00', desktop: false };
 export function reminderSettings(value = {}) {
-  return { enabled: value.enabled === true, calendar: value.calendar !== false, tasks: value.tasks !== false, lead: [0, 5, 10, 15, 30, 60].includes(value.lead) ? value.lead : 10, taskTime: /^([01]\d|2[0-3]):[0-5]\d$/.test(value.taskTime || '') ? value.taskTime : '09:00', desktop: value.desktop === true };
+  return { enabled: value.enabled !== false, calendar: value.calendar ?? (value.enabled === true), tasks: value.tasks !== false, lead: [0, 5, 10, 15, 30, 60].includes(value.lead) ? value.lead : 10, taskTime: /^([01]\d|2[0-3]):[0-5]\d$/.test(value.taskTime || '') ? value.taskTime : '09:00', desktop: value.desktop === true };
 }
 const day = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 export function dueReminders({ tasks = [], events = [], settings, now = Date.now() }) {

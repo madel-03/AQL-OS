@@ -63,7 +63,7 @@ export async function runTelegramReminders({ store, readCalendar, send, now = ()
             continue;
           }
           const format = value => new Intl.DateTimeFormat('ar', { timeZone: account.time_zone, dateStyle: 'short', timeStyle: 'short' }).format(value);
-          const text = ['🔔 تذكير من عقل', ...claimed.map(item => `${item.kind === 'task' ? '✓ مهمة مستحقة' : '▦ موعد'}: ${String(item.title).slice(0, 200)}\n${format(item.when)}`), account.time_zone, 'إدارة التذكيرات: الموقع ← الخدمات ← Telegram.'].join('\n\n');
+          const text = ['🔔 تذكير من لوكين', ...claimed.map(item => `${item.kind === 'task' ? '✓ مهمة مستحقة' : '▦ موعد'}: ${String(item.title).slice(0, 200)}\n${format(item.when)}`), account.time_zone, 'إدارة التذكيرات: الموقع ← الخدمات ← Telegram.'].join('\n\n');
           try {
             const result = await send(account.chat_id, text);
             if (!Number.isSafeInteger(result?.message_id)) throw new Error('Unconfirmed Telegram message');
@@ -99,7 +99,7 @@ export function createTelegramReminderRouter({ requireAuth, store, readCalendar,
   router.post('/test', requireAuth, wrap(async (req, res) => {
     if (!configured) return res.status(503).json({ error: 'أكمل إعداد سر التذكيرات أولًا.' });
     const row = await store.connection(req.user.id); if (!row) return res.status(409).json({ error: 'اربط Telegram أولًا.' });
-    const result = await call('sendMessage', { chat_id: row.chat_id, text: '🔔 تذكير تجريبي من عقل. الربط قادر على الإرسال. راجع حالة الجدولة في الموقع للتأكد من التذكيرات التلقائية.' });
+    const result = await call('sendMessage', { chat_id: row.chat_id, text: '🔔 تذكير تجريبي من لوكين. الربط قادر على الإرسال. راجع حالة الجدولة في الموقع للتأكد من التذكيرات التلقائية.' });
     if (!Number.isSafeInteger(result?.message_id)) return res.status(502).json({ error: 'لم يصل تأكيد إرسال التذكير التجريبي.' });
     res.json({ accepted: true });
   }));

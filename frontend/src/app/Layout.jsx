@@ -16,7 +16,7 @@ import { ScreenRequestDialog } from '../features/device/ScreenRequests';
 import WakeAssistant from '../features/voice/WakeAssistant';
 import { CompletionNotice, TaskPreview } from '../features/research/ResearchDialogs';
 import { StudioDock } from '../features/studio/StudioDock';
-import { jarvisStop, jarvisSpeak } from '../features/voice/playback';
+import { lockenStop, lockenSpeak } from '../features/voice/playback';
 import { useLang } from '../lib/lang';
 import { pageNames } from './page-names';
 import { unlockSpeechAudio } from '../features/voice/speech-audio';
@@ -30,26 +30,23 @@ function LayoutBody({ page, setPage, displayName, onLogout, onCompose, children 
   const heading = pageNames[page]?.[lang === 'en' ? 1 : 0] || '';
   return (
     <div className="app-shell app-layout background-grid scan-line" style={{ minHeight: '100vh', direction: lang === 'ar' ? 'rtl' : 'ltr', display: 'flex' }}>
-      <Navigation page={page} setPage={setPage} displayName={displayName} />
+      <Navigation toolsOpen={toolsOpen} toggleTools={() => setToolsOpen(!toolsOpen)} page={page} setPage={setPage} displayName={displayName} />
       <div className="app-content" style={{ flex: 1, minWidth: 0, padding: '1.8rem 1.5rem' }}>
-        <div className="page-heading" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap', marginBottom: '1.4rem' }}>
-          <h2 style={{ margin: 0, color: '#f8fafc', fontSize: '1.6rem', fontWeight: 800 }}>
+        <div className="page-heading" data-core={["dashboard","chat","studio","research"].includes(page)} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap', marginBottom: '1.4rem' }}>
+          <h2 style={{ margin: 0, color: 'var(--lk-ink)', fontSize: '1.6rem', fontWeight: 800 }}>
             <span className="title-icon"><AppIcon name={page} /></span> {heading}
           </h2>
-          <button className="page-tools-switch" type="button" aria-expanded={toolsOpen} aria-controls="page-tools" onClick={() => setToolsOpen(!toolsOpen)}>
-            {lang === 'ar' ? 'أدوات الصفحة' : 'Page tools'} {toolsOpen ? '−' : '+'}
-          </button>
           <div id="page-tools" data-expanded={toolsOpen} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <QuickSearch onNavigate={(id, taskId) => window.dispatchEvent(new CustomEvent('aql-navigate', { detail: { id, taskId } }))} />
+            <QuickSearch onNavigate={(id, taskId) => window.dispatchEvent(new CustomEvent('locken-navigate', { detail: { id, taskId } }))} />
             <ActivityStatus />
             <ReminderCenter />
-            <ConnectedServices showLectures={page !== 'dashboard'} />
-            <WakeAssistant unlockAudio={unlockSpeechAudio} speak={(text, done, onAudioFailure) => { jarvisSpeak(text, lang, done, speechVoice(lang), undefined, onAudioFailure); }} stopSpeech={jarvisStop} />
+            <ConnectedServices showLectures={page !== 'dashboard' && page !== 'research'} />
+            <WakeAssistant unlockAudio={unlockSpeechAudio} speak={(text, done, onAudioFailure) => { lockenSpeak(text, lang, done, speechVoice(lang), undefined, onAudioFailure); }} stopSpeech={lockenStop} />
             <AssistantCompanion compact />
             <AppearancePanel />
-            <button data-language-switch onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')} style={{ background: 'rgba(0,229,255,0.08)', border: '1px solid rgba(0,229,255,0.3)', color: '#7dd3fc', borderRadius: '999px', padding: '6px 14px', cursor: 'pointer', fontSize: '0.8rem', fontWeight: '700' }}>◐ {lang === 'ar' ? 'EN' : 'AR'}</button>
+            <button data-language-switch onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')} style={{ background: 'color-mix(in srgb, var(--lk-brass) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--lk-brass) 30%, transparent)', color: 'var(--lk-brass)', borderRadius: '999px', padding: '6px 14px', cursor: 'pointer', fontSize: '0.8rem', fontWeight: '700' }}>◐ {lang === 'ar' ? 'EN' : 'AR'}</button>
             <span className="hud-chip violet" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><AppIcon name="profile" />{displayName}</span>
-            <button onClick={onLogout} style={{ background: 'rgba(255,77,77,0.08)', border: '1px solid rgba(255,77,77,0.35)', color: '#ffb3b3', borderRadius: '999px', padding: '6px 14px', cursor: 'pointer', fontSize: '0.8rem', fontWeight: '700' }}>{t('فصل')} ⏻</button>
+            <button onClick={onLogout} style={{ background: 'color-mix(in srgb, var(--lk-brass) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--lk-brass) 35%, transparent)', color: 'var(--lk-brass)', borderRadius: '999px', padding: '6px 14px', cursor: 'pointer', fontSize: '0.8rem', fontWeight: '700' }}>{t('فصل')} ⏻</button>
           </div>
         </div>
         <ContextReminder />

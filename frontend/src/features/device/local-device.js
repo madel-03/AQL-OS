@@ -1,4 +1,4 @@
-const configuredPort = Number(import.meta.env?.VITE_AQL_LOCAL_BRIDGE_PORT || 8765);
+const configuredPort = Number(import.meta.env?.VITE_LOCKEN_LOCAL_BRIDGE_PORT || import.meta.env?.VITE_AQL_LOCAL_BRIDGE_PORT || 8765);
 const PORT = Number.isInteger(configuredPort) && configuredPort >= 1 && configuredPort <= 65535 ? configuredPort : 8765;
 const ENDPOINT = `http://127.0.0.1:${PORT}/v1/action`;
 let paired = null;
@@ -32,12 +32,22 @@ async function call(key, payload, signal) {
 }
 
 export async function connectLocalDevice(key) {
-  const value = key.trim();
-  if (!/^[A-Za-z0-9_-]{43}$/.test(value)) throw new Error('invalid_key');
+  let value = key?.trim();
   pairing?.abort();
   const controller = new AbortController();
   pairing = controller;
   try {
+    if (key === undefined) {
+      const request = await fetch(ENDPOINT.replace('/action','/pair'), {
+        method: 'POST', credentials:'omit', targetAddressSpace:'loopback', redirect:'error',
+        headers:{ 'Content-Type':'application/json' }, body:'{}',
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(32000)]),
+      });
+      const data = await request.json();
+      if (!request.ok || !data.ok) throw new Error(data.error || 'declined');
+      value = data.key;
+    }
+    if (!/^[A-Za-z0-9_-]{43}$/.test(value || '')) throw new Error('invalid_key');
     await call(value, { action: 'status' }, controller.signal);
     controller.signal.throwIfAborted();
     paired?.controller.abort();

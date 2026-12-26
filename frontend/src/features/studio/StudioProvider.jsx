@@ -56,8 +56,8 @@ export default function StudioProvider({ userId, children }) {
       voice.current = event.detail;
       audio.current?.setVolume(current.current.ambient.volume * (event.detail === 'listening' ? 0 : event.detail === 'speaking' ? .15 : 1));
     };
-    window.addEventListener('aql-voice-state', updateVoice);
-    return () => { window.removeEventListener('aql-voice-state', updateVoice); releaseAudio(); };
+    window.addEventListener('locken-voice-state', updateVoice);
+    return () => { window.removeEventListener('locken-voice-state', updateVoice); releaseAudio(); };
   }, [releaseAudio]);
   useEffect(() => {
     audio.current?.setVolume(state.ambient.volume * (voice.current === 'listening' ? 0 : voice.current === 'speaking' ? .15 : 1));
@@ -135,7 +135,7 @@ export default function StudioProvider({ userId, children }) {
   };
   const hour = new Date(now).getHours();
   const light = !state.ambient.autoLight ? 'off' : hour >= 7 && hour < 17 ? 'day' : hour >= 17 && hour < 20 ? 'dusk' : 'night';
-  return <StudioContext.Provider value={{ state, commit, setTab, error, clearError: () => setError(''), notice, now, remaining: remainingSeconds(state.focus, now), startFocus, pauseFocus, resumeFocus, finishFocus, saveOutcome, cancelFocus: () => commit((previous) => ({ ...previous, focus: null })), saveNote, deleteNote, pin, unpin, movePin, createProject, updateProject, deleteProject, saveMemory, deleteMemory, memories, memoryForChat: memories.slice(0, 12).map((entry) => entry.text), suggestions, dismissSuggestion: (suggestionId, snooze) => commit((previous) => ({ ...previous, dismissed: { ...previous.dismissed, [suggestionId]: snooze ? Date.now() + 86400000 : -1 } })), resetSuggestions: () => commit((previous) => ({ ...previous, dismissed: {} })), goals, goalsError, refreshGoals, audioOn, audioLoading, playingKind, playAudio, stopAudio }}>
+  return <StudioContext.Provider value={{ userId, state, commit, setTab, error, clearError: () => setError(''), notice, now, remaining: remainingSeconds(state.focus, now), startFocus, pauseFocus, resumeFocus, finishFocus, saveOutcome, cancelFocus: () => commit((previous) => ({ ...previous, focus: null })), saveNote, deleteNote, pin, unpin, movePin, createProject, updateProject, deleteProject, saveMemory, deleteMemory, memories, memoryForChat: memories.slice(0, 12).map((entry) => entry.text), suggestions, dismissSuggestion: (suggestionId, snooze) => commit((previous) => ({ ...previous, dismissed: { ...previous.dismissed, [suggestionId]: snooze ? Date.now() + 86400000 : -1 } })), resetSuggestions: () => commit((previous) => ({ ...previous, dismissed: {} })), goals, goalsError, refreshGoals, audioOn, audioLoading, playingKind, playAudio, stopAudio }}>
     <div className="studio-scope" data-focus={state.focus?.phase || 'off'} data-light={light}>{children}</div>
   </StudioContext.Provider>;
 }
