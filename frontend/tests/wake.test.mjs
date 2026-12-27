@@ -89,6 +89,9 @@ function fixture(onCommand = async () => {}, options = {}) {
 }
 test('wake matching is anchored and word bounded, with Locken spellings and custom names', () => {
   assert.equal(wakeMatch('Hey assistant open calendar', 'Locken'), null);
+  assert.equal(wakeMatch('يلوكين', 'لوكين'), '');
+  assert.equal(wakeMatch('يا لو كين', 'لوكين'), '');
+  assert.equal(wakeMatch('يلوكينان', 'لوكين'), null);
   assert.equal(wakeMatch('يالوكين وش عندي اليوم', 'لوكين'), 'وش عندي اليوم');
   assert.equal(wakeMatch('Hey Locken افتح التقويم', 'لوكين'), 'افتح التقويم');
   assert.equal(wakeMatch('يا لوكين، وش عندي اليوم؟', 'لوكين'), 'وش عندي اليوم');

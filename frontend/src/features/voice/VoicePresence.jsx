@@ -3,7 +3,7 @@ import { useLang } from '../../lib/lang';
 import AppIcon from '../../components/AppIcon';
 import './voice-presence.css';
 
-export default function VoicePresence({ phase, recordingPhase, approval, draft, canWake, phrase, speechLanguage, onLanguage, onRecord, recordingBusy, enabled, ready, supported, label, error, heard, reply, onToggle, onSettings, onTestVoice, calendarAction, captureAction, voiceControls, hint, detected }) {
+export default function VoicePresence({ phase, recordingPhase, approval, draft, canWake, cloudOption, cloud, phrase, speechLanguage, onLanguage, onRecord, recordingBusy, enabled, ready, supported, label, error, heard, reply, onToggle, onSettings, onTestVoice, calendarAction, captureAction, voiceControls, hint, detected }) {
   const { lang } = useLang(); const en = lang === 'en';
   const active = !voiceControls && enabled;
   const englishMic = speechLanguage === 'en-US';
@@ -40,12 +40,13 @@ export default function VoicePresence({ phase, recordingPhase, approval, draft, 
     {!voiceControls && phase !== 'off' && <div role="status" className="wake-live">
       <strong>{label}</strong>{(hint || tip) && <span dir="auto">{hint || tip}</span>}
     </div>}
-    {canWake ? <small className="voice-brief-privacy">{en
+    {cloud || (!canWake && cloudOption) ? null : canWake ? <small className="voice-brief-privacy">{en
       ? 'Listening stops when you hide this page. Your browser may process speech online.'
       : 'إخفاء الصفحة يوقف الاستماع. قد يعالج المتصفح الصوت عبر الإنترنت.'}</small>
       : <p className="wake-unavailable">{en
         ? `“${phrase}” is unavailable here. Try another browser or record a request for a spoken reply.`
         : `نداء «${phrase}» غير متاح هنا. جرّب متصفحًا آخر أو سجّل طلبك وأرسله عشان تسمع رد لوكين.`}</p>}
+    {cloudOption}
     {voiceControls}
     {(active || voiceControls) && <button className="voice-settings-link wake-test-voice" disabled={recordingBusy || !['off', 'waiting', 'command'].includes(phase)} onClick={onTestVoice}>{en ? 'Test voice reply' : 'اختبر الرد الصوتي'}</button>}
     {error && <p className="voice-inline-error" role="alert">{error}</p>}{!supported && <p className="voice-inline-error">{en ? 'Audio recording is also unavailable.' : 'التسجيل الصوتي غير متاح أيضًا.'}</p>}

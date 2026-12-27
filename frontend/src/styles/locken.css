@@ -259,3 +259,8 @@ body .appearance-root[data-surface=glass] .app-layout .page-content :is(.work-ca
   .wake-bar :is(button,select) {padding:6px 9px;font-size:.85rem}
   .wake-bar .wake-record-mode {flex:1}
 }
+
+.wake-cloud {margin:12px auto; padding:12px 16px; max-width:34rem; background:var(--lk-surface); border:1px solid var(--lk-line); border-radius:12px; text-align:center}
+.wake-cloud p {margin:0 auto 10px; font-size:.89rem; line-height:1.55; color:var(--lk-ink)}
+.wake-cloud .wake-cloud-start {font:600 .9rem/1.4 var(--lk-body),sans-serif; min-height:44px; padding:9px 16px; border-radius:9px; background:var(--lk-brass);color:var(--lk-background);cursor:pointer}
+.wake-cloud-live {color:var(--lk-brass); font-size:.9rem; text-align:center}

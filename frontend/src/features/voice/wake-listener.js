@@ -1,7 +1,7 @@
 import { claimMicrophone } from './microphone-owner.js';
 export const normalizeVoice = value => String(value || '').normalize('NFKD').toLowerCase().replace(/[\u064b-\u065f\u0670\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
 export function wakeMatch(transcript, name) {
-  const normalized = normalizeVoice(transcript).replace(/^يا(?=لوكين)/, 'يا ');
+  const normalized = normalizeVoice(transcript).replace(/^يا?(?=لوكين(?: |$))/, 'يا ').replace(/^يا لو كين(?= |$)/, 'يا لوكين');
   const words = normalized.split(' '); const targetName = normalizeVoice(name).replace(/^(يا|hey|hi|okay)\s+/, '');
   if (['لوكين','locken'].includes(targetName)) {
     const match = normalized.match(/^(?:(?:يا|hey|hi|okay) )?(?:لوكين|locken)(?: (.*))?$/);
