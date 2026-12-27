@@ -6,8 +6,22 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; connect-src https://challenges.cloudflare.com; form-action 'none'; base-uri 'none'">
   <title>لوكين | Locken.</title>
-  <style>body{min-height:100svh;display:grid;place-content:center;color:#f4f0e6;background:#0f1a22;font:17px system-ui;text-align:center;margin:0}main{max-width:min(310px,91vw)}h1{color:#c9a25e}button{font:inherit;background:#c9a25e;color:#0f1a22;padding:12px 25px;border:0;border-radius:12px}</style>
-  <script defer src="/locken-check.js"></script>
+  <style>
+    body{min-height:100svh;display:grid;place-content:center;color:#f4f0e6;background:#0f1a22;font:17px/1.6 system-ui;text-align:center;margin:0}
+    main{width:min(320px,calc(100vw - 20px))}
+    h1{color:#c9a25e}
+    #check{min-height:65px}
+    button{font:inherit;background:#c9a25e;color:#0f1a22;padding:10px 22px;border:0;border-radius:12px;cursor:pointer;margin-top:12px}
+  </style>
+  <script defer src="/locken-check.js?v=2"></script>
 </head>
-<body><main><h1>لوكين</h1><p role="status">جارٍ التحقق…</p><div id="check"></div><button hidden>إعادة المحاولة</button></main></body>
+<body>
+  <main>
+    <h1>لوكين</h1>
+    <p role="status">جارٍ التحقق…</p>
+    <div id="check"></div>
+    <button type="button" hidden>إعادة المحاولة</button>
+    <noscript>فعّل JavaScript لإكمال التحقق.</noscript>
+  </main>
+</body>
 </html>

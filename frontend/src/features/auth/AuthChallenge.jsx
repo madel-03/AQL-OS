@@ -17,11 +17,9 @@ function loadTurnstileScript() {
     script.async = true;
     script.onerror = fail;
     script.onload = () => {
-      if (!window.turnstile?.ready) return fail();
-      window.turnstile.ready(() => {
-        clearTimeout(timeout);
-        resolve(window.turnstile);
-      });
+      if (typeof window.turnstile?.render !== 'function') return fail();
+      clearTimeout(timeout);
+      resolve(window.turnstile);
     };
     document.head.append(script);
   });
