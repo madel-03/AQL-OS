@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "لوكين";
+"NSMicrophoneUsageDescription" = "يحتاج لوكين إلى الميكروفون عندما تختار تسجيل طلب صوتي.";
+"NSSpeechRecognitionUsageDescription" = "للتعرّف على نداء يا لوكين وتجهيز سؤالك للمراجعة.";

@@ -13,7 +13,8 @@ export default function RecordedVoice({ language, onPhase, onBegin, onCommand, u
     const cancel = () => { capture.current?.cancel(); request.current?.abort(); if (alive.current) setPhase('idle'); };
     const hide = () => { if (document.visibilityState === 'hidden') cancel(); };
     document.addEventListener('visibilitychange', hide);
-    return () => { alive.current = false; cancel(); document.removeEventListener('visibilitychange', hide); };
+    window.addEventListener('locken-background', cancel);
+    return () => { alive.current = false; cancel(); document.removeEventListener('visibilitychange', hide); window.removeEventListener('locken-background', cancel); };
   }, []);
   const start = () => {
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { setError(en ? 'Audio recording is unavailable in this browser.' : 'تسجيل الصوت غير متاح في هذا المتصفح.'); return; }

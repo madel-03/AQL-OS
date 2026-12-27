@@ -1,3 +1,4 @@
+import { saveFile } from '../../lib/save-file.js';
 import { API_URL as API } from '../../lib/api-config';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '../../lib/supabase';
@@ -99,9 +100,7 @@ export default function ResearchProvider({ userId, children }) {
         const task = await (await request(`/${id}`)).json();
         file = new Blob(['\uFEFF', task.report], { type: 'text/markdown;charset=utf-8' });
       } else file = await (await request(`/${id}/export?format=${format}`, { signal: AbortSignal.timeout(90000) })).blob();
-      const url = URL.createObjectURL(file); const link = document.createElement('a');
-      link.href = url; link.download = `locken-research-${id}.${format}`; document.body.appendChild(link); link.click(); link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      await saveFile(file, `locken-research-${id}.${format}`);
     } catch (err) { if (alive.current) setError(err.message); }
     finally { if (alive.current) setExporting(null); }
   };

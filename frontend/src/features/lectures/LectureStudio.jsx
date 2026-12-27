@@ -1,3 +1,4 @@
+import { saveFile } from '../../lib/save-file.js';
 import { ProcessingBadge } from '../../components/Privacy';
 import { API_URL as API } from '../../lib/api-config';
 import { useStudio } from '../studio/studio-context';
@@ -103,7 +104,7 @@ function AccountLectures({ owner }) {
       const response = await fetch(`${API}/api/lectures/export`, { method: 'POST', headers: { Authorization: `Bearer ${data.session.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ result, title: ((file?.name || active?.name) || 'Lecture').slice(0, 200), lang: en ? 'en' : 'ar', format }), signal: run.signal });
       if (!response.ok) { const value = await response.json().catch(() => ({})); throw new Error(value.error || (en ? 'Download failed.' : 'تعذّر التنزيل.')); }
       const blob = await response.blob(); if (run.signal.aborted) return;
-      const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `locken-lecture.${format}`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+      await saveFile(blob, `locken-lecture.${format}`);
     } catch (failure) { if (!run.signal.aborted) setError(format === 'pdf' ? (en ? 'PDF download failed. Use Save PDF from browser below.' : 'تعذّر تنزيل PDF. استخدم زر «احفظ PDF من المتصفح» أدناه.') : failure.message); }
     finally { if (controller.current === run) { controller.current = null; setExporting(false); } }
   };

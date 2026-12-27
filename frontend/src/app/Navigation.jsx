@@ -13,6 +13,23 @@ export default function Navigation({ page, setPage, displayName, toolsOpen, togg
   const menu = useRef(null); const drawer = useRef(null);
   const close = () => { setOpen(false); menu.current?.focus(); };
   useEffect(() => { if (!open) return; const previous = document.body.style.overflow; document.body.style.overflow = 'hidden'; drawer.current?.querySelector('button')?.focus(); return () => { document.body.style.overflow = previous; }; }, [open]);
+  useEffect(() => {
+    const back = event => {
+      const dialog = Array.from(document.querySelectorAll('dialog[open]')).at(-1);
+      if (dialog) {
+        if (dialog.requestClose) dialog.requestClose();
+        else if (dialog.dispatchEvent(new Event('cancel', { cancelable: true }))) dialog.close();
+      } else if (open) close();
+      else if (toolsOpen) toggleTools();
+      else if (page !== 'dashboard') {
+        setPage('dashboard');
+        window.scrollTo({ top: 0 });
+      } else return;
+      event.preventDefault();
+    };
+    window.addEventListener('locken-back', back);
+    return () => window.removeEventListener('locken-back', back);
+  }, [open, toolsOpen, toggleTools, page, setPage]);
   const choose = (id, tool = false) => {
     if (tool) studio.setTab(id);
     setPage(tool ? 'studio' : id); if (open) close();

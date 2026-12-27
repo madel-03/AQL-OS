@@ -1,0 +1,39 @@
+name: Locken iPhone
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: macOS build image
+        type: choice
+        default: macos-26
+        options:
+          - macos-26
+          - macos-15
+          - macos-15-intel
+  push:
+    branches: [main, locken-ios-build]
+    paths:
+      - 'Locken/**'
+      - 'Locken.xcodeproj/**'
+      - 'build-ipa.sh'
+      - '.github/workflows/locken-iphone.yml'
+permissions:
+  contents: read
+jobs:
+  iphone:
+    runs-on: ${{ inputs.runner || 'macos-26' }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Build and verify the iPhone archive
+        run: |
+          xcodebuild -version
+          bash ./build-ipa.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Locken-iPhone
+          path: Locken-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 3

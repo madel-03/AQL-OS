@@ -1,3 +1,4 @@
+import { saveFile } from '../../lib/save-file.js';
 import { API_URL as API } from '../../lib/api-config';
 import { useEffect, useRef, useState } from 'react';
 import { useProductivity } from '../productivity/productivity-context';
@@ -42,7 +43,7 @@ export default function AssistantDocuments() {
       const { data } = await supabase.auth.getSession(); if (!data.session) throw new Error(en ? 'Sign in again.' : 'سجّل الدخول مجددًا.');
       const response = await fetch(`${API}/api/documents/export`, { method: 'POST', headers: { Authorization: `Bearer ${data.session.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ ...document, format }), signal: run.signal });
       if (!response.ok) throw new Error(en ? 'Download failed. Try again.' : 'تعذّر تنزيل المستند. جرّب مجددًا.');
-      const blob = await response.blob(); if (run.signal.aborted) return; const url = URL.createObjectURL(blob); const a = window.document.createElement('a'); a.href = url; a.download = `locken-document.${format}`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+      const blob = await response.blob(); if (run.signal.aborted) return; await saveFile(blob, `locken-document.${format}`);
     } catch (failure) { if (!run.signal.aborted) setError(failure.message); }
     finally { if (exportRun.current === run) { exportRun.current = null; setExporting(false); } }
   };

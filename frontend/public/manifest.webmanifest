@@ -9,6 +9,7 @@
   "theme_color": "#0F1A22",
   "icons": [
     { "src": "/locken-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/locken-512.png", "sizes": "512x512", "type": "image/png" }
+    { "src": "/locken-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/locken-app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

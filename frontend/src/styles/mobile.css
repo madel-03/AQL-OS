@@ -1,0 +1,44 @@
+/* The Android window handles its own insets. Standalone Safari reports these via env(). */
+@media (max-width: 900px), (display-mode: standalone) {
+  html { background: var(--lk-background); scroll-padding-block: calc(68px + env(safe-area-inset-top)) calc(92px + env(safe-area-inset-bottom)); }
+  body { padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); }
+  body .appearance-root .app-layout .atlas-bar { padding-top: calc(8px + env(safe-area-inset-top)); }
+  .locken-navigation { padding-block: calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-bottom)); }
+  body .appearance-root .app-layout .home-mobile-dock { padding-bottom:calc(6px + env(safe-area-inset-bottom)); }
+  body :is(input:not([type=checkbox],[type=radio]), select, textarea) { font-size: max(16px,1rem) !important; }
+  button, a, summary { touch-action: manipulation; }
+  .page-content :is(input,textarea) { scroll-margin-block: 1rem; }
+}
+@media (max-width:760px) and (pointer:coarse) {
+  .app-layout:has(input:not([type=checkbox],[type=radio],[type=file],[type=range]):focus,textarea:focus) .home-mobile-dock { display:none; }
+  .app-layout .home-mobile-dock .navigation-link { min-height:48px; line-height:1.2; }
+  .app-layout .chat-composer :is(button, label) { min-height:44px; }
+  .app-layout .atlas-actions button { min-height:44px; min-width:44px; }
+}
+dialog.mobile-recorder {
+  width:min(400px,calc(100vw - 32px)); max-height:80dvh; overflow:auto;
+  margin:auto; padding:20px; background:var(--lk-surface); color:var(--lk-ink);
+  border:1px solid var(--lk-line); border-radius:20px; text-align:start;
+}
+.mobile-recorder::backdrop {background:rgb(4 12 18 / .78)}
+.mobile-recorder header {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.mobile-recorder header strong {font-size:1.2rem}
+.mobile-recorder .recorded-voice {display:grid;gap:12px;grid-template-columns:1fr}
+.mobile-recorder .recorded-voice p {color:var(--lk-muted);margin:8px 0 0;line-height:1.6}
+.mobile-recorder .recorded-voice textarea {display:block;resize:vertical;width:100%;padding:10px;margin-top:6px}
+.mobile-recorder button {min-height:44px;padding:8px 14px;border-radius:12px;color:var(--lk-brass);background:transparent;border:1px solid var(--lk-line);font:inherit}
+.mobile-recorder .voice-main-toggle {color:var(--lk-background);background:var(--lk-brass);font-weight:600}
+.mobile-recorder .recorded-voice[data-recording=recording] .record-toggle {color:var(--lk-ink);background:transparent;border-color:var(--lk-signal)}
+
+@media(max-width:760px) {
+  .appearance-root .app-layout .living-space .studio-tabs {
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:0;
+  }
+  .appearance-root .app-layout .living-space .studio-tabs button {
+    min-width:0;display:flex;flex-direction:column;white-space:normal;
+    gap:4px;min-height:64px;padding:8px 2px;font-size:.85rem;text-align:center;
+  }
+  .living-space .studio-tabs .storage-location .processing-badge {
+    display:block;white-space:normal;max-width:100%;line-height:1.35;padding:2px 4px;
+  }
+}

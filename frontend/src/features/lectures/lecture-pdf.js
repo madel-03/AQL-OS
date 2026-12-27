@@ -1,3 +1,4 @@
+import { saveFile } from '../../lib/save-file.js';
 import { brand } from '../../lib/brand.js';
 import { studySections, studyMap } from './lecture-study.js';
 import { lectureBlocks, lectureInline } from './lecture-reading.js';
@@ -123,5 +124,5 @@ async function downloadReadingPdf({ title, en, label, sections, map, draft, noti
     }
   }
   flush();
-  pdf.save(title.replace(/[<>:"/\\|?*]/g, '-').slice(0, 140) + '.pdf');
+  await saveFile(pdf.output('blob'), title.replace(/[<>:"/\\|?*]/g, '-').slice(0, 140) + '.pdf');
 }

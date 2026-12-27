@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "Locken.";
+"NSMicrophoneUsageDescription" = "Record your voice when you choose to make a voice request.";
+"NSSpeechRecognitionUsageDescription" = "Listen for Hey Locken and prepare your question for review.";

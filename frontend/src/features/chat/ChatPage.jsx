@@ -4,6 +4,7 @@ import { PrivacyDetails } from '../../components/Privacy';
 import { useState, useEffect, useRef } from 'react';
 import AssistantAttachment from './AssistantAttachment';
 import { ComposerImage, ImageConsent } from './ComposerImage';
+import RecordedVoice from '../voice/RecordedVoice';
 import VoiceCalendarCard from '../voice/VoiceCalendarCard';
 import { getAuthHeaders } from '../../lib/api';
 import { API_URL } from '../../lib/api-config';
@@ -36,6 +37,8 @@ export default function ChatPage({ initialDraft = '', initialImage = null, onCon
   useEffect(() => () => imageRun.current?.abort(), []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const recordingDialog = useRef(null);
+  const [recordingOpen, setRecordingOpen] = useState(false);
   const [listening, setListening] = useState(false);
   const [micLanguage, setMicLanguage] = useState(lang === 'en' ? 'en-US' : 'ar-SA'); const chatMic = useRef(null);
   useEffect(() => { let active = true; supabase.auth.getSession().then(({ data }) => { if (!active) return; try { const value = localStorage.getItem(`locken-wake-name:${data.session?.user.id || 'local'}:speech-language`); if (['ar-SA', 'en-US'].includes(value)) setMicLanguage(value); } catch { /* local preference */ } }); return () => { active = false; chatMic.current?.stop(); }; }, []);
@@ -74,7 +77,12 @@ export default function ChatPage({ initialDraft = '', initialImage = null, onCon
   const startListening = () => {
     if (chatMic.current?.enabled) { chatMic.current.stop(); setListening(false); voiceState('idle'); return; }
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) { setError('متصفحك لا يدعم الأوامر الصوتية — جرّب Chrome.'); return; }
+    if (!SR || import.meta.env.LOCKEN_NATIVE || window.matchMedia('(pointer: coarse)').matches) {
+      setError('');
+      setRecordingOpen(true);
+      recordingDialog.current.showModal();
+      return;
+    }
     stopSpeaking(); setError(''); window.dispatchEvent(new Event('locken-mic-claim'));
     let submitted = false;
     chatMic.current = createWakeListener({ name: 'لوكين', lang: micLanguage, requireWake: false, continuous: true, createRecognition: () => new SR(),
@@ -314,6 +322,19 @@ export default function ChatPage({ initialDraft = '', initialImage = null, onCon
           {lang === 'en' ? 'Send' : 'إرسال'}
         </button>
       </form>
+      <dialog ref={recordingDialog} className="mobile-recorder" aria-label={lang === 'en' ? 'Voice request' : 'طلب صوتي'}
+        onClose={() => { setRecordingOpen(false); voiceState('idle'); }}>
+        <header>
+          <strong>{lang === 'en' ? 'Voice request' : 'طلب صوتي'}</strong>
+          <button type="button" onClick={() => recordingDialog.current.close()}>{lang === 'en' ? 'Close' : 'إغلاق'}</button>
+        </header>
+        {recordingOpen && <RecordedVoice language={micLanguage}
+          onBegin={() => { stopSpeaking(); window.dispatchEvent(new Event('locken-mic-claim')); }}
+          onCommand={async (text, signal) => {
+            await sendText(text, signal);
+            if (!signal.aborted) recordingDialog.current?.close();
+          }} />}
+      </dialog>
     </div>
     </>
   );
