@@ -147,10 +147,6 @@ body .appearance-root .home-assistant .task-launcher textarea#home-assistant-inp
 .orb-controls .voice-main-toggle {color:var(--lk-brass);background:none;border-color:var(--lk-line);font-weight:500;border-radius:9px;padding:8px 14px}
 .orb-controls .voice-main-toggle.is-enabled {border-color:var(--lk-signal);color:var(--lk-ink)}
 .orb-controls .voice-brief-privacy {margin:9px auto 0;max-width:560px;font-size:.79rem;line-height:1.6;color:var(--lk-muted)}
-.voice-off .orb-controls:not(:has(.recorded-voice)) {display:flex;justify-content:center;gap:12px;flex-wrap:wrap;align-items:center}
-.voice-off .orb-controls:not(:has(.recorded-voice)) :is(.voice-presence-heading,.voice-presence-hint) {display:none}
-.voice-off .orb-controls:not(:has(.recorded-voice)) .voice-brief-privacy {margin-top:0;flex-basis:100%}
-.voice-off .orb-controls:not(:has(.recorded-voice)) h2 {margin:0 6px;font-size:1rem}
 body .appearance-root .atlas-day {display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:stretch;margin:14px auto 0}
 body .appearance-root .app-layout .atlas-day :is(.home-day,.library-preview) {
   min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:14px;
@@ -231,4 +227,35 @@ body .appearance-root[data-surface=glass] .app-layout .page-content :is(.work-ca
 }
 @media(max-width:760px) {
   .home-assistant .locken-orb[data-state=listening] {--orb-size:min(52vw,195px)}
+}
+
+/* The wake phrase is a direct opt-in, including when recording was saved. */
+.home-assistant .orb-controls {
+  background:color-mix(in srgb,var(--lk-background) 92%,transparent);
+  border:1px solid var(--lk-line);border-radius:16px;padding:12px 14px;
+  box-sizing:border-box;color:var(--lk-ink)
+}
+.wake-bar {display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.wake-bar :is(button,select) {
+  display:inline-flex;gap:8px;align-items:center;justify-content:center;
+  background:var(--lk-surface);color:var(--lk-ink);border:1px solid var(--lk-line);
+  border-radius:10px;min-height:44px;min-width:44px;padding:7px 12px;
+  font:500 .92rem/1.35 var(--lk-body),sans-serif;cursor:pointer
+}
+.wake-bar button.wake-home-button {background:var(--lk-brass);color:var(--lk-background);font-weight:600}
+.wake-bar button.wake-home-button.is-enabled {color:var(--lk-ink);background:var(--lk-surface);border-color:var(--lk-signal)}
+.wake-bar svg {width:18px;height:18px}
+.wake-bar :is(button,select):focus-visible {outline:2px solid var(--lk-brass);outline-offset:3px}
+.wake-bar :disabled {opacity:.58;cursor:default}
+.wake-bar :enabled:hover {border-color:var(--lk-brass)}
+.orb-controls .voice-brief-privacy {display:block}
+.orb-controls .wake-live,.orb-controls .wake-unavailable {margin:10px auto 0;font-size:.92rem;line-height:1.6}
+.wake-live strong,.wake-live span {display:block}
+.wake-live strong {color:var(--lk-brass)}
+.orb-controls .wake-bar ~ .recorded-voice {border-top:1px solid var(--lk-line);border-radius:0;margin-top:12px;padding-top:12px}
+@media(max-width:580px) {
+  .home-assistant .orb-controls {padding:10px}
+  .wake-bar .wake-home-button {flex:1 1 100%}
+  .wake-bar :is(button,select) {padding:6px 9px;font-size:.85rem}
+  .wake-bar .wake-record-mode {flex:1}
 }
