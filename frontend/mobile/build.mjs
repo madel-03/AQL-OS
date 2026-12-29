@@ -66,7 +66,7 @@ const unsigned = at('unsigned.apk'), aligned = at('aligned.apk')
 run(aapt, 'compile', '--dir', at('res'), '-o', at('resources.zip'))
 run(aapt, 'link', '-o', unsigned, '-I', platform, '--manifest', 'mobile/android/AndroidManifest.xml',
   '--java', at('gen'), '--min-sdk-version', '26', '--target-sdk-version', '36',
-  '--version-code', '1', '--version-name', '0.1.0', at('resources.zip'))
+  '--version-code', '3', '--version-name', '0.1.2', at('resources.zip'))
 run(javaBin('javac'), '-encoding', 'UTF-8', '--release', '11', '-classpath', platform, '-d', at('classes'),
   at('gen/app/locken/mobile/R.java'), 'mobile/android/MainActivity.java')
 run(javaBin('jar'), 'cf', at('classes.jar'), '-C', at('classes'), '.')

@@ -1,10 +1,10 @@
 # Run after build.cmd and build-local.cmd. Pass -Release to use a staged build.
-param([string] $Release = '')
+param([string] $Release = '', [string] $OutputDirectory = 'dist\installer')
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$installer = New-Item -Force -ItemType Directory -Path 'dist\installer'
+$installer = New-Item -Force -ItemType Directory -Path $OutputDirectory
 $package = Join-Path $installer.FullName 'Locken.zip'
 $output = Join-Path $installer.FullName 'Locken-Setup.exe'
 $parts = @{

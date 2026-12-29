@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import express from 'express';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { createResearchRouter, isResearchErrorText, researchFailure, readPublicPage, renderReport, runResearch } from '../routes/research.js';
+import { researchCandidates, createResearchRouter, isResearchErrorText, researchFailure, readPublicPage, renderReport, runResearch } from '../routes/research.js';
 
 const report = { title: 'Research', summary: 'Evidence summary', findings: [{ claim: 'A shared finding', source_ids: [1, 2] }], comparison: ['Sources agree on the mechanism, but use different methods.'], limitations: ['Only excerpts were reviewed.'] };
 const sources = [{ id: 1, title: 'First', url: 'https://example.org/a', retrieved_at: '2026-11-12' }, { id: 2, title: 'Second', url: 'https://example.com/b', retrieved_at: '2026-11-12' }];
@@ -135,4 +135,14 @@ test('tasks require authentication, persist results and isolate users', async ()
     assert(path.resolve(directory).startsWith(`${root}${path.sep}`));
     await fs.rm(directory, { recursive: true, force: true });
   }
+});
+
+test('research takes real URLs, ignores generated answers and falls back only for sparse results', async () => {
+  let calls = 0;
+  const backup = async () => { calls++; return {results:sources, reply:'Untrusted answer'}; };
+  assert.deepEqual(await researchCandidates('test','en',async()=>sources,backup), sources);
+  assert.equal(calls,0);
+  assert.deepEqual(await researchCandidates('test','en',async()=>{throw Error('offline')},backup), sources);
+  assert.equal(calls,1);
+  assert.deepEqual(await researchCandidates('test','en',async()=>[],async()=>{throw Error('offline')}), []);
 });

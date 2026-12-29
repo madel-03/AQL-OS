@@ -28,7 +28,7 @@ async function duckSearch(query) {
   return out;
 }
 
-async function braveSearch(query, lang) {
+export async function braveSearch(query, lang) {
   const key = process.env.BRAVE_API_KEY;
   if (!key) return [];
   const params = new URLSearchParams({ q: query, count: '5', search_lang: lang === 'ar' ? 'ar' : 'en', text_decorations: 'false' });

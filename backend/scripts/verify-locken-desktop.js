@@ -9,9 +9,11 @@ const js = await readFile(new URL('locken.js', web), 'utf8');
 const project = js.match(/https:\/\/([\w-]+)\.supabase\.co/)?.[1];
 assert.ok(project);
 assert.ok(!js.includes('http://localhost:5000'));
+const wakeModule = js.match(/data:text\/javascript;base64,[A-Za-z0-9+/=]+/)?.[0];
+assert.ok(wakeModule, 'The desktop renderer must carry its own wake processor');
 const browser = await puppeteer.launch({ headless: 'shell', pipe: true, args: ['--disable-background-networking'] });
 try {
-  for (const language of ['en', 'ar']) {
+  for (const [language, width] of [['en',1360],['ar',400],['ar',1360],['en',400]]) {
     const context = await browser.createBrowserContext();
     const page = await context.newPage();
     const errors = [];
@@ -22,8 +24,18 @@ try {
       if (request.url().startsWith('data:')) return request.continue();
       return request.abort();
     });
-    await page.setViewport({width:language === 'en' ? 1360 : 400, height:875});
+    await page.setViewport({width, height:875});
     await page.goto('https://locken.example/');
+    await page.evaluate(async url => {
+      // Load the actual bundled processor without requesting the user's microphone.
+      const audio = new AudioContext();
+      try {
+        await audio.audioWorklet.addModule(url);
+        const input = new AudioWorkletNode(audio, 'locken-input');
+        input.port.close();
+        input.disconnect();
+      } finally { await audio.close(); }
+    }, wakeModule);
     await page.evaluate(async (lang, projectId) => {
       const id = '11111111-1111-4111-8111-111111111111';
       const exp = Math.floor(Date.now()/1000) + 3600;
@@ -51,7 +63,7 @@ try {
       await page.evaluate(() => {
         window.fetch = async input => {
           const url = new URL(input.url || input, location.href);
-          const result = url.pathname.endsWith('/tasks') ? {tasks:[]} : [];
+          const result = ['/api/tasks', '/api/research'].includes(url.pathname) ? {tasks:[]} : [];
           return new Response(JSON.stringify(result), {headers:{'Content-Type':'application/json'}});
         };
       });
@@ -99,11 +111,33 @@ try {
       }));
       assert.deepEqual(imported,i === 0 ? ['fixture'] : []);
       if (process.env.LOCKEN_PREVIEW && !i) {
-        await page.screenshot({path:process.env.LOCKEN_PREVIEW + '/Locken-' + language + '.png'});
+        await page.screenshot({path:process.env.LOCKEN_PREVIEW + '/Locken-' + language + '-' + width + '.png'});
       }
     }
-    assert.deepEqual(errors,[]);
-    console.log(language, 'PASS: desktop bundle, migrated library, wake label, reload and layout');
+    const workspace = ['tasks','calendar','projects','desk','device','focus','ideas','memory','ambience'];
+    const destinations = ['chat','studio','research','investigate','commitments','history','goals',
+      'reports','achievements','profile','lifeos', ...workspace, 'dashboard'];
+    for (const id of destinations) {
+      const route = workspace.includes(id) ? 'studio' : id;
+      await page.evaluate(id => window.dispatchEvent(new CustomEvent('locken-navigate', { detail:{ id } })), id);
+      await page.waitForFunction(route => {
+        const panel = document.querySelector('[data-page="'+route+'"]');
+        return panel && panel.children.length && !panel.querySelector(':scope > p[role="status"]');
+      }, {timeout:5000}, route);
+      if (workspace.includes(id)) await page.waitForSelector('#studio-panel-'+id, {visible:true, timeout:4000});
+      await new Promise(resolve=>setTimeout(resolve,160));
+      const state = await page.evaluate(() => ({
+        overflow: document.documentElement.scrollWidth - innerWidth,
+        failed: !!document.querySelector('.page-content > .workspace-error button'),
+        length: document.querySelector('.page-content').innerText.length,
+      }));
+      if (state.overflow > 1 || state.failed || !state.length || errors.length)
+        console.log(language, id, state, errors.slice(0,2));
+      assert.ok(state.overflow <= 1 && !state.failed && state.length > 0, 'Failed to render '+id);
+      assert.deepEqual(errors,[]);
+    }
+    console.log(language,width,'Main routes and workspace tabs rendered without overflow or uncaught errors');
+    console.log(language, 'PASS: desktop bundle, embedded audio worklet, migrated library, wake label, reload and layout');
     await context.close();
   }
 } finally { await browser.close(); }

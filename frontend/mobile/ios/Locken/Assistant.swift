@@ -124,7 +124,7 @@ struct AssistantView: View {
                 if !line.mine {
                     Button { voice.read(line.text, inEnglish: account.english) } label: {
                         Label(account.t("استمع أو أوقف", "Listen or stop"), systemImage:"speaker.wave.2").font(.caption)
-                    }.disabled(voice.recording || voice.listening || voice.starting)
+                    }.disabled(voice.hasRecording || voice.listening || voice.starting)
                 }
             }
             .padding(14)
@@ -141,7 +141,7 @@ struct AssistantView: View {
                     Spacer()
                     Button(account.t("إيقاف", "Stop")) { voice.cancel() }
                 }
-            } else if attachment == nil && !voice.recording && !voice.starting && trimmed.isEmpty {
+            } else if attachment == nil && !voice.hasRecording && !voice.starting && trimmed.isEmpty {
                 Button { Task { await startWake() } } label: {
                     Label(account.t("فعّل نداء «يا لوكين»", "Enable “Hey Locken”"), systemImage: "waveform")
                 }.disabled(busy || !ready)
@@ -157,12 +157,21 @@ struct AssistantView: View {
                 }
                 Toggle(account.t("أوافق على إرسال الملف للتحليل السحابي", "Allow cloud analysis of this file"), isOn: $reviewed)
                     .font(.footnote)
-            } else if voice.recording {
+            } else if voice.hasRecording {
+                if busy {
+                    ProgressView(account.t("جارٍ تحويل الصوت إلى نص…", "Transcribing…"))
+                } else if voice.clip == .ready {
+                    Text(account.t("توقف المايك. التسجيل جاهز للتحويل.", "Microphone off. Recording ready for transcription."))
+                        .font(.footnote)
+                } else {
+                    Label(account.t("جارٍ التسجيل · حتى ٩٠ ثانية", "Recording · up to 90 seconds"), systemImage:"waveform")
+                        .font(.footnote)
+                }
                 HStack {
                     Button(account.t("إلغاء", "Cancel")) { voice.cancel() }
                     Spacer()
                     Button(account.t("حوّل إلى نص للمراجعة", "Transcribe for review")) { Task { await transcribe() } }
-                }
+                }.disabled(busy)
                 Text(account.t("سيرسل التسجيل للتحليل السحابي فقط عند اختيار التحويل.",
                                "Only transcription sends audio to the cloud.")).font(.caption)
             } else if recordingResult {
@@ -184,7 +193,7 @@ struct AssistantView: View {
                 .disabled(attachment == nil ? trimmed.isEmpty : !reviewed)
             }
             .font(.title3)
-            .disabled(busy || voice.recording || voice.listening || voice.starting || !ready)
+            .disabled(busy || voice.hasRecording || voice.listening || voice.starting || !ready)
         }
         .card().padding(12)
     }
@@ -209,7 +218,7 @@ struct AssistantView: View {
     }
 
     @MainActor private func transcribe() async {
-        guard !busy else { return }
+        guard !busy, voice.hasRecording, visible, phase == .active else { return }
         busy = true
         defer { busy = false }
         do {
@@ -217,13 +226,22 @@ struct AssistantView: View {
             let bytes = try await account.data("speech/transcribe?language=" + account.lang,
                                                method:"POST", body:audio, type:"audio/mp4")
             let result = try JSONDecoder().decode(Transcript.self, from: bytes)
-            draft = trimmed.isEmpty ? result.text : draft + " " + result.text
+            guard voice.hasRecording, visible, !Task.isCancelled else { return }
+            let text = result.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            voice.cancel()
+            guard !text.isEmpty else {
+                account.error = account.t("ما وصل كلام واضح. سجّل مرة ثانية.", "No speech detected. Record again.")
+                return
+            }
+            draft = trimmed.isEmpty ? text : draft + " " + text
             recordingResult = true
-        } catch { account.error = account.message(error) }
+        } catch {
+            if visible && !Task.isCancelled { account.error = account.message(error) }
+        }
     }
 
     @MainActor private func send() async {
-        guard !busy, !voice.recording, (attachment == nil ? !trimmed.isEmpty : reviewed) else { return }
+        guard !busy, !voice.hasRecording, (attachment == nil ? !trimmed.isEmpty : reviewed) else { return }
         focus = false
         busy = true
         defer { busy = false }
@@ -245,6 +263,7 @@ struct AssistantView: View {
                 if let query = answer.searchQuery { search = query }
             }
             var text = Self.clean(answer.reply)
+            guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || answer.memorySuggestion != nil || answer.results?.isEmpty == false else { throw ClientError.unavailable }
             if answer.partial == true { text += account.t("\nالنتيجة جزئية.", "\nPartial result.") }
             if answer.memorySuggestion != nil { text = account.t("لم يُحفظ أي تفضيل. يمكنك إدارته من إعدادات الذاكرة على الموقع.", "Nothing was saved. Manage preferences in memory settings on the website.") }
             lines.append(Line(mine:false, text:text, links:answer.results ?? []))

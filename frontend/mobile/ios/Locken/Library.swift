@@ -19,6 +19,7 @@ private struct Lecture: Identifiable, Codable {
     let id: UUID
     let name: String
     let notes: Notes
+    let savedAt: Date? // Older local notes have no date.
 
     static func directory(_ owner: String) throws -> URL {
         guard let user = UUID(uuidString: owner) else { throw ClientError.invalid }
@@ -37,11 +38,18 @@ private struct Lecture: Identifiable, Codable {
         try JSONEncoder().encode(self).write(to:file, options:[.atomic, .completeFileProtection])
     }
 
-    static func saved(owner: String) throws -> [Lecture] {
+    static func saved(owner: String) throws -> (items: [Lecture], unreadable: Int) {
         let files = try FileManager.default.contentsOfDirectory(at:directory(owner), includingPropertiesForKeys:nil)
-        return try files.filter { $0.pathExtension == "json" }.map {
-            try JSONDecoder().decode(Lecture.self, from: Data(contentsOf:$0))
+        var items: [Lecture] = []
+        var unreadable = 0
+        for url in files where url.pathExtension == "json" {
+            do {
+                let item = try JSONDecoder().decode(Lecture.self, from: Data(contentsOf:url))
+                items.append(item)
+            } catch { unreadable += 1 }
         }
+        items.sort { ($0.savedAt ?? .distantPast) > ($1.savedAt ?? .distantPast) }
+        return (items, unreadable)
     }
 }
 
@@ -51,6 +59,13 @@ struct LibraryView: View {
     @State private var lectures = false
     @State private var items: [Research] = []
     @State private var saved: [Lecture] = []
+    @State private var pendingSave: Lecture?
+    @State private var confirmDiscard = false
+
+    private var available: [Lecture] {
+        guard let pendingSave else { return saved }
+        return [pendingSave] + saved.filter { $0.id != pendingSave.id }
+    }
     @State private var topic = ""
     @State private var busy = false
     @State private var notice: String?
@@ -114,16 +129,30 @@ struct LibraryView: View {
     }
 
     @ViewBuilder private var study: some View {
+        if let pending = pendingSave {
+            VStack(alignment: .leading, spacing: 12) {
+                Text(account.t("المذكرة جاهزة لكن تعذّر حفظها. أعد الحفظ أو افتحها لمشاركة نسخة قبل إغلاق التطبيق.",
+                               "Notes are ready but unsaved. Retry or open them to share a copy before closing the app."))
+                Button(account.t("أعد الحفظ على الجهاز", "Retry local save")) {
+                    if let owner = account.user?.id { persist(pending, owner:owner) }
+                }.buttonStyle(GoldButton())
+                Button(account.t("تجاهل المذكرة", "Discard notes")) { confirmDiscard = true }
+                    .confirmationDialog(account.t("تجاهل المذكرة غير المحفوظة؟", "Discard these unsaved notes?"),
+                                        isPresented:$confirmDiscard, titleVisibility:.visible) {
+                        Button(account.t("تجاهل", "Discard"), role:.destructive) { pendingSave = nil }
+                    }
+            }.card().disabled(busy)
+        }
         Button { select = true } label: {
             Label(file?.name ?? account.t("اختر محاضرة PDF أو PPTX", "Choose PDF or PPTX"), systemImage:"doc.badge.plus")
-        }.disabled(busy)
+        }.disabled(busy || pendingSave != nil)
         if file != nil {
             Text(account.t("سيُرسل الملف للتحليل السحابي. تُحفظ المذكرة على هذا الجهاز.",
                            "Cloud analysis uploads the file. Notes are saved on this device.")).font(.footnote)
             Button(account.t("إرسال وتحليل", "Upload and analyze")) { Task { await analyze() } }
                 .buttonStyle(GoldButton()).disabled(busy)
         }
-        ForEach(saved) { lecture in
+        ForEach(available) { lecture in
             NavigationLink {
                 ScrollView {
                     VStack(alignment:.leading, spacing:16) {
@@ -150,7 +179,12 @@ struct LibraryView: View {
         notice = nil
         do {
             if lectures {
-                saved = try Lecture.saved(owner: account.user?.id ?? "")
+                let library = try Lecture.saved(owner: account.user?.id ?? "")
+                saved = library.items
+                if library.unreadable > 0 {
+                    notice = account.t("تعذّرت قراءة بعض المذكرات. ما زالت ملفاتها محفوظة على الجهاز.",
+                                       "Some notes could not be read. Their files are still on this device.")
+                }
             } else {
                 let response: Reports = try await account.get("research")
                 items = response.tasks
@@ -169,8 +203,18 @@ struct LibraryView: View {
         } catch { account.error = account.message(error) }
     }
 
+    @MainActor private func persist(_ record: Lecture, owner: String) {
+        guard account.user?.id == owner else { return }
+        do {
+            try record.store(owner:owner)
+            saved.removeAll { $0.id == record.id }
+            saved.insert(record, at:0)
+            pendingSave = nil
+        } catch { pendingSave = record }
+    }
+
     @MainActor private func analyze() async {
-        guard !busy, let file, let owner = account.user?.id else { return }
+        guard !busy, pendingSave == nil, let file, let owner = account.user?.id else { return }
         busy = true
         defer { busy = false }
         do {
@@ -181,10 +225,10 @@ struct LibraryView: View {
                 let update = try JSONDecoder().decode(Update.self, from: Data(line))
                 if update.error != nil { throw ClientError.unavailable }
                 if let result = update.result {
-                    let record = Lecture(id:UUID(), name:file.name, notes:result)
-                    try record.store(owner:owner)
-                    saved.insert(record, at:0)
+                    guard account.user?.id == owner else { return }
+                    let record = Lecture(id:UUID(), name:file.name, notes:result, savedAt:Date())
                     self.file = nil
+                    persist(record, owner:owner)
                     return
                 }
             }

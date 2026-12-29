@@ -103,3 +103,25 @@ test('device export checks iPhone architecture and platform before packaging Pay
   assert.match(build,/Payload\/Locken.app/)
   assert.match(build,/unzip -tq/)
 })
+
+test('iPhone time limit stops capture without uploading or deleting the review clip', () => {
+  const voice = text(join(dir,'Voice.swift'))
+  const timer = voice.split('90_000_000_000)')[1].split('} catch')[0]
+  assert.ok(timer.includes('self.request == id') && timer.includes('self.stopCapture()'))
+  const capture = voice.split('private func stopCapture()')[1].split('func finish()')[0]
+  assert.ok(capture.includes('input.stop()') && capture.includes('clip = .ready'))
+  assert.doesNotMatch(capture + timer, /removeItem|self\??\.cancel\(|transcribe/)
+  const view = text(join(dir,'Assistant.swift'))
+  const transcribe = view.split('func transcribe() async')[1].split('func send()')[0]
+  assert.ok(transcribe.indexOf('voice.cancel()') > transcribe.indexOf('decode(Transcript.self'))
+  assert.ok(view.includes('voice.clip == .ready'))
+})
+
+test('iPhone local notes retry uses the same record and does not call the network', () => {
+  const library = text(join(dir,'Library.swift'))
+  const save = library.split('private func persist(')[1].split('private func analyze()')[0]
+  assert.ok(save.includes('account.user?.id == owner') && save.includes('record.store(owner:owner)'))
+  assert.ok(save.includes('pendingSave = record') && save.includes('saved.removeAll'))
+  assert.doesNotMatch(save, /account\.(get|data)\(|UUID\(\)/)
+  assert.ok(library.includes('persist(pending, owner:owner)') && library.includes('unreadable += 1'))
+})

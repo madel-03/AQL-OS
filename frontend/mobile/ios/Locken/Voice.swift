@@ -4,7 +4,9 @@ import Speech
 
 @MainActor
 final class Voice: ObservableObject {
-    @Published var recording = false
+    enum ClipState { case idle, recording, ready }
+    @Published private(set) var clip: ClipState = .idle
+    var hasRecording: Bool { clip != .idle }
     @Published var starting = false
     @Published private(set) var listening = false
     private var engine: AVAudioEngine?
@@ -20,14 +22,14 @@ final class Voice: ObservableObject {
     func read(_ text: String, inEnglish: Bool) {
         let wasSpeaking = speaker.isSpeaking
         speaker.stopSpeaking(at: .immediate)
-        guard !wasSpeaking, !recording, !listening, !starting else { return }
+        guard !wasSpeaking, !hasRecording, !listening, !starting else { return }
         let phrase = AVSpeechUtterance(string: String(text.prefix(5000)))
         phrase.voice = AVSpeechSynthesisVoice(language: inEnglish ? "en-US" : "ar-SA")
         speaker.speak(phrase)
     }
 
     func start() async throws {
-        guard !recording, !starting, !listening else { return }
+        guard !hasRecording, !starting, !listening else { return }
         speaker.stopSpeaking(at: .immediate)
         let id = UUID()
         request = id
@@ -49,10 +51,11 @@ final class Voice: ObservableObject {
             ])
             guard input.record(forDuration: 90) else { throw ClientError.unavailable }
             recorder = input
-            recording = true
+            clip = .recording
             timeout = Task { [weak self] in
                 try? await Task.sleep(nanoseconds: 90_000_000_000)
-                if !Task.isCancelled { self?.cancel() }
+                guard let self, !Task.isCancelled, self.request == id else { return }
+                self.stopCapture()
             }
         } catch {
             try? FileManager.default.removeItem(at: url)
@@ -64,7 +67,7 @@ final class Voice: ObservableObject {
     // One foreground utterance. An explicit tap is required for every session.
     func listen(english: Bool, onDraft: @escaping (String) -> Void,
                 onFailure: @escaping () -> Void) async {
-        guard !recording, !starting, !listening else { return }
+        guard !hasRecording, !starting, !listening else { return }
         cancel()
         let id = request
         starting = true
@@ -146,11 +149,22 @@ final class Voice: ObservableObject {
         }
     }
 
+    // A time limit stops the microphone. Only the review button requests transcription.
+    private func stopCapture() {
+        guard clip == .recording, let input = recorder else { return }
+        input.stop()
+        clip = .ready
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+    }
+
     func finish() throws -> Data {
         guard let input = recorder else { throw ClientError.invalid }
-        input.stop()
-        defer { cancel() }
-        return try Data(contentsOf: input.url)
+        timeout?.cancel()
+        timeout = nil
+        stopCapture()
+        let audio = try Data(contentsOf: input.url)
+        guard !audio.isEmpty else { cancel(); throw ClientError.invalid }
+        return audio
     }
 
     func cancel() {
@@ -178,7 +192,7 @@ final class Voice: ObservableObject {
             try? FileManager.default.removeItem(at: input.url)
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         }
-        recording = false
+        clip = .idle
         recorder = nil
     }
 }
