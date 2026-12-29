@@ -24,9 +24,54 @@ test('cancelling permission pending stops the late stream and never begins recor
   const start = f.capture.start(); f.capture.cancel(); resolve(f.stream); await start;
   assert.equal(f.capture.state, 'idle'); assert.equal(f.stops(), 1); assert.equal(await f.capture.finish(), null);
 });
-test('recording ownership switches atomically and time limit cancels without automatically uploading', async () => {
-  const first = fixture(); await first.capture.start(); let limits = 0;
-  const next = fixture({ maxDuration: 10, onLimit: () => limits++ }); await next.capture.start();
+test('recording ownership switches atomically and time limit releases the mic with a reviewable clip', async () => {
+  const first = fixture(); await first.capture.start(); const clips = [];
+  const next = fixture({ maxDuration: 10, onLimit: clip => clips.push(clip) }); await next.capture.start();
   assert.equal(first.stops(), 1); assert.equal(first.capture.state, 'idle'); await wait(30);
-  assert.equal(next.stops(), 1); assert.equal(limits, 1); assert.equal(next.capture.state, 'idle'); assert.equal(await next.capture.finish(), null);
+  assert.equal(next.stops(), 1); assert.equal(clips.length, 1); assert.equal(clips[0].size, 128); assert.equal(next.capture.state, 'idle'); assert.equal(await next.capture.finish(), null);
+});
+
+test('an empty recording is reported without an upload, then recording can restart', async () => {
+  const { Recorder } = fixture();
+  class Silent extends Recorder {
+    stop() { this.state = 'inactive'; this.onstop?.(); }
+  }
+  const f = fixture({ Recorder: Silent });
+  await f.capture.start();
+  assert.equal(await f.capture.finish(), null);
+  assert.deepEqual(f.errors, ['empty-recording']);
+  assert.equal(f.stops(), 1);
+  await f.capture.start();
+  assert.equal(f.capture.state, 'recording');
+  f.capture.cancel();
+  assert.equal(f.stops(), 2);
+});
+test('a recorder that never fires stop releases the microphone and ignores late events', async () => {
+  const { Recorder } = fixture();
+  let late;
+  class Stuck extends Recorder {
+    stop() { this.state = 'inactive'; late = this.onstop; }
+  }
+  const f = fixture({ Recorder: Stuck, finishTimeout: 15 });
+  await f.capture.start();
+  assert.equal(await f.capture.finish(), null);
+  assert.equal(f.stops(), 1);
+  assert.deepEqual(f.errors, ['recording-failed']);
+  await f.capture.start();
+  late();
+  assert.equal(f.capture.state, 'recording');
+  f.capture.cancel();
+});
+test('an interrupted track cannot submit a partial recording', async () => {
+  const { Recorder } = fixture();
+  let recorder;
+  class Interrupted extends Recorder {
+    start() { super.start(); recorder = this; }
+  }
+  const f = fixture({ Recorder: Interrupted });
+  await f.capture.start();
+  recorder.stop();
+  assert.equal(await f.capture.finish(), null);
+  assert.equal(f.stops(), 1);
+  assert.deepEqual(f.errors, ['recording-interrupted']);
 });

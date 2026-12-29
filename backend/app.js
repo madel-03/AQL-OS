@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import express from 'express';
 import { createDocumentExportRouter } from './routes/document-export.js';
 import { createLecturesRouter } from './routes/lectures.js';
@@ -29,19 +30,21 @@ import { createSpeechOutputRouter } from './routes/speech-output.js';
 import { createAgentRouter } from './routes/agent.js';
 import { createLifeRouter } from './routes/life.js';
 
-export function createApp({ supabase, telegramStorage = telegramStore(supabase) }) {
+export function createApp({ supabase, usage, researchStore, telegramStorage = telegramStore(supabase) }) {
   const app = express();
   configureHttp(app);
-  const requireAuth = createAuthMiddleware(supabase);
+  const requireAuth = createAuthMiddleware(supabase, usage);
   const calendar = calendarStore(supabase);
   const readCalendar = calendarReader({ store: calendar });
 
-  app.get('/api/health', (req, res) => res.json({ status: 'ok', service: 'Locken backend' }));
+  // Opaque per-process marker for checking rolling deployments and restarts.
+  const instance = randomUUID();
+  app.get('/api/health', (req, res) => res.set('X-Locken-Instance', instance).json({ status: 'ok', service: 'Locken backend' }));
   app.use('/api/documents', createDocumentExportRouter({ requireAuth }));
   app.use('/api/lectures', createLecturesRouter({ requireAuth }));
   app.use('/api/attachments', createAttachmentsRouter({ requireAuth, generate: generateAttachment }));
   app.use('/api/desktop/answer', createDesktopAnalysisRouter({ requireAuth, textAnswer, visionAnswer }));
-  app.use('/api/research', createResearchRouter({ requireAuth, generate: generateStructured }));
+  app.use('/api/research', createResearchRouter({ requireAuth, store: researchStore, generate: generateStructured }));
   app.use('/api/device/companion', companionRouter({ requireAuth, generate: generateActionStructured, supabase }));
   app.use('/api/device/screens', createScreenRequestRouter({ requireAuth, supabase, classify: classifyScreenRequest }));
   app.use('/api/device', createDevicePlanRouter({ requireAuth, generate: generateActionStructured }));

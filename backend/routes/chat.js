@@ -1,3 +1,12 @@
+async function saveTurn(db, user_id, message, reply) {
+  const now = Date.now();
+  const { error } = await db.from('chat_messages').insert([
+    { user_id, role: 'user', content: message, created_at: new Date(now).toISOString() },
+    { user_id, role: 'assistant', content: reply, created_at: new Date(now + 1).toISOString() },
+  ]);
+  if (error) throw new Error('Could not save conversation');
+}
+
 import { Router } from 'express';
 import { memoryContext } from '../services/user-memory.js';
 import { readCommitmentSummary, fetchLifeData } from '../services/account-context.js';
@@ -12,9 +21,9 @@ export function createChatRouter({ supabase, requireAuth }) {
 
   router.get('/chat', requireAuth, async (req, res) => {
     try {
-      const { data, error } = await supabase.from('chat_messages').select('id, role, content, created_at').eq('user_id', req.user.id).order('created_at', { ascending: true }).limit(100);
+      const { data, error } = await supabase.from('chat_messages').select('id, role, content, created_at').eq('user_id', req.user.id).order('created_at', { ascending: false }).order('id', { ascending: false }).limit(100);
       if (error) throw error;
-      res.json({ messages: data || [] });
+      res.json({ messages: (data || []).slice().reverse() });
     } catch (err) {
       res.status(500).json({ error: err.message });
     }
@@ -33,20 +42,17 @@ export function createChatRouter({ supabase, requireAuth }) {
       const route = !localQwen && body.smartRouting === true && body.voice_mode !== true
         ? await routeChat(message.slice(0, 4000), history, body.memory, previousSearch)
         : null;
-      if (route && route.intent !== 'chat') {
+      if (route && route.intent !== 'chat' && (route.intent !== 'remember' || /^(?:please\s+)?(?:remember\b|save my\b|تذكر|احفظ|خزن|سجل تفضيل)/iu.test(message.trim()))) {
         const en = lang === 'en';
         if (route.intent === 'remember') {
-          return res.json({ reply: en ? 'Save this preference to memory?' : 'أحفظ هذا التفضيل في الذاكرة؟', memorySuggestion: route.text });
+          return res.json({ reply: en ? 'Save this preference to memory?' : 'أحفظ هذا التفضيل في الذاكرة؟', memorySuggestion: message.trim() });
         }
         const web = route.intent === 'web';
         const search = await searchForUser(req.user.id, route.text, lang, web).catch(() => null);
         const reply = search?.results?.length
           ? search.reply || (en ? 'Here are the search results.' : 'هذي نتائج البحث.')
           : (en ? 'I couldn’t verify any results for this request right now.' : 'ما قدرت أتحقق من نتائج لهذا الطلب حاليًا.');
-        await supabase.from('chat_messages').insert([
-          { user_id: req.user.id, role: 'user', content: message },
-          { user_id: req.user.id, role: 'assistant', content: reply },
-        ]);
+        await saveTurn(supabase, req.user.id, message, reply);
         return res.json({ reply, results: search?.results || [], searchQuery: route.text, ...(!web && { productQuery: route.text }) });
       }
       const { list, totalHours } = await readCommitmentSummary(supabase, req.user.id);
@@ -62,10 +68,7 @@ export function createChatRouter({ supabase, requireAuth }) {
       if (result.error) return res.status(503).json(result);
       const { reply } = result;
 
-      await supabase.from('chat_messages').insert([
-        { user_id: req.user.id, role: 'user', content: message },
-        { user_id: req.user.id, role: 'assistant', content: reply },
-      ]);
+      await saveTurn(supabase, req.user.id, message, reply);
 
       res.json(result);
     } catch (err) {

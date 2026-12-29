@@ -8,6 +8,8 @@ export async function runAgent({ message, system, lang, handleTool, providers = 
   const openAiTools = getOpenAITools();
   const actions = [];
   const awaitingConfirmation = () => actions.some(action => action.status === 'pending');
+  // External results may inform a reply, never authorize another tool call.
+  const receivedExternalData = () => actions.some(({tool}) => ['web_search', 'find_software'].includes(tool));
   let reply = '';
   const summarize = () => {
     if (awaitingConfirmation()) return lang === 'en' ? 'Review each proposed change and confirm the ones you want.' : 'راجع تفاصيل كل تغيير مقترح وأكّد اللي تبي تنفّذه.';
@@ -33,9 +35,10 @@ export async function runAgent({ message, system, lang, handleTool, providers = 
     try {
       const messages = [{ role: 'user', content: message }];
       for (let step = 0; step < MAX_STEPS; step++) {
-        const data = await chat(system, messages, openAiTools, true);
+        const data = await chat(system, messages, receivedExternalData() ? undefined : openAiTools, true);
         const msg = data.choices?.[0]?.message;
         if (msg?.tool_calls?.length) {
+          if (receivedExternalData()) break;
           messages.push({ role: 'assistant', content: null, tool_calls: msg.tool_calls });
           const results = await executeToolCalls(msg.tool_calls, handleTool, actions);
           if (awaitingConfirmation()) break;
@@ -60,11 +63,12 @@ export async function runAgent({ message, system, lang, handleTool, providers = 
       const data = await gemini({
         system_instruction: { parts: [{ text: system }] },
         contents,
-        tools: [{ function_declarations: AGENT_TOOLS }],
+        ...(!receivedExternalData() && { tools: [{ function_declarations: AGENT_TOOLS }] }),
       });
       const parts = data.candidates?.[0]?.content?.parts || [];
       const calls = parts.filter(part => part.functionCall).map(part => part.functionCall);
       if (calls.length) {
+        if (receivedExternalData()) break;
         const results = await executeToolCalls(calls, handleTool, actions);
         if (awaitingConfirmation()) break;
         contents.push({ role: 'model', parts });

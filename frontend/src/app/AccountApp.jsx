@@ -2,7 +2,8 @@ import { usePageLoad } from '../lib/use-page-load';
 import { useState, useCallback, lazy, Suspense } from 'react';
 import ResearchProvider from '../features/research/ResearchProvider';
 import StudioProvider from '../features/studio/StudioProvider';
-import HomePage from '../features/home/HomePage';
+import { focusedWeb } from './web-mode';
+import HomePage, { DayTools, LibraryCard } from '../features/home/HomePage';
 import { API_URL } from '../lib/api-config';
 import { useLang } from '../lib/lang';
 import { disconnectLocalDevice } from '../features/device/local-device';
@@ -58,6 +59,7 @@ export function AccountApp({ session }) {
 
   const loading = <p role="status">{lang === 'ar' ? 'جارٍ التحميل…' : 'Loading…'}</p>;
   const pages = {
+    lectures: <LecturePage />,
     dashboard: (
       <Dashboard displayName={displayName} onNavigate={setPage} commitments={commitments}
         question={homeQuestion} setQuestion={setHomeQuestion} loading={loading} />
@@ -86,6 +88,11 @@ export function AccountApp({ session }) {
   );
 }
 
+function LecturePage() {
+  const { lang } = useLang();
+  return <main className="atlas-day" style={{gridTemplateColumns:'1fr',maxWidth:720,marginInline:'auto'}}><LibraryCard en={lang === 'en'} /></main>;
+}
+
 function Dashboard({ displayName, onNavigate, commitments, question, setQuestion, loading }) {
   const { lang } = useLang();
   const [showBalance, setShowBalance] = useState(false);
@@ -102,7 +109,8 @@ function Dashboard({ displayName, onNavigate, commitments, question, setQuestion
       <HomePage displayName={displayName} onNavigate={onNavigate} conversation={conversation}
         onAsk={(text, image = null) => setQuestion({ text, image })} />
       <details className="balance-disclosure" onToggle={event => setShowBalance(event.currentTarget.open)}>
-        <summary>{lang === 'ar' ? 'توازن حياتك ومؤشراتك' : 'Your life balance & metrics'}</summary>
+        <summary>{focusedWeb ? (lang === 'ar' ? 'أدوات تجريبية' : 'Experimental tools') : (lang === 'ar' ? 'توازن حياتك ومؤشراتك' : 'Your life balance & metrics')}</summary>
+        {focusedWeb && showBalance && <div className="atlas-day"><DayTools en={lang === 'en'} /></div>}
         {showBalance && <Suspense fallback={loading}><MindChamber commitments={commitments} /></Suspense>}
       </details>
     </>

@@ -167,7 +167,7 @@ export async function runResearch({ topic, lang, generate, update, search = sear
   }
 }
 
-export function createResearchRouter({ requireAuth, generate, run = runResearch, directory = setting('DATA_DIR') || path.resolve('data/research') }) {
+export function createResearchRouter({ requireAuth, store, generate, run = runResearch, directory = setting('DATA_DIR') || path.resolve('data/research') }) {
   const router = express.Router();
   let active = 0; const users = new Set(); const activeJobs = new Set();
   let activeExports = 0;
@@ -175,7 +175,14 @@ export function createResearchRouter({ requireAuth, generate, run = runResearch,
     if (!/^[a-zA-Z0-9-]{1,80}$/.test(userId) || !/^[a-f0-9-]{36}$/.test(id)) throw new Error('Invalid task ID');
     return path.join(directory, `${userId}_${id}.json`);
   };
+  const readJob = async (userId, id) => {
+    const file = filename(userId, id);
+    const job = await store?.read(userId, id) ?? JSON.parse(await fs.readFile(file, 'utf8'));
+    if (job.userId !== userId || job.id !== id) throw new Error('Task owner mismatch');
+    return job;
+  };
   const save = async (job) => {
+    if (store) return store.save(job);
     await fs.mkdir(directory, { recursive: true });
     const target = filename(job.userId, job.id);
     await fs.writeFile(`${target}.tmp`, JSON.stringify(job), { mode: 0o600 });
@@ -195,7 +202,7 @@ export function createResearchRouter({ requireAuth, generate, run = runResearch,
       filename(req.user.id, '00000000-0000-0000-0000-000000000000');
       let entries;
       try { entries = await fs.readdir(directory); }
-      catch (error) { if (error.code === 'ENOENT') return res.json({ tasks: [] }); throw error; }
+      catch (error) { if (error.code === 'ENOENT') entries = []; else throw error; }
       const prefix = `${req.user.id}_`;
       const files = entries.filter((entry) => entry.startsWith(prefix) && /^[a-f0-9-]{36}\.json$/.test(entry.slice(prefix.length)));
       const results = await Promise.allSettled(files.map(async (entry) => {
@@ -205,7 +212,13 @@ export function createResearchRouter({ requireAuth, generate, run = runResearch,
         const { report, userId: _userId, ...metadata } = job;
         return { ...metadata, report_available: job.status === 'completed' && typeof report === 'string' };
       }));
-      const tasks = results.filter((result) => result.status === 'fulfilled').map((result) => result.value).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0, 200);
+      const saved = await store?.list(req.user.id) ?? [];
+      for (const job of saved) {
+        if (!['completed','failed'].includes(job.status) && !activeJobs.has(job.id)) {
+          Object.assign(job, researchFailure(new Error('Server restarted'), job.status), {status:'failed'});
+        }
+      }
+      const tasks = saved.concat(results.filter((result) => result.status === 'fulfilled').map((result) => result.value).filter(old => !saved.some(job => job.id === old.id))).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0, 200);
       res.set('Cache-Control', 'no-store').json({ tasks });
     } catch (error) { console.error('Task library failed:', error.message); res.status(500).json({ error: 'Could not load the task library.' }); }
   });
@@ -213,7 +226,7 @@ export function createResearchRouter({ requireAuth, generate, run = runResearch,
     const format = req.query.format;
     if (!['pdf', 'docx'].includes(format)) return res.status(400).json({ error: 'Unsupported export format.' });
     let job;
-    try { job = JSON.parse(await fs.readFile(filename(req.user.id, req.params.id), 'utf8')); }
+    try { job = await readJob(req.user.id, req.params.id); }
     catch { return res.status(404).json({ error: 'Research task not found.' }); }
     if (job.status !== 'completed' || typeof job.report !== 'string') return res.status(409).json({ error: 'The report is not ready.' });
     if (activeExports >= 2) return res.status(429).json({ error: 'Report export is busy. Please retry shortly.' });
@@ -252,7 +265,7 @@ export function createResearchRouter({ requireAuth, generate, run = runResearch,
   });
   router.get('/:id', async (req, res) => {
     try {
-      const job = JSON.parse(await fs.readFile(filename(req.user.id, req.params.id), 'utf8'));
+      const job = await readJob(req.user.id, req.params.id);
       if (!['completed', 'failed'].includes(job.status) && !activeJobs.has(job.id)) {
         Object.assign(job, researchFailure(new Error('Server restarted'), job.status), { status: 'failed' });
       }

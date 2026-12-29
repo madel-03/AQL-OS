@@ -14,7 +14,13 @@ if (!env.VITE_SUPABASE_URL || !env.VITE_SUPABASE_ANON_KEY || !challenge || new U
   throw Error('Missing production desktop settings');
 }
 const result = await build({
+  // The desktop shell only injects locken.js. A separate worklet URL would
+  // resolve against the deployment, which may be a different release.
+  resolve: {
+    alias: [{ find: './wake-pcm.js?url&no-inline', replacement: './wake-pcm.js?url&inline' }],
+  },
   define: {
+    'import.meta.env.LOCKEN_DESKTOP': 'true',
     'import.meta.env.VITE_API_URL': JSON.stringify(api),
     'import.meta.env.VITE_TURNSTILE_SITE_KEY': JSON.stringify(challenge),
   },
@@ -26,7 +32,7 @@ const result = await build({
 const output = (Array.isArray(result) ? result : [result]).flatMap(bundle => bundle.output);
 const js = output.filter(file => file.type === 'chunk');
 const styles = output.filter(file => file.fileName.endsWith('.css'));
-if (js.length !== 1 || styles.length !== 1 || output.length !== 2) throw Error('Unexpected desktop assets');
+if (js.length !== 1 || styles.length !== 1 || output.length !== 2) throw Error(`Unexpected desktop assets: ${output.map(file => file.fileName).join(', ')}`);
 let css = styles[0].source;
 for (const [, asset] of css.matchAll(/url\(["']?\/(fonts\/[\w.-]+\.ttf|backgrounds\/[\w.-]+\.webp)["']?\)/g)) {
   const bytes = await readFile(new URL('./public/' + asset, import.meta.url));

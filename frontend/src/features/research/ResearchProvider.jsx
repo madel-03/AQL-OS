@@ -1,6 +1,6 @@
 import { saveFile } from '../../lib/save-file.js';
 import { API_URL as API } from '../../lib/api-config';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { ResearchContext, taskFinished } from './research-context';
 
@@ -18,6 +18,9 @@ export default function ResearchProvider({ userId, children }) {
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [syncError, setSyncError] = useState('');
+  const listRequest = useRef(null);
+  const nextPoll = useRef(null);
   const [creating, setCreating] = useState(false);
   const [exporting, setExporting] = useState(null);
   const [selected, setSelected] = useState(null);
@@ -28,25 +31,51 @@ export default function ResearchProvider({ userId, children }) {
   const alive = useRef(true);
   const creatingRef = useRef(false);
   const detailRequest = useRef(0);
-  const refresh = useCallback(async () => {
+  // Use a single polling loop. A refresh after creating a task supersedes any older response.
+  const refresh = useCallback(async function loadTasks() {
+    if (!alive.current) return;
+    clearTimeout(nextPoll.current);
+    listRequest.current?.abort();
+    const controller = new AbortController();
+    listRequest.current = controller;
+    let delay = 15000;
     try {
-      const result = await (await request('')).json();
-      if (!alive.current) return;
-      const justCompleted = result.tasks.find((task) => task.status === 'completed' && previous.current?.has(task.id) && previous.current.get(task.id) !== 'completed');
+      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]);
+      const result = await (await request('', { signal })).json();
+      if (controller.signal.aborted || !alive.current) return;
+      const justCompleted = result.tasks.find(task => task.status === 'completed' &&
+        previous.current?.has(task.id) && previous.current.get(task.id) !== 'completed');
       if (justCompleted) setCelebration(justCompleted);
-      previous.current = new Map(result.tasks.map((task) => [task.id, task.status]));
-      setTasks(result.tasks); setError('');
-    } catch (err) { if (alive.current) setError(err.message); }
-    finally { if (alive.current) setLoading(false); }
+      previous.current = new Map(result.tasks.map(task => [task.id, task.status]));
+      delay = result.tasks.some(task => !taskFinished(task.status)) ? 4000 : 60000;
+      setTasks(result.tasks);
+      setSyncError('');
+    } catch (err) {
+      if (alive.current && !controller.signal.aborted) setSyncError(err.message);
+    } finally {
+      if (alive.current && !controller.signal.aborted) {
+        setLoading(false);
+        listRequest.current = null;
+        if (!document.hidden) nextPoll.current = setTimeout(loadTasks, delay);
+      }
+    }
   }, []);
   useEffect(() => {
     alive.current = true;
-    let stopped = false; let timer;
-    const poll = async () => { await refresh(); if (!stopped) timer = setTimeout(poll, document.hidden ? 12000 : 4000); };
-    void poll();
-    const visible = () => { if (!document.hidden) void refresh(); };
+    const visible = () => {
+      if (document.hidden) clearTimeout(nextPoll.current);
+      else void refresh();
+    };
+    visible();
     document.addEventListener('visibilitychange', visible);
-    return () => { stopped = true; alive.current = false; clearTimeout(timer); document.removeEventListener('visibilitychange', visible); };
+    window.addEventListener('online', visible);
+    return () => {
+      alive.current = false;
+      clearTimeout(nextPoll.current);
+      listRequest.current?.abort();
+      document.removeEventListener('visibilitychange', visible);
+      window.removeEventListener('online', visible);
+    };
   }, [refresh, userId]);
   useEffect(() => {
     if (!celebration) return;
@@ -64,30 +93,38 @@ export default function ResearchProvider({ userId, children }) {
     try {
       const task = await (await request(`/${id}`)).json();
       if (alive.current && revision === detailRequest.current) setSelected(task);
-    } catch (err) { if (alive.current) setError(err.message); }
+    } catch (err) { if (alive.current && revision === detailRequest.current) setError(err.message); }
     finally { if (alive.current && revision === detailRequest.current) setOpening(false); }
   }, []);
   const closeTask = useCallback(() => { detailRequest.current++; setSelected(null); setOpening(false); }, []);
-  // Keep an open progress preview current as its task advances.
+  // A preview can be ahead of the summary. Updating it must not trigger another detail request.
+  const trackingId = selected && !taskFinished(selected.status) ? selected.id : null;
+  const needsUpdate = useEffectEvent(summary =>
+    summary && (selected?.status !== summary.status || selected?.updated_at !== summary.updated_at));
   useEffect(() => {
-    if (!selected || taskFinished(selected.status)) return;
-    const summary = tasks.find((task) => task.id === selected.id);
-    if (!summary || (summary.updated_at === selected.updated_at && summary.status === selected.status)) return;
+    if (!trackingId || !needsUpdate(tasks.find(task => task.id === trackingId))) return;
     const controller = new AbortController();
     const revision = detailRequest.current;
-    request(`/${selected.id}`, { signal: controller.signal }).then((response) => response.json()).then((task) => {
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]);
+    request(`/${trackingId}`, { signal }).then(response => response.json()).then(task => {
       if (!controller.signal.aborted && revision === detailRequest.current) setSelected(task);
-    }).catch((err) => { if (!controller.signal.aborted) setError(err.message); });
+    }).catch(err => {
+      if (!controller.signal.aborted && revision === detailRequest.current) setSyncError(err.message);
+    });
     return () => controller.abort();
-  }, [tasks, selected]);
+  }, [tasks, trackingId]);
   const startTask = async (topic, lang) => {
     if (creatingRef.current) return null;
     creatingRef.current = true; setCreating(true); setError('');
     try {
       const result = await (await request('', { method: 'POST', body: JSON.stringify({ topic: topic.trim(), lang }) })).json();
-      localStorage.setItem(`locken-research-${userId}`, result.id);
+      if (!alive.current) return result.id;
+      // The server already accepted the job. A full browser store must not prompt a second POST.
+      try { localStorage.setItem(`locken-research-${userId}`, result.id); } catch { /* optional hint */ }
       previous.current ||= new Map(); previous.current.set(result.id, 'queued');
-      await refresh(); await openTask(result.id); return result.id;
+      void refresh();
+      await openTask(result.id);
+      return result.id;
     } catch (err) { setError(err.message); return null; }
     finally { creatingRef.current = false; setCreating(false); }
   };
@@ -106,5 +143,5 @@ export default function ResearchProvider({ userId, children }) {
   };
   const active = tasks.filter((task) => !taskFinished(task.status));
   const assistantState = voice !== 'idle' ? voice : active.length || creating ? 'thinking' : celebration ? 'celebrating' : tasks[0]?.status === 'failed' ? 'attention' : 'ready';
-  return <ResearchContext.Provider value={{ tasks, active, loading, error, creating, exporting, selected, opening, celebration, assistantState, refresh, startTask, openTask, closeTask, download, dismissCelebration: () => setCelebration(null) }}>{children}</ResearchContext.Provider>;
+  return <ResearchContext.Provider value={{ tasks, active, loading, error: error || syncError, creating, exporting, selected, opening, celebration, assistantState, refresh: () => { setError(''); return refresh(); }, startTask, openTask, closeTask, download, dismissCelebration: () => setCelebration(null) }}>{children}</ResearchContext.Provider>;
 }

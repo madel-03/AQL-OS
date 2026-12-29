@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { focusedWeb } from '../../app/web-mode';
+import { useEffect, useState } from 'react';
 import AssistantAttachment from '../chat/AssistantAttachment';
 import { ComposerImage, ImageConsent } from '../chat/ComposerImage';
 import { pastedImage } from '../chat/composer-image';
@@ -8,29 +9,51 @@ import { useLang } from '../../lib/lang';
 import LectureStudio from '../lectures/LectureStudio';
 import { useStudio } from '../studio/studio-context';
 import { lectureCache } from '../lectures/lecture-cache';
-import { useEffect } from 'react';
 import { ProcessingBadge } from '../../components/Privacy';
 
-function LibraryCard({ en }) {
+export function LibraryCard({ en }) {
   const { userId } = useStudio();
   const [latest, setLatest] = useState(null);
+  const [readFailed, setReadFailed] = useState(false);
   useEffect(() => {
-    let active = true;
-    const update = () => lectureCache(userId, 'list').then(rows => {
-      if (active) setLatest(rows[0] || null);
-    }).catch(() => { if (active) setLatest(null); });
-    update();
+    let revision = 0;
+    const update = async () => {
+      const request = ++revision;
+      try {
+        const rows = await lectureCache(userId, 'list');
+        if (request !== revision) return;
+        setLatest(rows[0] || null);
+        setReadFailed(false);
+      } catch {
+        if (request === revision) setReadFailed(true);
+      }
+    };
+    const refresh = () => { if (!document.hidden) void update(); };
+    void update();
     window.addEventListener('locken-library-change', update);
-    return () => { active = false; window.removeEventListener('locken-library-change', update); };
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      revision++;
+      window.removeEventListener('locken-library-change', update);
+      document.removeEventListener('visibilitychange', refresh);
+    };
   }, [userId]);
   return <section className="library-preview">
-    <header><h2>{en ? 'Lecture library' : 'المحاضرات المحفوظة'}</h2><ProcessingBadge en={en} local /></header>
-    {latest?.owner === userId && latest ? <>
+    <header><h2>{en ? 'Lecture library' : 'المحاضرات المحفوظة'}</h2><ProcessingBadge en={en} /></header>
+    {readFailed ? <p role="alert">{en ? 'Unable to read your notes. Open Lectures to retry.' : 'تعذّرت قراءة ملاحظاتك. افتح المحاضرات لإعادة المحاولة.'}</p> : latest?.owner === userId && latest ? <>
       <p dir="auto">{latest.name}</p>
       <small>{en ? 'Saved' : 'حُفظت'} · {new Date(latest.time).toLocaleDateString(en ? 'en-GB' : 'ar-SA-u-ca-gregory')}</small>
     </> : <p>{en ? 'Review a lecture and keep your notes in this browser.' : 'راجع محاضرة واحفظ ملاحظاتك في هذا المتصفح.'}</p>}
+    <small>{en ? 'Cloud analysis · Notes saved in this browser' : 'تحليل سحابي · تُحفظ الملاحظات في هذا المتصفح'}</small>
     <LectureStudio />
   </section>;
+}
+
+export function DayTools({ en }) {
+  return <section id="home-day" className="home-day" aria-label={en ? 'My day' : 'يومي'}>
+      <TodayCard onNavigate={(id, taskId) => window.dispatchEvent(new CustomEvent('locken-navigate', { detail: { id, taskId } }))} />
+      <button className="secondary-action" onClick={() => void requestDocument(en ? 'show my daily report' : 'طلع لي تقرير اليوم', en)}>{en ? 'Open daily report' : 'طلع لي تقرير اليوم'} ↗</button>
+    </section>;
 }
 
 export default function HomePage({ displayName, onAsk, conversation }) {
@@ -81,9 +104,6 @@ export default function HomePage({ displayName, onAsk, conversation }) {
     </section>
     {conversation}
 
-    <div className="atlas-day"><section id="home-day" className="home-day" aria-label={en ? 'My day' : 'يومي'}>
-      <TodayCard onNavigate={(id, taskId) => window.dispatchEvent(new CustomEvent('locken-navigate', { detail: { id, taskId } }))} />
-      <button className="secondary-action" onClick={() => void requestDocument(en ? 'show my daily report' : 'طلع لي تقرير اليوم', en)}>{en ? 'Open daily report' : 'طلع لي تقرير اليوم'} ↗</button>
-    </section><LibraryCard en={en} /></div>
+    <div className="atlas-day" style={focusedWeb ? { gridTemplateColumns: '1fr', maxWidth: 680, marginInline: 'auto' } : undefined}>{!focusedWeb && <DayTools en={en} />}<LibraryCard en={en} /></div>
   </main>;
 }

@@ -32,7 +32,7 @@ export function configureHttp(app) {
   });
 }
 
-export function createAuthMiddleware(supabase) {
+export function createAuthMiddleware(supabase, usage) {
   return async function requireAuth(req, res, next) {
     try {
       const token = /^Bearer ([^\s,]+)$/i.exec(req.get('Authorization') || '')?.[1];
@@ -40,6 +40,7 @@ export function createAuthMiddleware(supabase) {
       const { data, error } = await supabase.auth.getUser(token);
       if (error || !data.user) return res.status(401).json({ error: 'Unauthorized' });
       req.user = data.user;
+      if (usage) return usage(req, res, next);
       next();
     } catch {
       res.status(401).json({ error: 'Unauthorized' });

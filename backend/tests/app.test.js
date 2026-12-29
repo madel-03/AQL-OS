@@ -22,6 +22,8 @@ test('health, CORS, and request limits apply to the mounted API', async t => {
   assert.equal(health.headers.get('cache-control'), 'no-store');
   assert.equal(health.headers.get('x-content-type-options'), 'nosniff');
   assert.equal(health.headers.get('x-powered-by'), null);
+  assert.ok(health.headers.get('x-locken-instance'));
+  assert.equal((await request('health')).headers.get('x-locken-instance'), health.headers.get('x-locken-instance'));
   assert.deepEqual(await health.json(), { status: 'ok', service: 'Locken backend' });
   for (const [body, status, error] of [
     ['{', 400, 'invalid_request_body'],

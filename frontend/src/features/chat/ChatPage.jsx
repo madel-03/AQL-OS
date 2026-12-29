@@ -93,11 +93,13 @@ export default function ChatPage({ initialDraft = '', initialImage = null, onCon
     }); chatMic.current.start();
   };
 
-  const sendText = async (text, signal) => {
+  const sendText = async (text, signal, fromRecorder = false) => {
     if (!text || busy) return;
     setBusy(true); setError('');
-    setMessages((m) => [...m, { role: 'user', content: text }]);
-    setInput(''); let repliedWithSpeech = false;
+    const pendingMessage = { role: 'user', content: text };
+    setMessages(previous => [...previous, pendingMessage]);
+    if (!fromRecorder) setInput('');
+    let repliedWithSpeech = false;
     try {
       const actionReply = await requestAssistantTool(text, lang === 'en', signal) ?? openMusicRequest(text, lang === 'en') ?? await calendarConversation(text, calendarActions, lang === 'en', signal);
       if (signal?.aborted) return;
@@ -109,12 +111,14 @@ export default function ChatPage({ initialDraft = '', initialImage = null, onCon
       }
       const headers = await getAuthHeaders();
       const previousSearch = messages.findLast(message => message.searchQuery || message.productQuery);
-      const response = await fetch(`${API_URL}/api/chat`, { method: 'POST', headers, signal, body: JSON.stringify({
+      const timeout = AbortSignal.timeout(120000);
+      const response = await fetch(`${API_URL}/api/chat`, { method: 'POST', headers,
+        signal: signal ? AbortSignal.any([signal, timeout]) : timeout, body: JSON.stringify({
         message: text, lang, memory: memoryForChat, smartRouting: true,
         previousSearch: previousSearch?.searchQuery || previousSearch?.productQuery,
       }) });
       const json = await response.json();
-      if (!response.ok) throw new Error(json.error || 'تعذر إرسال الرسالة');
+      if (!response.ok || !json.reply?.trim()) throw new Error(json.error || (lang === 'en' ? 'No reply received.' : 'ما وصل الرد.'));
       const replyId = `live-${Date.now()}`;
       if (signal?.aborted) return;
       setMessages((m) => [...m, {
@@ -123,7 +127,19 @@ export default function ChatPage({ initialDraft = '', initialImage = null, onCon
         memorySuggestion: json.memorySuggestion,
       }]);
       if (autoSpeak) { speak(json.reply, replyId); repliedWithSpeech = true; }
-    } catch (err) { if (!signal?.aborted) setError(err.message); } finally { setBusy(false); if (!repliedWithSpeech) voiceState('idle'); }
+    } catch (err) {
+      setMessages(previous => previous.filter(item => item !== pendingMessage));
+      if (signal?.aborted) return;
+      const reason = err instanceof TypeError || err instanceof SyntaxError || err.name === 'TimeoutError'
+        ? (lang === 'en' ? 'No reply received. Check the conversation before retrying.' : 'ما وصل الرد. راجع المحادثة قبل إعادة الإرسال.')
+        : err.message;
+      if (fromRecorder) throw new Error(reason, { cause: err });
+      setInput(previous => previous || text);
+      setError(reason);
+    } finally {
+      setBusy(false);
+      if (!repliedWithSpeech) voiceState('idle');
+    }
   };
 
   const paste = event => {
@@ -302,7 +318,7 @@ export default function ChatPage({ initialDraft = '', initialImage = null, onCon
         {busy && <div style={{ alignSelf: 'flex-start', color: 'var(--lk-muted)', fontSize: '0.85rem', padding: '0.4rem 0.8rem' }}>⚡ لوكين يفكر...</div>}
       </div>
 
-      {error && <div style={{ color: 'var(--lk-brass)', fontSize: '0.85rem', margin: '0.5rem 0' }}>⚠️ {error}</div>}
+      {error && <div role="alert" style={{ color: 'var(--lk-brass)', fontSize: '0.85rem', margin: '0.5rem 0' }}>⚠️ {error}</div>}
 
       <form onSubmit={send} className="chat-composer" onPaste={paste}>
         {image && <div className="composer-image-row">
@@ -331,7 +347,7 @@ export default function ChatPage({ initialDraft = '', initialImage = null, onCon
         {recordingOpen && <RecordedVoice language={micLanguage}
           onBegin={() => { stopSpeaking(); window.dispatchEvent(new Event('locken-mic-claim')); }}
           onCommand={async (text, signal) => {
-            await sendText(text, signal);
+            await sendText(text, signal, true);
             if (!signal.aborted) recordingDialog.current?.close();
           }} />}
       </dialog>

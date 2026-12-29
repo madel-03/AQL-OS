@@ -1,5 +1,5 @@
 import { PageBoundary } from './PageBoundary';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import AppearancePanel from '../features/appearance/AppearancePanel';
 import AppIcon from '../components/AppIcon';
 import AssistantCompanion from '../components/AssistantCompanion';
@@ -26,11 +26,13 @@ export function Layout(props) { return <ProductivityProvider><CalendarActionsPro
 
 function LayoutBody({ page, setPage, displayName, onLogout, onCompose, children }) {
   const { lang, setLang, t } = useLang();
+  const recorderRef = useRef(null);
+  const homeMicRef = import.meta.env.LOCKEN_ANDROID && page === 'dashboard' ? recorderRef : null;
   const [toolsOpen, setToolsOpen] = useState(false);
   const heading = pageNames[page]?.[lang === 'en' ? 1 : 0] || '';
   return (
     <div className="app-shell app-layout background-grid scan-line" style={{ minHeight: '100vh', direction: lang === 'ar' ? 'rtl' : 'ltr', display: 'flex' }}>
-      <Navigation toolsOpen={toolsOpen} toggleTools={() => setToolsOpen(!toolsOpen)} page={page} setPage={setPage} displayName={displayName} />
+      <Navigation homeMicRef={homeMicRef} toolsOpen={toolsOpen} toggleTools={() => setToolsOpen(!toolsOpen)} page={page} setPage={setPage} displayName={displayName} />
       <div className="app-content" style={{ flex: 1, minWidth: 0, padding: '1.8rem 1.5rem' }}>
         <div className="page-heading" data-core={["dashboard","chat","studio","research"].includes(page)} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap', marginBottom: '1.4rem' }}>
           <h2 style={{ margin: 0, color: 'var(--lk-ink)', fontSize: '1.6rem', fontWeight: 800 }}>
@@ -41,7 +43,7 @@ function LayoutBody({ page, setPage, displayName, onLogout, onCompose, children 
             <ActivityStatus />
             <ReminderCenter />
             <ConnectedServices showLectures={page !== 'dashboard' && page !== 'research'} />
-            <WakeAssistant unlockAudio={unlockSpeechAudio} speak={(text, done, onAudioFailure) => { lockenSpeak(text, lang, done, speechVoice(lang), undefined, onAudioFailure); }} stopSpeech={lockenStop} />
+            <WakeAssistant homeMicRef={homeMicRef} unlockAudio={unlockSpeechAudio} speak={(text, done, onAudioFailure) => { lockenSpeak(text, lang, done, speechVoice(lang), undefined, onAudioFailure); }} stopSpeech={lockenStop} />
             <AssistantCompanion compact />
             <AppearancePanel />
             <button data-language-switch onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')} style={{ background: 'color-mix(in srgb, var(--lk-brass) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--lk-brass) 30%, transparent)', color: 'var(--lk-brass)', borderRadius: '999px', padding: '6px 14px', cursor: 'pointer', fontSize: '0.8rem', fontWeight: '700' }}>◐ {lang === 'ar' ? 'EN' : 'AR'}</button>

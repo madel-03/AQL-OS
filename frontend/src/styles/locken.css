@@ -264,3 +264,44 @@ body .appearance-root[data-surface=glass] .app-layout .page-content :is(.work-ca
 .wake-cloud p {margin:0 auto 10px; font-size:.89rem; line-height:1.55; color:var(--lk-ink)}
 .wake-cloud .wake-cloud-start {font:600 .9rem/1.4 var(--lk-body),sans-serif; min-height:44px; padding:9px 16px; border-radius:9px; background:var(--lk-brass);color:var(--lk-background);cursor:pointer}
 .wake-cloud-live {color:var(--lk-brass); font-size:.9rem; text-align:center}
+
+.session-wait {
+  min-height: 100dvh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  padding: 24px;
+  text-align: center;
+  color: var(--lk-ink);
+  background: var(--lk-background);
+}
+.auth-challenge { min-width: 0; max-width: 100%; color: var(--lk-muted); }
+.auth-challenge small { line-height: 1.6; }
+.auth-challenge button, .session-wait button { min-height: 44px; color: var(--lk-brass); }
+.recording-time {
+  font: 500 .92rem var(--lk-mono), monospace;
+  color: var(--lk-brass);
+  text-align: center;
+  display: block;
+}
+.orb-controls .recorded-voice label { width: 100%; min-width: 0; text-align: start; }
+.orb-controls .recorded-voice textarea { min-width: 0; resize: vertical; font-size: 1rem; }
+.orb-controls .voice-inline-reply[open] p {
+  overflow-wrap: anywhere;
+  font-size: 1rem;
+  color: var(--lk-ink);
+  line-height: 1.75;
+}
+.recorded-voice .record-send:enabled {
+  min-height: 44px;
+  background: var(--lk-brass);
+  color: var(--lk-background);
+}
+
+.lecture-save-warning {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .65rem;
+  padding: .8rem; border: 1px solid currentColor; border-radius: .7rem;
+}
+.lecture-save-warning p { flex: 1 1 14rem; margin: 0; }
+.lecture-save-warning .studio-text-button { min-height: 44px; text-decoration: underline; }
+.saved-lectures .studio-actions button[aria-pressed] { min-width: 0; overflow-wrap: anywhere; }

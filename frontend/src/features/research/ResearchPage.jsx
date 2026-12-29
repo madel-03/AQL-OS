@@ -28,7 +28,7 @@ export default function ResearchPage({ onCompose }) {
   const submit = async (event) => {
     event.preventDefault(); if (draft.trim().length < 3) return;
     if (mode === 'plan') { onCompose(`${en ? 'Help me build an actionable plan for this goal. Ask about missing constraints before making assumptions:' : 'ساعدني أبني خطة عملية لهذا الهدف، واسألني عن القيود الناقصة قبل الافتراض:'}\n${draft.trim()}`); return; }
-    const id = await startTask(draft, lang); if (id) setDraft('');
+    const id = await startTask(draft, lang); if (id) setDraft(current => current === draft ? '' : current);
   };
   const quickModes = en ? [['research', '⌕', 'Research'], ['plan', '↗', 'Plan a goal'], ['file', '▤', 'Create a report']] : [['research', '⌕', 'ابحث'], ['plan', '↗', 'خطّط'], ['file', '▤', 'أنشئ تقريرًا']];
   return <main className="work-hub hub-compact" data-skip-i18n="1">

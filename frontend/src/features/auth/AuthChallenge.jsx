@@ -44,36 +44,53 @@ export default function AuthChallenge({ siteKey, lang, onToken, onRetry }) {
     let disposed = false;
     let turnstile;
     let widget;
-    const clear = () => { if (!disposed) onToken(''); };
-    const fail = () => { if (!disposed) { onToken(''); setStatus('error'); } };
+    // A loaded API script does not guarantee that the challenge iframe started.
+    const slow = setTimeout(() => {
+      if (!disposed) setStatus('slow');
+    }, 15000);
+    const update = (state, token = '') => {
+      if (disposed) return;
+      if (state !== 'interactive') clearTimeout(slow);
+      onToken(token);
+      setStatus(previous => previous === 'slow' && state === 'interactive' ? previous : state);
+    };
+    const fail = () => update('error');
     loadTurnstile().then(api => {
       if (disposed) return;
       turnstile = api;
-      setStatus('ready');
+      setStatus(previous => previous === 'slow' ? previous : 'checking');
       widget = api.render(container.current, {
         sitekey: siteKey,
         language: lang,
-        size: 'flexible',
+        size: container.current.clientWidth < 300 ? 'compact' : 'flexible',
         appearance: 'always',
         'response-field': false,
-        callback: token => { if (!disposed) { setStatus('ready'); onToken(token); } },
-        'expired-callback': clear,
+        'before-interactive-callback': () => update('interactive'),
+        callback: token => typeof token === 'string' && token.trim() ? update('ready', token) : fail(),
+        'expired-callback': () => update('expired'),
         'timeout-callback': fail,
         'error-callback': fail,
       });
     }).catch(fail);
     return () => {
       disposed = true;
-      if (widget != null) turnstile.remove(widget);
+      clearTimeout(slow);
+      if (widget != null) turnstile?.remove?.(widget);
     };
   }, [lang, onToken, siteKey]);
 
-  return <div data-skip-i18n="1">
+  const message = {
+    loading: en ? 'Preparing verification…' : 'جارٍ تجهيز التحقق…',
+    checking: en ? 'Verifying…' : 'جارٍ التحقق…',
+    interactive: en ? 'Complete the check above.' : 'أكمل التحقق في المربع أعلاه.',
+    slow: en ? 'Still waiting. If the check is missing, try again.' : 'إذا ما ظهر مربع التحقق، أعد المحاولة.',
+    expired: en ? 'Verification expired. Please try again.' : 'انتهت صلاحية التحقق. أعد المحاولة.',
+    error: en ? 'Verification could not load.' : 'تعذّر تشغيل التحقق.',
+  }[status];
+  return <div data-skip-i18n="1" className="auth-challenge">
     <div ref={container} />
-    {status === 'loading' && <small role="status">{en ? 'Preparing verification…' : 'جارٍ تجهيز التحقق…'}</small>}
-    {status === 'error' && <div role="alert">
-      <small>{en ? 'Verification could not load.' : 'تعذّر تشغيل التحقق.'}</small>{' '}
-      <button type="button" className="studio-text-button" onClick={onRetry}>{en ? 'Retry' : 'أعد المحاولة'}</button>
-    </div>}
+    {message && <small role={status === 'error' ? 'alert' : 'status'}>{message}</small>}
+    {['slow', 'expired', 'error'].includes(status) &&
+      <button type="button" className="studio-text-button" onClick={onRetry}>{en ? 'Retry' : 'أعد المحاولة'}</button>}
   </div>;
 }

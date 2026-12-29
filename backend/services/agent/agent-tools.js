@@ -116,7 +116,7 @@ export const toolsRegistry = [
       const { data: row, error: lookupError } = await supabase.from('commitments').select('*').eq('user_id', userId).eq('status', 'active').ilike('title', `%${String(args.title || '')}%`).maybeSingle();
       if (lookupError) throw lookupError;
       if (!row) return { status: 'failed', result: `commitment "${args.title}" not found` };
-      const { error } = await supabase.from('commitments').update({ hours_per_week: Number(args.new_hours) }).eq('id', row.id);
+      const { error } = await supabase.from('commitments').update({ hours_per_week: Number(args.new_hours) }).eq('id', row.id).eq('user_id', userId).select('id').single();
       if (error) throw error;
       return `reduced "${row.title}" to ${args.new_hours}h/week`;
     },
@@ -131,7 +131,7 @@ export const toolsRegistry = [
       const { data: row, error: lookupError } = await supabase.from('commitments').select('*').eq('user_id', userId).eq('status', 'active').ilike('title', `%${String(args.title || '')}%`).maybeSingle();
       if (lookupError) throw lookupError;
       if (!row) return { status: 'failed', result: `commitment "${args.title}" not found` };
-      const { error } = await supabase.from('commitments').update({ status: 'archived' }).eq('id', row.id);
+      const { error } = await supabase.from('commitments').update({ status: 'archived' }).eq('id', row.id).eq('user_id', userId).select('id').single();
       if (error) throw error;
       return `archived "${row.title}"`;
     },
@@ -194,7 +194,7 @@ export const toolsRegistry = [
       const { data: row, error: lookupError } = await supabase.from('relationships').select('id').eq('user_id', userId).ilike('person_name', `%${String(args.person_name || '')}%`).maybeSingle();
       if (lookupError) throw lookupError;
       if (!row) return { status: 'failed', result: `person "${args.person_name}" not found in relationships` };
-      const { error } = await supabase.from('relationships').update({ last_contact: new Date().toISOString().slice(0, 10) }).eq('id', row.id);
+      const { error } = await supabase.from('relationships').update({ last_contact: new Date().toISOString().slice(0, 10) }).eq('id', row.id).eq('user_id', userId).select('id').single();
       if (error) throw error;
       return `marked contact with "${args.person_name}" today`;
     },

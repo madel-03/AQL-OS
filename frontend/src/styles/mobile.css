@@ -42,3 +42,42 @@ dialog.mobile-recorder {
     display:block;white-space:normal;max-width:100%;line-height:1.35;padding:2px 4px;
   }
 }
+
+/* The Android home shortcut uses the same recorder as the controls below. */
+.home-assistant button.home-mic-orb {
+  display:grid;
+  justify-items:center;
+  order:0;
+  padding:0 8px 4px;
+  margin:0;
+  max-width:100%;
+  border:0;
+  border-radius:18px;
+  background:none;
+  color:var(--lk-brass);
+  font:500 .92rem/1.5 var(--lk-body),sans-serif;
+  cursor:pointer;
+  touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+}
+.home-mic-orb:focus-visible { outline:2px solid var(--lk-brass); outline-offset:3px }
+.home-mic-orb:disabled { opacity:1; cursor:default }
+.home-mic-symbol { display:grid; place-items:center; pointer-events:none }
+.home-mic-symbol > * { grid-area:1 / 1 }
+.home-mic-symbol > svg { width:27px; height:27px; color:var(--lk-brass); z-index:1 }
+.home-mic-stop { width:19px; height:19px; background:var(--lk-signal); border-radius:5px; z-index:1 }
+.home-mic-orb[aria-pressed="true"] .home-mic-label { color:var(--lk-ink) }
+.home-mic-orb:active:enabled .home-mic-symbol { transform:scale(.97) }
+
+@media(max-width:760px) {
+  .home-assistant .home-mic-symbol .locken-orb[data-state=listening] { --orb-size:135px }
+}
+.home-assistant .home-mic-orb[aria-pressed=true] + .orb-controls { order:0 }
+.home-mic-orb + .orb-controls .recorded-voice[data-recording=recording] .voice-settings-link {
+  order:-1;
+  min-height:44px;
+  padding:6px 16px;
+  border:1px solid var(--lk-line);
+  color:var(--lk-ink);
+  border-radius:9px;
+}
