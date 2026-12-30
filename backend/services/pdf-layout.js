@@ -38,8 +38,8 @@ export function drawReport(doc, blocks, inline, rtl) {
     if (line.at(-1).word === ' ') line.pop();
     const text = line.map(part => part.word).join('');
     const info = bidi.getEmbeddingLevels(text, rtl ? 'rtl' : 'ltr');
-    // Keep quantities and Latin units together in RTL prose (e.g. 450 W).
-    if (rtl) for (const match of text.matchAll(/\b\d+(?:[.,]\d+)?\s+[A-Za-z]+\b/g)) {
+    // Keep ISO timestamps and quantities such as 450 W intact inside RTL prose.
+    if (rtl) for (const match of text.matchAll(/\b(?:\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?)?|\d+(?:[.,]\d+)?\s+[A-Za-z]+)\b/g)) {
       info.levels.fill(2, match.index, match.index + match[0].length);
     }
     const indices = bidi.getReorderedIndices(text, info);
