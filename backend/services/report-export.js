@@ -51,6 +51,36 @@ export function reportHtml(job, font) {
 
 export async function exportPdf(job) {
   const font = await fs.readFile(new URL('../ayo-desktop/assets/fonts/IBMPlexSansArabic-Regular.ttf', import.meta.url));
+  if (process.env.RENDER !== 'true' || process.env.PUPPETEER_EXECUTABLE_PATH) {
+    try { return await browserPdf(job, font); }
+    catch { console.warn('Browser PDF unavailable, using embedded renderer'); }
+  }
+  const { default: PDFDocument } = await import('pdfkit');
+  const doc = new PDFDocument({ size: 'A4', margin: 54 });
+  const chunks = [];
+  const result = new Promise((resolve, reject) => {
+    doc.on('data', chunk => chunks.push(chunk));
+    doc.once('end', () => resolve(Buffer.concat(chunks)));
+    doc.once('error', reject);
+  });
+  const align = job.lang === 'en' ? 'left' : 'right';
+  doc.font(font).fontSize(10).fillColor('#526576').text('Locken.', { align }).moveDown();
+  for (const block of reportBlocks(job.report)) {
+    doc.fillColor('#0F1A22').fontSize(block.level ? [0, 22, 16, 13][block.level] : 11);
+    const lines = block.rows?.map(row => row.join('  |  ')) ?? [(block.type === 'bullet' ? '• ' : '') + block.text];
+    for (const line of lines) {
+      const parts = inlineParts(line, job.sources || []);
+      parts.forEach(({ text, url }, index) => {
+        doc.text(text, { align, lineGap: 4, continued: index < parts.length - 1, link: url || null, underline: Boolean(url) });
+      });
+      doc.moveDown(0.5);
+    }
+  }
+  doc.end();
+  return result;
+}
+
+async function browserPdf(job, font) {
   const browser = await puppeteer.launch({ headless: true, ...(process.env.PUPPETEER_EXECUTABLE_PATH ? { executablePath: process.env.PUPPETEER_EXECUTABLE_PATH } : {}) });
   try {
     const page = await browser.newPage();
