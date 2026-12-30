@@ -44,7 +44,9 @@ export function createApp({ supabase, usage, researchStore, telegramStorage = te
   app.use('/api/lectures', createLecturesRouter({ requireAuth }));
   app.use('/api/attachments', createAttachmentsRouter({ requireAuth, generate: generateAttachment }));
   app.use('/api/desktop/answer', createDesktopAnalysisRouter({ requireAuth, textAnswer, visionAnswer }));
-  app.use('/api/research', createResearchRouter({ requireAuth, store: researchStore, generate: generateStructured }));
+  const research = createResearchRouter({ requireAuth, store: researchStore, generate: generateStructured });
+  app.use('/api/research', research);
+  app.locals.resumeResearch = research.resume;
   app.use('/api/device/companion', companionRouter({ requireAuth, generate: generateActionStructured, supabase }));
   app.use('/api/device/screens', createScreenRequestRouter({ requireAuth, supabase, classify: classifyScreenRequest }));
   app.use('/api/device', createDevicePlanRouter({ requireAuth, generate: generateActionStructured }));

@@ -1,6 +1,5 @@
 import { dailyUsage } from './http/usage.js';
 import { researchStore } from './stores/research-store.js';
-import { researchFailure } from './routes/research.js';
 import 'dotenv/config';
 import { createClient } from '@supabase/supabase-js';
 import { createApp } from './app.js';
@@ -14,7 +13,7 @@ const research = researchStore(supabase);
 const app = createApp({ supabase, telegramStorage, usage: dailyUsage(supabase), researchStore: research });
 
 async function recoverResearch() {
-  try { await research.recover(stage => researchFailure(new Error('Server restarted'), stage)); }
+  try { await app.locals.resumeResearch(); }
   catch { console.warn('Research recovery unavailable. Retrying in 30 seconds.'); }
   finally { setTimeout(recoverResearch, 30_000).unref(); }
 }

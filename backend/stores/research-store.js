@@ -18,7 +18,7 @@ export function researchStore(db, instance = randomUUID()) {
         .eq('metadata->>revision',m.revision).eq('metadata->>lease_until',m.lease_until);
       if (update.error) throw update.error;
     },
-    async recover(failure, now = Date.now()) {
+    async recover(dispatch, now = Date.now()) {
       // Legacy jobs have no lease. Allow an overlap window on first deployment.
       const before = new Date(now - 15*60_000).toISOString();
       const {data,error} = await db.from('research_jobs').select('id,user_id,metadata')
@@ -27,14 +27,21 @@ export function researchStore(db, instance = randomUUID()) {
         .order('created_at').limit(100);
       if (error) throw error;
       for (const {id,user_id,metadata:m} of data) {
-        const metadata = {...m,...failure(m.status),status:'failed',updated_at:new Date(now).toISOString()};
-        let query = db.from('research_jobs').update({metadata}).eq('user_id',user_id).eq('id',id)
-          .eq('metadata->>status',m.status);
-        query = m.lease_until == null ? query.is('metadata->>lease_until',null)
-          : query.eq('metadata->>lease_until',m.lease_until).eq('metadata->>worker',m.worker)
-            .eq('metadata->>revision',m.revision);
-        const result = await query;
-        if (result.error) throw result.error;
+        await dispatch(user_id, id, async () => {
+          // Compare-and-swap: only the winner of this exact lease may run.
+          const metadata = {...m, worker:instance, revision:randomUUID(), lease_until:Date.now()+leaseMs,
+            resumed_from:m.status, resume_count:(m.resume_count ?? 0)+1, updated_at:new Date().toISOString()};
+          let query = db.from('research_jobs').update({metadata}).eq('user_id',user_id).eq('id',id)
+            .eq('metadata->>status',m.status);
+          query = m.lease_until == null ? query.is('metadata->>lease_until',null)
+            : query.eq('metadata->>lease_until',m.lease_until).eq('metadata->>worker',m.worker)
+              .eq('metadata->>revision',m.revision);
+          const result = await query.select('id').maybeSingle();
+          if (result.error) throw result.error;
+          if (!result.data) return null;
+          const {worker,revision,lease_until,...job} = metadata;
+          return {...job,userId:user_id,id};
+        });
       }
     },
     async save({ userId, report, ...metadata }, advancing = false) {
@@ -67,4 +74,4 @@ export function researchStore(db, instance = randomUUID()) {
   };
 }
 
-function visible({worker, revision, lease_until, ...metadata}) { return metadata; }
+function visible({worker, revision, lease_until, checkpoint, ...metadata}) { return metadata; }

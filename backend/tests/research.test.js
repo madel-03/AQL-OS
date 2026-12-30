@@ -146,3 +146,29 @@ test('research takes real URLs, ignores generated answers and falls back only fo
   assert.equal(calls,1);
   assert.deepEqual(await researchCandidates('test','en',async()=>[],async()=>{throw Error('offline')}), []);
 });
+
+test('restart reuses each saved search batch, excerpt and draft', async () => {
+  for (const stop of ['batch','source','writing','reviewing']) {
+    let checkpoint, plans=0, lookups=0, reads=0, drafts=0;
+    const args={
+      topic:'Test topic',lang:'en',
+      generate:async (_,input)=>{
+        if (JSON.parse(input).sources) { drafts++;return JSON.stringify(report); }
+        plans++;return '{"queries":[]}';
+      },
+      search:async()=>{lookups++;return sources},
+      read:async url=>{reads++;return {url,text:'Test topic '.repeat(60)}},
+      update:async patch=>{
+        if ((stop==='batch' && patch.checkpoint?.results) ||
+            (stop==='source' && patch.sources?.length===1) || patch.status===stop) {
+          checkpoint=patch.checkpoint;
+          throw Error('interrupted');
+        }
+      }
+    };
+    await assert.rejects(runResearch(args),/interrupted/);
+    const result=await runResearch({...args,checkpoint,update:async()=>{}});
+    assert.match(result.report,/Evidence summary/);
+    assert.deepEqual([plans,lookups,reads,drafts],[1,1,2,1],stop);
+  }
+});
