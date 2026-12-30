@@ -9,7 +9,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtCore import QCoreApplication, QEvent, QPoint, QSettings, Qt
 from PySide6.QtGui import QIcon, QImage, QPixmap
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QMessageBox
 from desktop_commands import intent, notepad_draft, open_service, today_summary
 from local_reply import HYBRID, OFFLINE
 from orb import STATES, DesktopOrb
@@ -121,6 +121,7 @@ class OverlayTests(unittest.TestCase):
                 patch("web_desktop.DesktopWindow.load_site") as load, \
                 patch("web_desktop.QSystemTrayIcon.show"), \
                 patch("notepad_control.subprocess.Popen") as writer, \
+                patch("voice_assistant.QMessageBox.question",return_value=QMessageBox.Yes), \
                 patch("voice_assistant.open_service", return_value="opened") as launch, \
                 patch("voice_assistant.desktop_answer") as answer:
             window = DesktopWindow(QIcon())

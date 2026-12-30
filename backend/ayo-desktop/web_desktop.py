@@ -19,7 +19,8 @@ from PySide6.QtWidgets import (
 
 from bundled_web import install_interface
 from desktop_config import DEPLOYMENT, desktop_settings, existing_profile, setting
-from desktop_commands import notepad_draft
+from desktop_commands import intent, notepad_draft
+from app_target import parse_request
 from control_session import ControlSession
 from local_bridge import LocalBridge
 from local_reply import FULL_LOCAL, HYBRID, OFFLINE
@@ -621,7 +622,7 @@ class DesktopWindow(QMainWindow):
             return
         if not product and self.quick_frame is None and self.offer_notepad_request(text):
             self.quick_input.clear()
-            self.quick_status.setText("راجع نافذة التحكم المرئي وأكّد الكتابة.")
+            self.quick_status.setText("تابع طلبك في نافذة التحكم.")
             return
         if self.quick_frame is not None and re.search(
             r"[اأ]بحث|دور لي|[اأ]شتري|شراء|سعر|رابط|\b(?:buy|shop|price|find)\b", text, re.I
@@ -696,9 +697,15 @@ class DesktopWindow(QMainWindow):
 
     def offer_notepad_request(self, request):
         draft = notepad_draft(request)
-        if not draft:
+        if draft:
+            self.open_notepad_preview(draft)
+            return True
+        app = parse_request(request)
+        if not app or (not app.goal and intent(request)):
             return False
-        self.open_notepad_preview(draft)
+        self.open_control()
+        if self.control and self.control.isVisible():
+            self.control.spoken(request)
         return True
 
     def install_voice_guidance(self):
@@ -974,6 +981,9 @@ def main():
         client = QLocalSocket()
         client.connectToServer(instance)
         if client.waitForConnected(1500):
+            if "--control" in sys.argv:
+                client.write(b"control")
+                client.waitForBytesWritten(500)
             client.disconnectFromServer()
             return 0
         QMessageBox.warning(None, "لوكين | Locken.", "لوكين شغّال بالفعل أو نافذته ما زالت تفتح.")
@@ -990,12 +1000,20 @@ def main():
     def reopen():
         while server.hasPendingConnections():
             client = server.nextPendingConnection()
+            if not client.bytesAvailable():
+                client.waitForReadyRead(150)
+            control_requested = bytes(client.read(8)) == b"control"
             client.disconnectFromServer()
             client.deleteLater()
-        window.restore()
+            if control_requested:
+                window.open_control()
+            else:
+                window.restore()
 
     server.newConnection.connect(reopen)
-    if "--window" in sys.argv:
+    if "--control" in sys.argv:
+        window.open_control()
+    elif "--window" in sys.argv:
         window.restore()
     else:
         window.launch()

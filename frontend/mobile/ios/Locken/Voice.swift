@@ -91,7 +91,7 @@ final class Voice: ObservableObject {
             let audio = AVAudioEngine()
             let input = SFSpeechAudioBufferRecognitionRequest()
             input.shouldReportPartialResults = true
-            input.contextualStrings = ["يا لوكين", "Hey Locken"]
+            input.contextualStrings = ["يا لوكين", "يا لوكن", "يا لو كين", "Hey Locken", "Hey Loken"]
             input.requiresOnDeviceRecognition = service.supportsOnDeviceRecognition
             let node = audio.inputNode
             let format = node.outputFormat(forBus: 0)
@@ -116,7 +116,7 @@ final class Voice: ObservableObject {
                     let normalized = transcript.lowercased()
                         .replacingOccurrences(of: "[ً-ْـ]", with: "", options: .regularExpression)
                     guard let match = normalized.range(
-                        of: "^\\s*(?:يا?\\s*لو\\s*كين|hey\\s+locken)(?:[\\s،,.!؟?]+|$)",
+                        of: #"^\s*(?:يا+\s*|ي(?=لو)|(?:هاي|هي|hey|hi|okay|ok)\s+)(?:لو+\s*(?:ك(?:ي+|ا|و)?ن|ك\s+[اإ]ن|كي|قين|گين|جين|غين)|لكين|lo+c?k(?:e|i|a)?n|lock\s+(?:in|en)|lo\s+ken)(?:[\s،,.!؟?:-]+|$)"#,
                         options: .regularExpression
                     ) else {
                         if final { self.cancel(); onFailure() }

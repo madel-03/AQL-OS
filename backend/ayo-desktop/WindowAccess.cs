@@ -1,4 +1,4 @@
-// One selected window and one snapshot per helper process. No socket, hooks or global input.
+// One reviewed window and one snapshot per helper process.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -10,7 +10,7 @@ using System.Text;
 using System.Web.Script.Serialization;
 using System.Windows.Automation;
 
-class WindowAccess {
+partial class WindowAccess {
     static readonly JavaScriptSerializer Json = new JavaScriptSerializer { MaxJsonLength = 4000000 };
     static readonly HashSet<string> Apps = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
 #if LOCKEN_FIXTURE
@@ -47,6 +47,9 @@ class WindowAccess {
         public Window target { get; set; }
         public int id { get; set; }
         public string action { get; set; }
+        public int x { get; set; }
+        public int y { get; set; }
+        public string key { get; set; }
         public string text { get; set; }
     }
     class Node {
@@ -56,7 +59,8 @@ class WindowAccess {
         public int[] rect;
         public int id;
         public object View() {
-            return new { id, name, kind, action, value, rect };
+            bool focused = (kind == "Edit" || kind == "Document") && element.Current.HasKeyboardFocus;
+            return new { id, name, kind, action, value, rect, focused };
         }
     }
     static string Cut(string s, int max) {
@@ -68,7 +72,26 @@ class WindowAccess {
         if (!IsWindowVisible(h) || IsIconic(h) || !IsWindowEnabled(h) ||
             GetWindowThreadProcessId(h, out pid) == 0) return null;
         using (var p = Process.GetProcessById(pid)) {
-            if (!Apps.Contains(p.ProcessName)) return null;
+            if (!Apps.Contains(p.ProcessName)) {
+#if LOCKEN_FIXTURE
+                return null;
+#else
+                // Other installed GUI programs support reviewed text entry only.
+                var file = p.MainModule.FileName;
+                if (System.Text.RegularExpressions.Regex.IsMatch(p.ProcessName,
+                    "locken|terminal|powershell|pwsh|cmd$|script|shell|password|keepass|installer|setup|uninstall|^code$|^devenv$",
+                    System.Text.RegularExpressions.RegexOptions.IgnoreCase)) return null;
+                bool installed = false;
+                foreach (var folder in new [] {"ProgramFiles", "ProgramFiles(x86)", "ProgramW6432"}) {
+                    var root = Environment.GetEnvironmentVariable(folder);
+                    if (!String.IsNullOrEmpty(root) && file.StartsWith(root + "\\", StringComparison.OrdinalIgnoreCase))
+                        installed = true;
+                }
+                string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+                if (!installed && !file.StartsWith(local + @"\Programs\", StringComparison.OrdinalIgnoreCase)
+                    && !file.StartsWith(local + @"\Telegram Desktop\", StringComparison.OrdinalIgnoreCase)) return null;
+#endif
+            }
             var title = new StringBuilder(512);
             if (GetWindowText(h, title, 512) == 0) return null;
             return new Window { handle = h.ToInt64(), pid = pid, app = p.ProcessName,
@@ -129,7 +152,7 @@ class WindowAccess {
         var type = info.ControlType;
         string name = info.Name ?? "", action = "", value = "";
         object obj;
-        if (type == ControlType.Edit && e.TryGetCurrentPattern(ValuePattern.Pattern, out obj)) {
+        if ((type == ControlType.Edit || type == ControlType.Document) && e.TryGetCurrentPattern(ValuePattern.Pattern, out obj)) {
             var field = ((ValuePattern)obj).Current;
             value = Cut(field.Value, 140);
             if (!field.IsReadOnly && String.IsNullOrEmpty(field.Value)) action = "fill";
@@ -147,7 +170,7 @@ class WindowAccess {
         } else if (type != ControlType.Text) return null;
         if (!info.IsEnabled || name.Length > 120 || (String.IsNullOrWhiteSpace(name) && action != "fill"))
             action = "";
-        if (action == "" && value == "" && String.IsNullOrWhiteSpace(name)) return null;
+        if (action == "" && value == "" && String.IsNullOrWhiteSpace(name) && type != ControlType.Document && type != ControlType.Edit) return null;
         return new Node { id = id, name = Cut(name, 120), value = value, action = action,
             automationId = info.AutomationId, element = e, runtime = e.GetRuntimeId(),
             kind = type.ProgrammaticName.Substring("ControlType.".Length),
@@ -188,6 +211,7 @@ class WindowAccess {
             GetWindowRect(h, out actual) && actual.Equals(bounds);
     }
     static void Perform(Request command, Node node, Window target, IntPtr h, Box bounds) {
+        if (!Apps.Contains(target.app) && command.action != "fill") throw new InvalidOperationException();
         if (String.IsNullOrEmpty(node.action) || node.action != command.action ||
             !CurrentTarget(target, h, bounds)) throw new InvalidOperationException();
         var current = ReadNode(node.element, bounds, target.pid, node.id);
@@ -235,14 +259,19 @@ class WindowAccess {
         Console.InputEncoding = new UTF8Encoding(false);
         try {
             SetProcessDpiAwarenessContext(new IntPtr(-4));
-            if (args.Length == 1 && args[0] == "--windows") {
+            if (args.Length >= 1 && args[0] == "--windows") {
                 var windows = new List<Window>();
+                long front = 0;
+                int owner = args.Length > 1 ? Int32.Parse(args[1]) : 0;
                 EnumWindows(delegate(IntPtr h, IntPtr unused) {
-                    try { var item = Describe(h); if (item != null) windows.Add(item); }
+                    try {
+                        if (front == 0 && Candidate(h, owner)) front = h.ToInt64();
+                        var item = Describe(h); if (item != null) windows.Add(item);
+                    }
                     catch (Exception) { }
                     return true;
                 }, IntPtr.Zero);
-                Send(new { type = "windows", windows });
+                Send(new { type = "windows", windows, front });
                 return 0;
             }
             var target = Json.Deserialize<Request>(Console.ReadLine()).target;
@@ -251,6 +280,8 @@ class WindowAccess {
             if (!Same(target, Describe(handle)) || !GetWindowRect(handle, out bounds))
                 throw new InvalidOperationException();
             var nodes = Observe(handle, target.pid, bounds);
+            if (!Apps.Contains(target.app))
+                foreach (var node in nodes) if (node.action != "fill") node.action = "";
             int w = bounds.right - bounds.left, height = bounds.bottom - bounds.top;
             var image = Picture(handle);
             Box after;
@@ -261,7 +292,12 @@ class WindowAccess {
             var input = Console.ReadLine();
             if (input == null) return 0;
             var command = Json.Deserialize<Request>(input);
-            if (clock.Elapsed.TotalMinutes >= 5 || command.id < 1 || command.id > nodes.Count)
+            if (clock.Elapsed.TotalMinutes >= 5) throw new InvalidOperationException();
+            if (command.action == "click" || command.action == "key" || command.action == "type") {
+                Visual(command, target, handle, bounds, image, nodes);
+                return 0;
+            }
+            if (command.id < 1 || command.id > nodes.Count)
                 throw new InvalidOperationException();
             Perform(command, nodes[command.id - 1], target, handle, bounds);
             return 0;

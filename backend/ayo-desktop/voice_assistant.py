@@ -10,6 +10,7 @@ import unicodedata
 import requests
 from PySide6.QtCore import QByteArray, QBuffer, QIODevice, QObject, QProcess, Qt, QTimer, Signal
 from PySide6.QtTextToSpeech import QTextToSpeech
+from PySide6.QtWidgets import QMessageBox
 
 from desktop_commands import intent, open_service, today_summary
 from local_reply import HYBRID, OFFLINE, desktop_answer
@@ -252,7 +253,10 @@ class VoiceAssistant(QObject):
             if action == "read_mail":
                 response = "ما عندي وصول مباشر لبريدك. افتح الرسالة وقل يا لوكين اقرأ الشاشة، ثم راجع اللقطة."
             else:
-                response = open_service(action)
+                name = {"mail":"Gmail","spotify":"Spotify","calendar":"Google Calendar"}[action]
+                approved = QMessageBox.question(self.parent(), "لوكين · تأكيد الفتح",
+                    f"فتح {name} في التطبيق أو المتصفح؟", QMessageBox.Yes|QMessageBox.No, QMessageBox.No)
+                response = open_service(action) if approved==QMessageBox.Yes else "ألغيت الفتح."
                 self.tool_flash.start(480)
             # Dispatch immediately. Let the form finish updating before returning the result.
             QTimer.singleShot(0, lambda: self.complete(request_id, response))
