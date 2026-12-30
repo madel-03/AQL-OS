@@ -1,10 +1,11 @@
 import { claimMicrophone } from './microphone-owner.js';
 export const normalizeVoice = value => String(value || '').normalize('NFKD').toLowerCase().replace(/[\u064b-\u065f\u0670\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
 export function wakeMatch(transcript, name) {
-  const normalized = normalizeVoice(transcript).replace(/^يا?(?=لوكين(?: |$))/, 'يا ').replace(/^يا لو كين(?= |$)/, 'يا لوكين');
+  const normalized = normalizeVoice(transcript);
   const words = normalized.split(' '); const targetName = normalizeVoice(name).replace(/^(يا|hey|hi|okay)\s+/, '');
   if (['لوكين','locken'].includes(targetName)) {
-    const match = normalized.match(/^(?:(?:يا|hey|hi|okay) )?(?:لوكين|locken)(?: (.*))?$/);
+    // Be tolerant only after a greeting. Never fuzzy-match arbitrary words in a command.
+    const match = normalized.match(/^(?:لوكين|locken|(?:يا+\s*|ي(?=لو)|(?:هاي|هي|hey|hi|okay|ok) )(?:لو+\s*(?:ك(?:ي+|ا|و)?ن|ك ان|كي|قين|گين|جين|غين)|لكين|lo+c?k(?:e|i|a)?n|lock (?:in|en)|lo ken))(?: (.*))?$/u);
     return match ? match[1] || '' : null;
   }
   if (['يا', 'hey', 'hi', 'okay'].includes(words[0])) words.shift();
@@ -86,6 +87,7 @@ export function createWakeListener({ createRecognition, name, lang, onCommand, o
     restart = null;
     if (!enabled || busy || external || recognizer) return;
     const rec = createRecognition(); recognizer = rec; const consumed = new Set(); let interimWakeOnly = false;
+    let prefix = '', prefixTime = 0;
     rec.lang = lang; rec.continuous = continuous; rec.interimResults = true; rec.maxAlternatives = 3;
     rec.onstart = () => { if (rec === recognizer && enabled) status(deadline > now() ? 'command' : 'waiting'); };
     rec.onspeechstart = () => { if (rec !== recognizer) return; speechActive = true; lastActivity = now(); clearTimeout(phraseTimer); if (pending) phraseTimer = setTimeout(flushPhrase, silenceDelay * 2); };
@@ -109,10 +111,15 @@ export function createWakeListener({ createRecognition, name, lang, onCommand, o
         interimWakeOnly = false;
         if (consumed.has(index)) continue; consumed.add(index);
         const text = String(result[0]?.transcript || '').trim(); if (!text) continue;
-        const alternatives = Array.from(result).slice(0, 3).map(item => wakeMatch(item.transcript || '', name));
-        const command = alternatives.find(value => value !== null) ?? null;
+        const alternatives = Array.from(result).slice(0, 3).map(item => item.transcript || '');
+        const joined = prefix && now() - prefixTime < 1500 ? alternatives.map(t => prefix + ' ' + t) : [];
+        prefix = '';
+        const command = [...joined, ...alternatives].map(t => wakeMatch(t, name)).find(value => value !== null) ?? null;
         if (command !== null) addPart(command);
         else if (pending || deadline > now() || !requireWake) addPart(text);
+        else if (/^(?:يا(?: لو)?|hey(?: lock)?)$/.test(normalizeVoice(text))) {
+          prefix = text; prefixTime = now();
+        }
         if (busy) break;
       }
     };

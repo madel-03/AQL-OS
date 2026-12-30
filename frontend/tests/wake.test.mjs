@@ -222,3 +222,23 @@ test('event requests reach calendar review instead of conversational refusal, in
   assert.equal(voiceIntent('How can I add an event?').type, 'chat');
   assert.equal(voiceIntent('كيف اضيف حدث؟').type, 'chat');
 });
+
+test('near names require an opening greeting and leave the command intact', () => {
+  for (const phrase of ['يا لوكن','يا لو كيـن','يالووكيين','يَا لُوكِي','يا لوكان','يا لوقين','يا لوك إن','Hey Loken','Hey Lockin','Hey Lock in']) {
+    assert.equal(wakeMatch(phrase + '، افتح التقويم', 'Locken'), 'افتح التقويم', phrase);
+  }
+  for (const phrase of ['لوكي','لوكن افتح','يا لكن','لو كنت هنا','يا لو كنت','هي تقول يا لوكن','يا لوكينان','Hey looking at','Hey lock the door','Hey login']) {
+    assert.equal(wakeMatch(phrase,'لوكين'),null,phrase);
+  }
+});
+test('two final recognition fragments can form a wake phrase', async () => {
+  const calls=[];
+  const f=fixture(async command=>calls.push(command));
+  f.engine.start();
+  try {
+    f.instances[0].result('يا لو');
+    f.instances[0].result('كين افتح التقويم');
+    await tick();
+    assert.deepEqual(calls,['افتح التقويم']);
+  } finally { f.engine.stop(); }
+});

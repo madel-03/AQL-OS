@@ -19,7 +19,7 @@ export function createSpeechCapture({ getUserMedia, Recorder, onState, onLimit, 
       if (state !== 'idle') return;
       const token = ++run; release = claimMicrophone(cancel); setState('requesting');
       try {
-        const opened = await getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+        const opened = await getUserMedia({ audio: { channelCount: { ideal: 1 }, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
         if (token !== run) { opened.getTracks().forEach(track => track.stop()); return; }
         stream = opened; chunks = []; bytes = 0;
         const mime = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'].find(type => Recorder.isTypeSupported?.(type));

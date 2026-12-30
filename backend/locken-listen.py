@@ -13,6 +13,9 @@ def emit(**event):
 
 
 def transcribe(model, audio):
+    peak = float(np.max(np.abs(audio)))
+    if 0 < peak < .72:
+        audio = audio * min(4.0, .72 / peak)
     # Keep actions out of the hint. Whisper may echo them on a short wake utterance.
     segments, _ = model.transcribe(
         audio, language="ar", beam_size=3, vad_filter=True,
@@ -27,7 +30,10 @@ def listen(model_path, check=False):
         sd.check_input_settings(samplerate=16000, channels=1, dtype="float32")
         emit(ready=True)
         return
-    pre_roll = deque(maxlen=3)
+    pre_roll = deque(maxlen=4)
+    floor = .0025
+    voiced = 0
+    steady = baseline = 0
     utterance = []
     quiet = 0
     levels = []
@@ -38,14 +44,25 @@ def listen(model_path, check=False):
             if overflow:
                 utterance.clear()
                 pre_roll.clear()
+                quiet = voiced = 0
             samples = samples[:, 0]
             rms = float(np.sqrt(np.mean(samples * samples)))
+            if not baseline or abs(rms - baseline) > baseline * .12:
+                baseline, steady = rms, 0
+            steady += 1
+            if utterance and baseline < .025 and steady >= 13 and steady >= voiced:
+                floor = baseline
+                utterance.clear()
+                quiet = voiced = 0
+                continue
             levels.append(rms)
             if len(levels) == 4:
                 emit(level=min(100, round(max(levels) * 1000)))
                 levels.clear()
-            loud = rms > 0.008
+            threshold = max(.0045, floor * 2.4)
+            loud = rms > threshold * (.68 if utterance else 1)
             if not utterance and not loud:
+                floor += .2 * (rms - floor)
                 pre_roll.append(samples)
                 continue
             if not utterance:
@@ -53,11 +70,17 @@ def listen(model_path, check=False):
                 utterance.extend(pre_roll)
                 pre_roll.clear()
             utterance.append(samples)
+            voiced += int(loud)
             quiet = 0 if loud else quiet + 1
-            if quiet < 6 and len(utterance) < 100:
+            if quiet < 8 and len(utterance) < 120:
+                continue
+            if voiced < 2:
+                utterance.clear()
+                quiet = voiced = 0
                 continue
             audio = np.concatenate(utterance)
             utterance.clear()
+            quiet = voiced = 0
             phrase = transcribe(model, audio)
             if phrase:
                 emit(text=phrase, started=started)

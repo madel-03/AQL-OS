@@ -37,7 +37,9 @@ def wake_request(text):
     characters = [(index, character) for index, character in enumerate(text)
                   if not unicodedata.combining(character) and character != "ـ"]
     normalized = "".join(character for _, character in characters)
-    match = re.match(r"^[\s،.!]*(?:يا\s*لوكين|hey\s+locken)\b[\s،:,.!?؟-]*(.*)",
+    match = re.match(r"^[\s،.!]*(?:يا+\s*|ي(?=لو)|(?:هاي|هي|hey|hi|okay|ok)\s+)"
+                     r"(?:لو+\s*(?:ك(?:ي+|ا|و)?ن|ك\s+[اإ]ن|كي|قين|گين|جين|غين)|لكين|"
+                     r"lo+c?k(?:e|i|a)?n|lock\s+(?:in|en)|lo\s+ken)\b[\s،:,.!?؟-]*(.*)",
                      normalized, re.IGNORECASE)
     if not match:
         return None

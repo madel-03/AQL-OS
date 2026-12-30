@@ -5,6 +5,16 @@ import { speechGate, waveBlob, cloudRecognitionFactory } from '../src/features/v
 const quiet = new Float32Array(1024);
 const sound = new Float32Array(1024).fill(.12);
 
+test('steady fan noise does not consume the listening budget',()=>{
+  const gate=speechGate(16000);
+  const fan=new Float32Array(1024).fill(.009);
+  for(let i=0;i<230;i++) assert.equal(gate(fan),undefined);
+  for(let i=0;i<5;i++) gate(sound);
+  let clip;
+  for(let i=0;i<16;i++) clip ||= gate(fan);
+  assert.ok(clip?.includes(sound));
+});
+
 test('silence and clicks do not produce clips and speech has bounded lead-in and duration', async () => {
   const collect = speechGate(16000);
   for (let i = 0; i < 200; i++) assert.equal(collect(i === 12 ? sound : quiet), undefined);
@@ -43,4 +53,19 @@ test('stop during the microphone prompt releases late access without sending dat
   await running;
   assert.equal(closed,1);
   assert.equal(stopped,1);
+});
+
+test('quiet voice survives brief gaps after room noise, without triggering on a click',async()=>{
+  const gate=speechGate(16000);
+  const noise=new Float32Array(1024).fill(.002);
+  const soft=new Float32Array(1024).fill(.007);
+  for(let i=0;i<35;i++) assert.equal(gate(i===8?sound:noise),undefined);
+  for(const f of [soft,noise,soft,soft,soft]) assert.equal(gate(f),undefined);
+  let clip;
+  for(let i=0;i<16;i++) clip ||= gate(noise);
+  assert.ok(clip.includes(soft));
+  const wav=new DataView(await waveBlob([soft],16000).arrayBuffer());
+  assert.ok(wav.getInt16(44,true)>800);
+  const loud=new DataView(await waveBlob([new Float32Array([.9,-.9])],16000).arrayBuffer());
+  assert.equal(loud.getInt16(44,true),Math.trunc(.9*32767));
 });
