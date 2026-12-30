@@ -63,19 +63,9 @@ export async function exportPdf(job) {
     doc.once('end', () => resolve(Buffer.concat(chunks)));
     doc.once('error', reject);
   });
-  const align = job.lang === 'en' ? 'left' : 'right';
-  doc.font(font).fontSize(10).fillColor('#526576').text('Locken.', { align }).moveDown();
-  for (const block of reportBlocks(job.report)) {
-    doc.fillColor('#0F1A22').fontSize(block.level ? [0, 22, 16, 13][block.level] : 11);
-    const lines = block.rows?.map(row => row.join('  |  ')) ?? [(block.type === 'bullet' ? '• ' : '') + block.text];
-    for (const line of lines) {
-      const parts = inlineParts(line, job.sources || []);
-      parts.forEach(({ text, url }, index) => {
-        doc.text(text, { align, lineGap: 4, continued: index < parts.length - 1, link: url || null, underline: Boolean(url) });
-      });
-      doc.moveDown(0.5);
-    }
-  }
+  const { drawReport } = await import('./pdf-layout.js');
+  doc.font(font);
+  drawReport(doc, reportBlocks(job.report), text => inlineParts(text, job.sources || []), job.lang !== 'en');
   doc.end();
   return result;
 }

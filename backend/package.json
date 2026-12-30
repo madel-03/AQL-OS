@@ -23,6 +23,7 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.112.3",
+    "bidi-js": "^1.1.0",
     "cors": "^2.8.6",
     "docx": "^9.15.3",
     "dotenv": "^17.4.2",

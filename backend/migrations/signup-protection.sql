@@ -1,3 +1,6 @@
+-- Standalone reference for new installations. Included in schema.sql.
+-- Keep production bound to public.aql_before_user_created. The new hook uses
+-- a separate blocklist. See migrations/README.md before switching bindings.
 begin;
 
 create schema if not exists locken_auth_private;

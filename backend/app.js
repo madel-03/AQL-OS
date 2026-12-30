@@ -38,7 +38,7 @@ export function createApp({ supabase, usage, researchStore, telegramStorage = te
   const readCalendar = calendarReader({ store: calendar });
 
   // Opaque per-process marker for checking rolling deployments and restarts.
-  const instance = randomUUID();
+  const instance = researchStore?.instance ?? randomUUID();
   app.get('/api/health', (req, res) => res.set('X-Locken-Instance', instance).json({ status: 'ok', service: 'Locken backend' }));
   app.use('/api/documents', createDocumentExportRouter({ requireAuth }));
   app.use('/api/lectures', createLecturesRouter({ requireAuth }));

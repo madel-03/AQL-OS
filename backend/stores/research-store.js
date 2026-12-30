@@ -1,7 +1,54 @@
-export function researchStore(db) {
+import { randomUUID } from 'node:crypto';
+
+const stages = ['queued','running','planning','searching','reading','writing','reviewing'];
+const leaseMs = 120_000;
+export function researchStore(db, instance = randomUUID()) {
   const owned = (userId, columns) => db.from('research_jobs').select(columns).eq('user_id', userId);
   return {
-    async save({ userId, report, ...metadata }) {
+    instance,
+    // Renew only the exact snapshot we read. A late heartbeat must never replace
+    // a new stage, a completed report or a recovery decision.
+    async renew(userId, id) {
+      const {data, error} = await owned(userId,'metadata').eq('id',id).maybeSingle();
+      if (error) throw error;
+      const m = data?.metadata;
+      if (m?.worker !== instance || !stages.includes(m.status)) return;
+      const update = await db.from('research_jobs').update({metadata:{...m, lease_until:Date.now()+leaseMs}})
+        .eq('user_id',userId).eq('id',id).eq('metadata->>worker',instance)
+        .eq('metadata->>revision',m.revision).eq('metadata->>lease_until',m.lease_until);
+      if (update.error) throw update.error;
+    },
+    async recover(failure, now = Date.now()) {
+      // Legacy jobs have no lease. Allow an overlap window on first deployment.
+      const before = new Date(now - 15*60_000).toISOString();
+      const {data,error} = await db.from('research_jobs').select('id,user_id,metadata')
+        .in('metadata->>status',stages)
+        .or(`metadata->>lease_until.lt.${now},and(metadata->>lease_until.is.null,created_at.lt.${before})`)
+        .order('created_at').limit(100);
+      if (error) throw error;
+      for (const {id,user_id,metadata:m} of data) {
+        const metadata = {...m,...failure(m.status),status:'failed',updated_at:new Date(now).toISOString()};
+        let query = db.from('research_jobs').update({metadata}).eq('user_id',user_id).eq('id',id)
+          .eq('metadata->>status',m.status);
+        query = m.lease_until == null ? query.is('metadata->>lease_until',null)
+          : query.eq('metadata->>lease_until',m.lease_until).eq('metadata->>worker',m.worker)
+            .eq('metadata->>revision',m.revision);
+        const result = await query;
+        if (result.error) throw result.error;
+      }
+    },
+    async save({ userId, report, ...metadata }, advancing = false) {
+      if (stages.includes(metadata.status)) {
+        Object.assign(metadata,{worker:instance, revision:randomUUID(), lease_until:Date.now()+leaseMs});
+      }
+      // A worker waking after lease recovery cannot resurrect a failed job.
+      if (advancing) {
+        const {data,error} = await db.from('research_jobs').update({metadata,report:report ?? null})
+          .eq('user_id',userId).eq('id',metadata.id).eq('metadata->>worker',instance)
+          .in('metadata->>status', stages).select('id').single();
+        if (error || !data) throw error ?? new Error('Research lease lost');
+        return;
+      }
       const {error} = await db.from('research_jobs').upsert({
         user_id:userId, id:metadata.id, created_at:metadata.created_at, metadata, report:report ?? null
       }, {onConflict:'user_id,id'});
@@ -10,12 +57,14 @@ export function researchStore(db) {
     async read(userId, id) {
       const {data, error} = await owned(userId,'metadata,report').eq('id',id).maybeSingle();
       if (error) throw error;
-      return data && {...data.metadata, userId, id, report:data.report};
+      return data && {...visible(data.metadata), userId, id, report:data.report};
     },
     async list(userId) {
       const {data, error} = await owned(userId,'metadata').order('created_at',{ascending:false}).limit(200);
       if (error) throw error;
-      return data.map(({metadata}) => ({...metadata, report_available:metadata.status === 'completed'}));
+      return data.map(({metadata}) => ({...visible(metadata), report_available:metadata.status === 'completed'}));
     }
   };
 }
+
+function visible({worker, revision, lease_until, ...metadata}) { return metadata; }

@@ -196,8 +196,8 @@ export function createResearchRouter({ requireAuth, store, generate, run = runRe
     if (job.userId !== userId || job.id !== id) throw new Error('Task owner mismatch');
     return job;
   };
-  const save = async (job) => {
-    if (store) return store.save(job);
+  const save = async (job, advancing = false) => {
+    if (store) return store.save(job, advancing);
     await fs.mkdir(directory, { recursive: true });
     const target = filename(job.userId, job.id);
     await fs.writeFile(`${target}.tmp`, JSON.stringify(job), { mode: 0o600 });
@@ -228,11 +228,6 @@ export function createResearchRouter({ requireAuth, store, generate, run = runRe
         return { ...metadata, report_available: job.status === 'completed' && typeof report === 'string' };
       }));
       const saved = await store?.list(req.user.id) ?? [];
-      for (const job of saved) {
-        if (!['completed','failed'].includes(job.status) && !activeJobs.has(job.id)) {
-          Object.assign(job, researchFailure(new Error('Server restarted'), job.status), {status:'failed'});
-        }
-      }
       const tasks = saved.concat(results.filter((result) => result.status === 'fulfilled').map((result) => result.value).filter(old => !saved.some(job => job.id === old.id))).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0, 200);
       res.set('Cache-Control', 'no-store').json({ tasks });
     } catch (error) { console.error('Task library failed:', error.message); res.status(500).json({ error: 'Could not load the task library.' }); }
@@ -272,16 +267,19 @@ export function createResearchRouter({ requireAuth, store, generate, run = runRe
       return res.status(500).json({ error: 'Could not save research task.' });
     }
     res.status(202).json({ id: job.id });
-    const update = async (patch) => { Object.assign(job, patch, { updated_at: new Date().toISOString() }); await save(job); };
+    const heartbeat = store?.renew && setInterval(() => {
+      store.renew(job.userId, job.id).catch(() => console.warn('Research lease renewal failed'));
+    }, 30_000).unref();
+    const update = async (patch) => { Object.assign(job, patch, { updated_at: new Date().toISOString() }); await save(job, true); };
     void run({ ...job, generate, update }).then((result) => update({ ...result, status: 'completed' })).catch(async (error) => {
       console.error('Research task failed:', job.id, job.status, error.message);
       await update({ ...researchFailure(error, job.status), status: 'failed' });
-    }).catch((error) => console.error('Research persistence failed:', error.message)).finally(() => { active--; users.delete(req.user.id); activeJobs.delete(job.id); });
+    }).catch((error) => console.error('Research persistence failed:', error.message)).finally(() => { clearInterval(heartbeat); active--; users.delete(req.user.id); activeJobs.delete(job.id); });
   });
   router.get('/:id', async (req, res) => {
     try {
       const job = await readJob(req.user.id, req.params.id);
-      if (!['completed', 'failed'].includes(job.status) && !activeJobs.has(job.id)) {
+      if (!store && !['completed', 'failed'].includes(job.status) && !activeJobs.has(job.id)) {
         Object.assign(job, researchFailure(new Error('Server restarted'), job.status), { status: 'failed' });
       }
       const { userId: _userId, ...result } = job;

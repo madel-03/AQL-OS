@@ -390,6 +390,8 @@ commit;
 
 
 -- Baseline: signup-protection
+-- Fresh projects: bind public.locken_before_user_created in Auth Hooks after setup.
+-- Existing production retains public.aql_before_user_created. See migrations/README.md.
 begin;
 
 create schema if not exists locken_auth_private;

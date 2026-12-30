@@ -1,3 +1,4 @@
+-- Does not replace the existing public.aql_before_user_created Auth hook.
 begin;
 create table if not exists public.daily_usage (
  user_id uuid not null references auth.users(id) on delete cascade,
