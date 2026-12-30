@@ -43,3 +43,29 @@ test('recovery claims interrupted jobs once and skips racing heartbeats or compl
   assert.equal(rows[1].metadata.worker,'old');
   assert.equal(rows[2].metadata.status,'completed');
 });
+
+test('resume uses the saved draft, keeps the same job and skips HTTP metering', async () => {
+  const {createResearchRouter}=await import('../routes/research.js');
+  const {promise,resolve}=Promise.withResolvers();
+  let metered=0, calls=0;
+  const draft={title:'Saved draft',summary:'A summary',findings:[{claim:'Evidence',source_ids:[1,2]}],comparison:[],limitations:[]};
+  const job={id:'original',userId:'owner',topic:'Topic',lang:'en',status:'reviewing',
+    checkpoint:{queries:['Topic'],candidates:[],sources:[1,2].map(id=>({id,url:'https://example'+id+'.org/',title:'Test'})),response:JSON.stringify(draft)}};
+  const router=createResearchRouter({
+    requireAuth(){metered++},
+    generate(){calls++;throw Error('Unexpected generation')},
+    store:{
+      recover:dispatch=>dispatch(job.userId,job.id,async()=>job),
+      async save(value,advancing){resolve({value,advancing})}
+    }
+  });
+  await router.resume();
+  const {value,advancing}=await promise;
+  assert.equal(advancing,true);
+  assert.equal(value.id,'original');
+  assert.equal(value.status,'completed');
+  assert.match(value.report,/Saved draft/);
+  assert.equal(value.checkpoint,undefined);
+  assert.equal(metered,0);
+  assert.equal(calls,0);
+});
