@@ -5,6 +5,7 @@ import { useState, useEffect, useRef } from 'react';
 import AssistantAttachment from './AssistantAttachment';
 import { ComposerImage, ImageConsent } from './ComposerImage';
 import RecordedVoice from '../voice/RecordedVoice';
+import AgentMode from '../agent/AgentMode';
 import VoiceCalendarCard from '../voice/VoiceCalendarCard';
 import { getAuthHeaders } from '../../lib/api';
 import { API_URL } from '../../lib/api-config';
@@ -242,6 +243,7 @@ export default function ChatPage({ initialDraft = '', initialImage = null, onCon
 
   return (
     <>
+    <AgentMode en={lang === 'en'} draft={input} setDraft={setInput} locked={busy || listening || recordingOpen || Boolean(image)}>
     <div ref={chatPanel} className="glass-panel hud-panel chat-shell" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', height: '70vh' }}>
       <header className="dialogue-header">
         <h2>{lang === 'ar' ? 'المساعد' : 'Assistant'}</h2>
@@ -352,6 +354,7 @@ export default function ChatPage({ initialDraft = '', initialImage = null, onCon
           }} />}
       </dialog>
     </div>
+    </AgentMode>
     </>
   );
 }

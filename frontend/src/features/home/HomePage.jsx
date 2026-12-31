@@ -2,6 +2,7 @@ import { focusedWeb } from '../../app/web-mode';
 import { useEffect, useState } from 'react';
 import AssistantAttachment from '../chat/AssistantAttachment';
 import WatchWithMe from '../device/WatchWithMe';
+import AgentMode from '../agent/AgentMode';
 import { ComposerImage, ImageConsent } from '../chat/ComposerImage';
 import { pastedImage } from '../chat/composer-image';
 import { requestDocument } from '../documents/assistant-documents';
@@ -82,7 +83,8 @@ export default function HomePage({ displayName, onAsk, conversation }) {
       <div className="hero-copy">
         <p className="personal-greeting">{en ? 'Hey' : 'أهلًا'} <bdi>{displayName?.split('@')[0]}</bdi></p>
         <h1 id="home-assistant-title">{en ? 'How can I help today?' : 'كيف أقدر أساعدك اليوم؟'}</h1>
-        {!conversation && <form className="task-launcher" onPaste={paste} onSubmit={event => {
+        {!conversation && <AgentMode en={en} draft={command} setDraft={setCommand} locked={Boolean(image)}>
+        <form className="task-launcher" onPaste={paste} onSubmit={event => {
           event.preventDefault();
           const text = command.trim();
           if (image) {
@@ -100,7 +102,7 @@ export default function HomePage({ displayName, onAsk, conversation }) {
           </div>}
           {imageError && <p role="alert">{imageError}</p>}
           <div className="launcher-bottom"><AssistantAttachment draft={command} /><button className="launch-button" disabled={image ? !imageConsent : !command.trim()}>{en ? 'Ask Locken' : 'اطلب من لوكين'} ↗</button></div>
-        </form>}
+        </form></AgentMode>}
         {focusedWeb && <WatchWithMe en={en} />}
       </div>
     </section>
