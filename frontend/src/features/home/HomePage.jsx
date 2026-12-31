@@ -1,6 +1,7 @@
 import { focusedWeb } from '../../app/web-mode';
 import { useEffect, useState } from 'react';
 import AssistantAttachment from '../chat/AssistantAttachment';
+import WatchWithMe from '../device/WatchWithMe';
 import { ComposerImage, ImageConsent } from '../chat/ComposerImage';
 import { pastedImage } from '../chat/composer-image';
 import { requestDocument } from '../documents/assistant-documents';
@@ -100,6 +101,7 @@ export default function HomePage({ displayName, onAsk, conversation }) {
           {imageError && <p role="alert">{imageError}</p>}
           <div className="launcher-bottom"><AssistantAttachment draft={command} /><button className="launch-button" disabled={image ? !imageConsent : !command.trim()}>{en ? 'Ask Locken' : 'اطلب من لوكين'} ↗</button></div>
         </form>}
+        {focusedWeb && <WatchWithMe en={en} />}
       </div>
     </section>
     {conversation}

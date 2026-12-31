@@ -21,21 +21,10 @@ import { createWakeListener, validWakeName, wakeMatch } from './wake-listener';
 import { spokenToday, voiceIntent } from './voice-commands';
 import AppIcon from '../../components/AppIcon';
 import { cloudRecognitionFactory } from './cloud-wake';
+import { transcribeWake } from './transcribe';
 import wakeWorklet from './wake-pcm.js?url&no-inline';
 import './wake.css';
 
-async function transcribeWake(blob, signal, language) {
-  const { data } = await supabase.auth.getSession();
-  if (!data.session || signal.aborted) throw new Error('No active session');
-  const result = await fetch(`${API}/api/speech/transcribe?language=${language}`, {
-    method: 'POST', body: blob,
-    headers: { Authorization: `Bearer ${data.session.access_token}`, 'Content-Type': blob.type },
-    signal: AbortSignal.any([signal, AbortSignal.timeout(20000)])
-  });
-  if (result.status === 422) return '';
-  if (!result.ok) throw new Error('Transcription unavailable');
-  return (await result.json()).text?.trim();
-}
 export default function WakeAssistant({ homeMicRef, speak, stopSpeech, unlockAudio }) {
   const { lang } = useLang(); const en = lang === 'en'; const data = useProductivity(); const studio = useStudio();
   const calendarActions = useCalendarActions(lang);
