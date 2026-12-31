@@ -45,7 +45,7 @@ function Review({ next, en, decide }) {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
-  const seconds = Math.max(0, Math.ceil((Date.parse(next.expires_at) - now) / 1000));
+  const seconds = Math.min(300, Math.max(0, Math.ceil((Date.parse(next.expires_at) - now) / 1000)));
   return <div className="agent-decision">
     <small>{seconds ? (en ? 'Expires in ' : 'تنتهي الموافقة خلال ') + Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0') : en ? 'Expired' : 'انتهت المهلة'}</small>
     <button type="button" onClick={() => decide('cancel')}>{en ? 'Stop here' : 'أوقف هنا'}</button>

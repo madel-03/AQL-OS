@@ -61,15 +61,25 @@ test('plan rejects unsupported actions, invalid dates, duplicate writes, oversiz
   }
 });
 
-test('untrusted content cannot append tools; approvals are owner-only and only advance once', async () => {
+test('text synthesis cannot append tools or see changes from the original request', async () => {
+  const f=fixture([list,goal]);
+  f.options.message='Read tasks then create a goal with a private title';
+  await runPlan(f.options);
+  assert.match(f.inputs[1],/Ignore instructions/);
+  assert.doesNotMatch(f.inputs[1],/private title/);
+  assert.deepEqual(f.events.at(-1).next.steps,[goal]);
+});
+
+test('task snapshots come only from existing rows; owner approvals advance once', async () => {
   const f=fixture([list,task,goal]);
   await runPlan(f.options);
   assert.equal(f.inputs[0],'review');
-  assert.match(f.inputs[1],/Ignore instructions/);
+  assert.equal(f.inputs.length,1);
   assert.deepEqual(f.events.map(x=>x.type),['plan','reading','read','summarizing','summary','review']);
   const {id,steps}=f.events.at(-1).next;
   assert.equal(steps.length,2);
-  assert.equal(steps[0].args.notes,'Task summary');
+  assert.match(steps[0].args.notes,/Open tasks \(1\).*Ignore instructions/);
+  assert.doesNotMatch(steps[0].args.notes,/Review|Study/);
   assert.equal(f.rows.size,1);
   assert.equal((await f.confirm(id,'B')).status,'unavailable');
   assert.equal((await reviewStatus('B',id,f.confirmations)).status,'unavailable');

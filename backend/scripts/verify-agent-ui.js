@@ -107,7 +107,8 @@ try {
       await page.click('li[aria-current] .agent-primary');
       await page.waitForFunction(()=>document.querySelector('li[aria-current]')?.textContent.includes('إنهاء المشروع'));
       assert.equal(saved.length,before+1);
-      assert.equal(saved.at(-1).notes,'اختبار العرض');
+      assert.match(saved.at(-1).notes,/اختبار العرض/);
+      assert.doesNotMatch(saved.at(-1).notes,/إنهاء المشروع/);
       await page.click('li[aria-current] button:not(.agent-primary)');
       await page.waitForSelector('.agent-panel textarea');
       assert.equal(saved.length,before+1);
