@@ -64,7 +64,7 @@ export function createApp({ supabase, usage, researchStore, telegramStorage = te
   app.use('/api', createChatRouter(context));
   app.use('/api', createDirectiveRouter(context));
   app.use('/api', createSpeechOutputRouter(context));
-  app.use('/api', createAgentRouter(context));
+  app.use('/api', createAgentRouter({ ...context, readCalendar }));
   app.use('/api', createLifeRouter(context));
   return app;
 }

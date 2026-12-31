@@ -9,7 +9,7 @@ export async function runAgent({ message, system, lang, handleTool, providers = 
   const actions = [];
   const awaitingConfirmation = () => actions.some(action => action.status === 'pending');
   // External results may inform a reply, never authorize another tool call.
-  const receivedExternalData = () => actions.some(({tool}) => ['web_search', 'find_software'].includes(tool));
+  const receivedExternalData = () => actions.some(({tool}) => ['web_search', 'find_software', 'list_tasks', 'list_calendar'].includes(tool));
   let reply = '';
   const summarize = () => {
     if (awaitingConfirmation()) return lang === 'en' ? 'Review each proposed change and confirm the ones you want.' : 'راجع تفاصيل كل تغيير مقترح وأكّد اللي تبي تنفّذه.';

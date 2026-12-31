@@ -1,10 +1,11 @@
-// agent-tools.js — أدوات لوكين: تنفيذ الحياة + المعرفة الحية
+import { randomUUID } from 'node:crypto';
+import { taskFields } from '../../routes/tasks.js';
 
 /* ========== محركات بحث مجانية (بدون مفاتيح) ========== */
 async function wikipediaSearch(query, lang = 'ar') {
   const sub = lang === 'ar' ? 'ar' : 'en';
   const url = `https://${sub}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&format=json&utf8=1`;
-  const res = await fetch(url);
+  const res = await fetch(url, { signal: AbortSignal.timeout(6000) });
   if (!res.ok) throw new Error('Wikipedia ' + res.status);
   const data = await res.json();
   return (data.query?.search || []).slice(0, 3).map((h) => ({
@@ -17,7 +18,7 @@ async function wikipediaSearch(query, lang = 'ar') {
 
 async function duckSearch(query) {
   const url = `https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_html=1&skip_disambig=1`;
-  const res = await fetch(url);
+  const res = await fetch(url, { signal: AbortSignal.timeout(6000) });
   if (!res.ok) throw new Error('DuckDuckGo ' + res.status);
   const data = await res.json();
   const out = [];
@@ -69,6 +70,42 @@ export async function liveWebSearch(message, lang = 'ar') {
 export const toolsRegistry = [
   {
     declaration: {
+      name: 'list_tasks', description: 'Read up to 50 open personal tasks, earliest due first.',
+      parameters: { type: 'OBJECT', properties: {} },
+    },
+    execute: async (userId, args, { supabase }) => {
+      const { data, error } = await supabase.from('personal_tasks').select('title,due_date')
+        .eq('user_id', userId).eq('completed', false).order('due_date', { nullsFirst: false }).limit(50);
+      if (error) throw error;
+      return JSON.stringify(data);
+    },
+  },
+  {
+    declaration: {
+      name: 'list_calendar', description: 'Read upcoming events in the next 7 days.',
+      parameters: { type: 'OBJECT', properties: {} },
+    },
+    execute: async (userId, args, { readCalendar }) => {
+      const now = Date.now();
+      const calendar = await readCalendar(userId, new Date(now).toISOString(), new Date(now + 7 * 86400000).toISOString());
+      if (!calendar.connected) throw new Error('Calendar disconnected');
+      return JSON.stringify(calendar.events.slice(0, 50).map(({ title, start, end }) => ({ title: String(title).slice(0, 200), start, end })));
+    },
+  },
+  {
+    declaration: {
+      name: 'create_task', description: 'Add a personal task. Omit due_date if no deadline was requested.',
+      parameters: { type: 'OBJECT', properties: { title: { type: 'STRING' }, due_date: { type: 'STRING', description: 'YYYY-MM-DD' }, notes: { type: 'STRING' } }, required: ['title'] },
+    },
+    execute: async (userId, args, { supabase }) => {
+      const { data, error } = await supabase.from('personal_tasks').insert({ id: randomUUID(), user_id: userId, ...taskFields(args) })
+        .select('title').single();
+      if (error) throw error;
+      return data.title;
+    },
+  },
+  {
+    declaration: {
       name: 'web_search',
       description: 'Search the live web for real-time information, news, people, topics. Use when the user asks to search or find something online.',
       parameters: { type: 'OBJECT', properties: { query: { type: 'STRING', description: 'what to search for' } }, required: ['query'] },
@@ -113,10 +150,10 @@ export const toolsRegistry = [
       parameters: { type: 'OBJECT', properties: { title: { type: 'STRING' }, new_hours: { type: 'NUMBER' } }, required: ['title', 'new_hours'] },
     },
     execute: async (userId, args, { supabase }) => {
-      const { data: row, error: lookupError } = await supabase.from('commitments').select('*').eq('user_id', userId).eq('status', 'active').ilike('title', `%${String(args.title || '')}%`).maybeSingle();
+      const { data: row, error: lookupError } = await supabase.from('commitments').select('*').eq('user_id', userId).eq('status', 'active').eq('title', args.title).maybeSingle();
       if (lookupError) throw lookupError;
-      if (!row) return { status: 'failed', result: `commitment "${args.title}" not found` };
-      const { error } = await supabase.from('commitments').update({ hours_per_week: Number(args.new_hours) }).eq('id', row.id).eq('user_id', userId).select('id').single();
+      if (!row || Number(row.hours_per_week) <= args.new_hours) return { status: 'failed', result: 'No matching commitment to reduce' };
+      const { error } = await supabase.from('commitments').update({ hours_per_week: Number(args.new_hours) }).eq('id', row.id).eq('user_id', userId).eq('title', args.title).eq('status', 'active').eq('hours_per_week', row.hours_per_week).select('id').single();
       if (error) throw error;
       return `reduced "${row.title}" to ${args.new_hours}h/week`;
     },
@@ -128,10 +165,10 @@ export const toolsRegistry = [
       parameters: { type: 'OBJECT', properties: { title: { type: 'STRING' } }, required: ['title'] },
     },
     execute: async (userId, args, { supabase }) => {
-      const { data: row, error: lookupError } = await supabase.from('commitments').select('*').eq('user_id', userId).eq('status', 'active').ilike('title', `%${String(args.title || '')}%`).maybeSingle();
+      const { data: row, error: lookupError } = await supabase.from('commitments').select('*').eq('user_id', userId).eq('status', 'active').eq('title', args.title).maybeSingle();
       if (lookupError) throw lookupError;
       if (!row) return { status: 'failed', result: `commitment "${args.title}" not found` };
-      const { error } = await supabase.from('commitments').update({ status: 'archived' }).eq('id', row.id).eq('user_id', userId).select('id').single();
+      const { error } = await supabase.from('commitments').update({ status: 'archived' }).eq('id', row.id).eq('user_id', userId).eq('title', args.title).eq('status', 'active').select('id').single();
       if (error) throw error;
       return `archived "${row.title}"`;
     },
@@ -191,10 +228,10 @@ export const toolsRegistry = [
       parameters: { type: 'OBJECT', properties: { person_name: { type: 'STRING' } }, required: ['person_name'] },
     },
     execute: async (userId, args, { supabase }) => {
-      const { data: row, error: lookupError } = await supabase.from('relationships').select('id').eq('user_id', userId).ilike('person_name', `%${String(args.person_name || '')}%`).maybeSingle();
+      const { data: row, error: lookupError } = await supabase.from('relationships').select('id').eq('user_id', userId).eq('person_name', args.person_name).maybeSingle();
       if (lookupError) throw lookupError;
       if (!row) return { status: 'failed', result: `person "${args.person_name}" not found in relationships` };
-      const { error } = await supabase.from('relationships').update({ last_contact: new Date().toISOString().slice(0, 10) }).eq('id', row.id).eq('user_id', userId).select('id').single();
+      const { error } = await supabase.from('relationships').update({ last_contact: new Date().toISOString().slice(0, 10) }).eq('id', row.id).eq('user_id', userId).eq('person_name', args.person_name).select('id').single();
       if (error) throw error;
       return `marked contact with "${args.person_name}" today`;
     },
@@ -204,6 +241,9 @@ export const toolsRegistry = [
 // Metadata is kept alongside the actual executable tools. A model's schema is
 // advisory; every invocation is checked again before executing server code.
 const toolPolicies = {
+  list_tasks: { risk: 'read', fields: {} },
+  list_calendar: { risk: 'read', fields: {} },
+  create_task: { risk: 'write', fields: { title: { maxLength: 200 }, due_date: { maxLength: 10 }, notes: { maxLength: 4000 } } },
   web_search: { risk: 'read', fields: { query: { maxLength: 500 } } },
   find_software: { risk: 'read', fields: { purpose: { maxLength: 500 }, platform: { enum: ['windows', 'mac', 'android', 'ios', 'web', 'any'] } } },
   add_commitment: { risk: 'write', fields: { title: { maxLength: 200 }, hours_per_week: { min: 0.01, max: 168 }, type: { enum: ['study', 'work', 'health', 'personal', 'sleep'] }, intensity: { enum: ['low', 'medium', 'high'] }, time_slot: { enum: ['morning', 'afternoon', 'evening', 'late_night', 'mixed'] } } },
@@ -239,6 +279,9 @@ export function validateAgentTool(name, args) {
       return { error: `tool ${name} failed: invalid argument ${key}; no operation was performed` };
     }
     if (rule.enum && !rule.enum.includes(value)) return { error: `tool ${name} failed: invalid argument ${key}; no operation was performed` };
+  }
+  if (name === 'create_task') {
+    try { taskFields(args); } catch { return { error: 'tool create_task failed: invalid task' }; }
   }
   return { tool, risk: policy.risk };
 }

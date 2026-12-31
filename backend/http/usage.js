@@ -5,6 +5,8 @@ export function dailyUsage(db, limit = process.env.LOCKEN_DAILY_REQUESTS || 100)
   if (!Number.isSafeInteger(ceiling) || ceiling < 1 || ceiling > 2147483647) throw new Error('Invalid LOCKEN_DAILY_REQUESTS');
   return async (req, res, next) => {
     if (req.method !== 'POST' || !metered.test(req.originalUrl.split('?')[0])) return next();
+    // Resolving an existing approval never calls a model or starts a new plan.
+    if (/^\/api\/agent\/confirm\/?$/i.test(req.originalUrl.split('?')[0])) return next();
     try {
       const {data, error} = await db.rpc('reserve_locken_request', {account:req.user.id, ceiling});
       if (error || typeof data !== 'boolean') throw new Error();
